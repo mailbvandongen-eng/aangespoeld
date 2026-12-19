@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="src/stijl.css?v=0.1.0-337d8f9a">
+<link rel="stylesheet" href="src/stijl.css?v=0.2.0-819af854">
 </head>
 <body>
 <div id="spel"></div>
@@ -23,6 +23,7 @@
   <div id="klok"><span class="ic"></span><b></b></div>
   <div id="voorraad">
     <span class="gs" data-g="hout"><img alt=""><b>0</b></span>
+    <span class="gs" data-g="steen"><img alt=""><b>0</b></span>
     <span class="gs" data-g="eten"><img alt=""><b>0</b></span>
     <span class="gs" data-g="water"><img alt=""><b>0</b></span>
   </div>
@@ -33,17 +34,17 @@
   <img alt="">
   <div class="tekst"><b></b><span></span></div>
   <span class="gereedschap"></span>
-  <button id="kaartjeDicht" class="rond klein" aria-label="Loslaten"></button>
+  <button id="kaartjeDicht" class="rond klein" aria-label="Deselect"></button>
 </div>
 
 <!-- Onderblad -->
 <div id="blad" class="verborgen">
-  <button id="bladDicht" class="rond klein" aria-label="Sluiten"></button>
+  <button id="bladDicht" class="rond klein" aria-label="Close"></button>
   <div id="bladInhoud"></div>
 </div>
 
 <!-- Intro -->
-<div id="intro" class="verborgen"><div class="balkBoven"></div><div class="balkOnder"></div><p id="introTekst"></p><h1 id="introTitel">Aangespoeld</h1><button id="introOver">Overslaan</button></div>
+<div id="intro" class="verborgen"><div class="balkBoven"></div><div class="balkOnder"></div><p id="introTekst"></p><h1 id="introTitel">Aangespoeld</h1><button id="introOver">Skip</button></div>
 
 <!-- Begin -->
 <div id="begin" class="scherm">
@@ -52,7 +53,7 @@
     <h1>Aangespoeld</h1>
     <div id="laden"><i></i></div>
     <div id="beginKnoppen" class="verborgen">
-      <button class="knop groot" id="spelen">Spelen</button>
+      <button class="knop groot" id="spelen">Play</button>
     </div>
     <button class="versie" id="versieKnop"></button>
   </div>
@@ -61,12 +62,12 @@
 <!-- Menu -->
 <div id="menu" class="scherm verborgen">
   <div class="beginKaart">
-    <button class="knop update verborgen" id="bijwerken">Nieuwe versie · bijwerken</button>
-    <button class="knop" id="menuVerder">Verder</button>
-    <button class="knop" id="menuGeluid">Geluid uit</button>
-    <button class="knop" id="menuIntro">Intro bekijken</button>
-    <button class="knop" id="menuMakers">Makers</button>
-    <button class="knop zacht" id="menuOpnieuw">Opnieuw beginnen</button>
+    <button class="knop update verborgen" id="bijwerken">New version · update</button>
+    <button class="knop" id="menuVerder">Continue</button>
+    <button class="knop" id="menuGeluid">Sound off</button>
+    <button class="knop" id="menuIntro">Watch intro</button>
+    <button class="knop" id="menuMakers">Credits</button>
+    <button class="knop zacht" id="menuOpnieuw">Start over</button>
     <button class="versie" id="versieKnop2"></button>
   </div>
 </div>
@@ -75,14 +76,14 @@
 <div id="tekstVenster" class="scherm verborgen">
   <div class="beginKaart tekst">
     <div id="tekstInhoud"></div>
-    <label class="nietMeer verborgen" id="nietMeerRij"><input type="checkbox" id="nietMeer"> Niet meer tonen</label>
-    <button class="knop" id="tekstDicht">Sluiten</button>
+    <label class="nietMeer verborgen" id="nietMeerRij"><input type="checkbox" id="nietMeer"> Don't show again</label>
+    <button class="knop" id="tekstDicht">Close</button>
   </div>
 </div>
 
 <!-- versie -->
-<script type="importmap">{"imports":{"./src/eilandbeeld.js":"./src/eilandbeeld.js?v=0.1.0-337d8f9a","./src/geluid.js":"./src/geluid.js?v=0.1.0-337d8f9a","./src/main.js":"./src/main.js?v=0.1.0-337d8f9a","./src/regels.js":"./src/regels.js?v=0.1.0-337d8f9a","./src/terrein.js":"./src/terrein.js?v=0.1.0-337d8f9a","./src/versies.js":"./src/versies.js?v=0.1.0-337d8f9a","./src/wereld.js":"./src/wereld.js?v=0.1.0-337d8f9a","./lib/meshopt_decoder.mjs":"./lib/meshopt_decoder.mjs?v=0.1.0-337d8f9a","./lib/three-addons.js":"./lib/three-addons.js?v=0.1.0-337d8f9a","./lib/three.module.js":"./lib/three.module.js?v=0.1.0-337d8f9a"}}</script>
-<script type="module" src="./src/main.js?v=0.1.0-337d8f9a"></script>
+<script type="importmap">{"imports":{"./src/besturing.js":"./src/besturing.js?v=0.2.0-819af854","./src/eilandbeeld.js":"./src/eilandbeeld.js?v=0.2.0-819af854","./src/geluid.js":"./src/geluid.js?v=0.2.0-819af854","./src/main.js":"./src/main.js?v=0.2.0-819af854","./src/regels.js":"./src/regels.js?v=0.2.0-819af854","./src/terrein.js":"./src/terrein.js?v=0.2.0-819af854","./src/versies.js":"./src/versies.js?v=0.2.0-819af854","./src/wereld.js":"./src/wereld.js?v=0.2.0-819af854","./lib/meshopt_decoder.mjs":"./lib/meshopt_decoder.mjs?v=0.2.0-819af854","./lib/three-addons.js":"./lib/three-addons.js?v=0.2.0-819af854","./lib/three.module.js":"./lib/three.module.js?v=0.2.0-819af854"}}</script>
+<script type="module" src="./src/main.js?v=0.2.0-819af854"></script>
 <!-- /versie -->
 </body>
 </html>

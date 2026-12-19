@@ -1,6 +1,6 @@
 // Tests voor het eiland en de spelregels (zonder browser): node tools/test.mjs
 import { maakEiland, ZEE, vrijePlek } from '../src/terrein.js';
-import { nieuwSpel, stap, geefKapklus, geefHaalklus, stuur, MENSEN, KAP_SLAGEN, HOUT_PER_BOOM, donker } from '../src/regels.js';
+import { nieuwSpel, stap, geefKapklus, geefHaalklus, geefMijnklus, geefVisklus, geefWrakklus, bouw, magBouwen, heeftKampvuur, opslag, stuur, MENSEN, GEBOUWEN, KAP_SLAGEN, HOUT_PER_BOOM, donker } from '../src/regels.js';
 let fout = 0, n = 0; const ok = (v, wat) => { n++; if (!v) { fout++; console.log('FOUT:', wat); } };
 
 const e = maakEiland(); const e2 = maakEiland();
@@ -23,12 +23,15 @@ const s = nieuwSpel(e, 0);
 ok(s.mensen.length === MENSEN.length && s.mensen.length >= 6, 'zes tot acht mensen');
 ok(s.mensen.filter(m => m.bijl).length === 2, 'twee bijlen meegenomen');
 ok(s.kisten.length >= 5 && s.kisten.every(k => e.land(k.x, k.z)), 'kisten op het strand, niet in het water');
-ok(s.voorraad.hout === 0, 'nog geen hout');
+ok(s.voorraad.hout === 0 && !heeftKampvuur(s) && s.gebouwen.length === 0, 'nog geen hout en nog geen kampvuur');
+ok(s.wrak.length >= 8 && s.wrak.every(w => e.land(w.x, w.z)), 'wrakhout op het strand');
+ok(e.rotsen.length >= 8, 'rotsen om steen uit te halen');
+ok(new Set(MENSEN.map(m => m.stem)).size === 3, 'drie verschillende stemmen');
 ok(new Set(MENSEN.map(m => m.beroep)).size === MENSEN.length, 'ieder een eigen vak');
 
 // boom kappen: alleen met een bijl, de stam gaat naar het kamp
 const boom = e.planten.bomen.slice().sort((a, b) => Math.hypot(a.x - s.kamp.x, a.z - s.kamp.z) - Math.hypot(b.x - s.kamp.x, b.z - s.kamp.z))[0];
-ok(geefKapklus(s, boom, 'mei').persoon?.id !== 'mei', 'zonder bijl kap je niet (iemand met een bijl gaat)');
+ok(geefKapklus(s, boom, 'mei').fout === 'bijl', 'zonder bijl kap je niet'); geefKapklus(s, boom);
 const k1 = s.mensen.find(m => m.taak?.boom === boom.id); ok(k1 && k1.bijl, 'iemand met een bijl gaat kappen');
 ok(geefKapklus(s, boom).fout === 'bezig', 'niet twee mensen op één boom');
 let evs = [];
@@ -50,6 +53,28 @@ ok(geefHaalklus(s, kist).fout === 'weg', 'een lege kist niet nog een keer');
 const m = stuur(s, 'sam', s.kamp.x + 5, s.kamp.z - 3); for (let i = 0; i < 200; i++) stap(s, e, 0.05); ok(Math.hypot(m.x - s.kamp.x - 5, m.z - s.kamp.z + 3) < 0.5, 'iemand loopt waar je tikt');
 const dag = s.dag; for (let i = 0; i < 24 * 30 * 20 + 20; i++) stap(s, e, 0.05); ok(s.dag === dag + 1, 'een dag duurt 12 minuten');
 ok(donker(12) === 0 && donker(23) === 1 && donker(19) > 0 && donker(19) < 1, 'dag, avond en nacht');
-s.uur = 22; for (let i = 0; i < 400; i++) stap(s, e, 0.05); ok(s.mensen.filter(x => !x.taak).every(x => Math.hypot(x.x - s.kamp.x, x.z - s.kamp.z) < 3), 's nachts bij het vuur');
 
+
+// wrakhout rapen kan zonder gereedschap
+{ const s2 = nieuwSpel(e, 0); const w0 = s2.wrak[0]; ok(geefWrakklus(s2, w0, 'sam').persoon?.id === 'sam', 'Sam raapt wrakhout');
+  for (let i = 0; i < 4000 && s2.mensen.some(m => m.taak); i++) stap(s2, e, 0.05); ok(w0.weg && s2.voorraad.hout === 2, 'wrakhout = hout in het kamp');
+  // delven: alleen met een houweel
+  const r0 = e.rotsen[0]; ok(geefMijnklus(s2, r0).fout === 'houweel', 'zonder houweel geen steen');
+  s2.mensen[1].houweel = true; ok(geefMijnklus(s2, r0).persoon?.id === s2.mensen[1].id, 'met houweel wel');
+  for (let i = 0; i < 8000 && s2.mensen.some(m => m.taak); i++) stap(s2, e, 0.05); ok(s2.voorraad.steen === 2, 'steen in het kamp');
+  // vissen aan de kust
+  const vk = geefVisklus(s2, e, s2.kamp.x, s2.kamp.z + 6, 'ali'); ok(vk.persoon && !e.land(vk.persoon.taak.x + vk.persoon.taak.kijkX, vk.persoon.taak.z + vk.persoon.taak.kijkZ), 'Ali gaat aan de waterkant vissen');
+  const eten0 = s2.voorraad.eten; for (let i = 0; i < 9000 && s2.mensen.some(m => m.taak); i++) stap(s2, e, 0.05); ok(s2.voorraad.eten === eten0 + 2, 'vis in het kamp');
+  // bouwen: eerst genoeg hout, dan twee bouwers, daarna is het kampvuur de opslag
+  const plek = { x: s2.kamp.x - 3, z: s2.kamp.z - 6 };
+  s2.voorraad.hout = 2; ok(magBouwen(s2, e, 'kampvuur', plek.x, plek.z) === 'geld', 'te weinig hout voor een kampvuur');
+  s2.voorraad.hout = 20; ok(magBouwen(s2, e, 'kampvuur', s2.kamp.x, s2.kamp.z + 30) === 'plek', 'niet in zee bouwen');
+  const r = bouw(s2, e, 'kampvuur', plek.x, plek.z); ok(r.gebouw && r.bouwers.length === 2 && s2.voorraad.hout === 15, 'kampvuur: hout betaald, twee bouwers');
+  ok(magBouwen(s2, e, 'kampvuur', plek.x + 6, plek.z) === 'aantal', 'maar één kampvuur');
+  let klaar = []; for (let i = 0; i < 4000 && !heeftKampvuur(s2); i++) klaar.push(...stap(s2, e, 0.05).filter(x => x.t === 'klaar'));
+  ok(heeftKampvuur(s2) && klaar.length === 1, 'kampvuur gebouwd (Construction complete)');
+  ok(opslag(s2).x === r.gebouw.x, 'spullen gaan voortaan naar het kampvuur');
+  s2.uur = 22; for (let i = 0; i < 800; i++) stap(s2, e, 0.05); ok(s2.mensen.filter(x => !x.taak).every(x => Math.hypot(x.x - r.gebouw.x, x.z - r.gebouw.z) < 3), 's nachts bij het kampvuur');
+  ok(Object.keys(GEBOUWEN).length >= 3, 'meer dan één ding om te bouwen');
+}
 console.log(`${n - fout}/${n} goed`); if (fout) process.exit(1);

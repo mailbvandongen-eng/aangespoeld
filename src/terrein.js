@@ -64,6 +64,16 @@ export function maakEiland(zaad = 2026, { breed = 150, diep = 120 } = {}) {
   // het kamp vrijhouden
   const vrij = (p) => Math.hypot(p.x - e.strand.kampX, p.z - e.strand.kampZ) > 7;
   e.planten.bomen = e.planten.bomen.filter(vrij); e.planten.klein = e.planten.klein.filter(vrij);
+  // rotsen om steen uit te halen: op heuvels en aan de bosrand, niet op het strand
+  e.rotsen = []; const rr = toeval(zaad + 31);
+  for (let p = 0; p < 4000 && e.rotsen.length < 16; p++) {
+    const x = (rr() - 0.5) * breed * 0.85, z = (rr() - 0.5) * diep * 0.85, y = e.hoogte(x, z);
+    if (y < 1.2 || helling(e, x, z) > 0.6 || !vrij({ x, z })) continue;
+    if (e.rotsen.some(r => Math.hypot(r.x - x, r.z - z) < 9)) continue;
+    if (e.planten.bomen.some(b => Math.hypot(b.x - x, b.z - z) < 2)) continue;
+    e.rotsen.push({ id: 'r' + e.rotsen.length, x, z, schaal: 0.9 + rr() * 0.6, draai: rr() * 6.28 });
+  }
+  e.planten.klein = e.planten.klein.filter(k => !e.rotsen.some(r => Math.hypot(r.x - k.x, r.z - k.z) < 2));
   return e;
 }
 export function hoogteOp(e, x, z) {

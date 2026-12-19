@@ -219,3 +219,32 @@ svg.ic { width: 58%; height: 58%; fill: none; stroke: currentColor; stroke-width
 #kaartje .gereedschap img { width: 36px; height: 36px; }
 #kaartjeDicht { background: var(--vak); color: var(--tekst); border-color: var(--rand); }
 .ring { pointer-events: none; }
+
+/* Controls: ring menu, Build here, placing, idle button, group box, tips, gamepad focus */
+#ring { position: fixed; z-index: 7; width: 0; height: 0; }
+#ring button { --r: 92px; --hoek: calc(-90deg + (360deg / var(--n)) * var(--i)); position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; border-radius: 50%; border: 3px solid #fff; background: radial-gradient(circle at 50% 35%, #fffaf0, #e8dcc4); box-shadow: 0 4px 12px rgba(0,0,0,0.35); padding: 0; display: flex; align-items: center; justify-content: center; transform: rotate(var(--hoek)) translate(var(--r)) rotate(calc(-1 * var(--hoek))); animation: ringIn .18s ease-out backwards; animation-delay: calc(var(--i) * 25ms); color: #2a2119; }
+#ring button img { width: 46px; height: 46px; pointer-events: none; }
+#ring button svg.ic { width: 30px; height: 30px; }
+#ring button span { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 800; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+#ring button.dicht { filter: grayscale(1); opacity: 0.6; }
+#ring button .slot { position: absolute; right: -4px; bottom: -4px; width: 24px; height: 24px; border-radius: 50%; background: #333; color: #fff; display: flex; align-items: center; justify-content: center; }
+#ring button .slot svg.ic { width: 14px; height: 14px; }
+@keyframes ringIn { from { transform: rotate(var(--hoek)) translate(10px) rotate(calc(-1 * var(--hoek))) scale(0.3); opacity: 0; } }
+#grondMenu { position: fixed; z-index: 7; width: 0; height: 0; }
+#grondMenu button { position: absolute; left: -36px; top: -96px; width: 72px; height: 72px; border-radius: 50%; border: 3px solid #fff; background: radial-gradient(circle at 50% 35%, #fffaf0, #e8dcc4); box-shadow: 0 4px 12px rgba(0,0,0,0.35); padding: 0; display: flex; align-items: center; justify-content: center; animation: plop .25s; }
+#grondMenu button img { width: 50px; height: 50px; }
+#grondMenu button span { position: absolute; top: 74px; left: 50%; transform: translateX(-50%); font-size: 13px; font-weight: 800; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+#plaatsKnoppen { position: fixed; left: 50%; bottom: calc(24px + var(--veilig-o)); transform: translateX(-50%); z-index: 7; display: flex; gap: 40px; }
+#plaatsKnoppen .rond { width: 64px; height: 64px; }
+#plaatsKnoppen .ja { background: #2e9e4f; }
+#nietsKnop { position: fixed; z-index: 5; right: calc(10px + var(--veilig-r)); top: calc(62px + var(--veilig-b)); width: 56px; height: 56px; }
+#nietsKnop img { width: 42px; height: 42px; pointer-events: none; }
+#nietsKnop b { position: absolute; right: -4px; bottom: -4px; min-width: 22px; height: 22px; border-radius: 11px; background: #f2b632; color: #2b1a00; font-size: 13px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
+#nietsKnop.leeg { opacity: 0.45; }
+#nietsKnop.leeg b { background: #888; color: #fff; }
+#vak { position: fixed; z-index: 6; border: 2px dashed #ffd76a; background: rgba(255, 215, 106, 0.12); pointer-events: none; }
+#tip { position: fixed; z-index: 8; left: 50%; top: calc(120px + var(--veilig-b)); transform: translateX(-50%); padding: 8px 16px; border-radius: 18px; background: rgba(10, 20, 30, 0.75); color: #fff; font-weight: 700; pointer-events: none; animation: plop .3s; }
+.padFocus { outline: 4px solid #ffd76a !important; outline-offset: 3px; }
+#kaartje .gereedschap { display: flex; gap: 2px; }
+#kaartje.schud { animation: schud .4s; }
+body.inIntro #besturing, #begin:not(.verborgen) ~ #besturing { display: none; }

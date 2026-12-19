@@ -1,13 +1,22 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
-    versie: '0.1.0', datum: '20 december 2026',
+    versie: '0.2.0', datum: '20 December 2026',
     tekst: [
-      'Het eerste Aangespoeld: acht schipbreukelingen spoelen aan op een groot, onbewoond eiland.',
-      'Ze kamperen op het strand bij een kampvuur. Tik op iemand om die te kiezen.',
-      'Tik op een boom: wie een bijl heeft, gaat hem kappen en brengt de stam naar het kamp.',
-      'Op het strand liggen kisten en containers van het schip. Tik erop en iemand haalt ze op.',
-      'Dag en nacht wisselen elkaar af. In het donker zit iedereen bij het vuur.',
+      'New controls, inspired by Warcraft II. Tap someone: a ring menu appears with Chop, Mine, Fish, Build and Move.',
+      'With someone selected, tap a target and they do the obvious job: a tree means chopping, a rock means mining, water means fishing.',
+      'Tap empty ground to Build here. Pick a building, slide it into place and confirm. The two nearest people go and build it.',
+      'Hold and drag to select a group. The button at the top right jumps to the next person with nothing to do.',
+      'Your people answer you: "Yes?", "At your command", "Construction complete".',
+      'GameSir controller: left stick cursor, right stick camera, triggers zoom, A act, B back, X ring menu, Y build, LB/RB previous/next person.',
+      'There is no campfire yet: build one first. Pick up driftwood on the beach, mine rocks, catch fish.',
+    ],
+  },
+  {
+    versie: '0.1.0', datum: '20 December 2026',
+    tekst: [
+      'The first Aangespoeld: eight castaways wash up on a large, uninhabited island.',
+      'Chop trees, fetch crates from the beach, day and night.',
     ],
   },
 ];

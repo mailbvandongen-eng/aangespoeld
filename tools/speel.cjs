@@ -1,4 +1,4 @@
-// Echte route in de browser (telefoonformaat): kiezen, boom kappen, kist halen, nacht, herladen.
+// Echte route in de browser (telefoonformaat): de besturing zoals in Warcraft II, plus een nep-GameSir.
 // node tools/speel.cjs [uitmap]   (lokale server op poort 8794)
 const { chromium, devices } = require('/root/tools/pw/node_modules/playwright-core');
 const url = process.env.URL || 'http://127.0.0.1:8794/'; const uit = process.argv[2] || '/root/aang-test/speel';
@@ -7,43 +7,67 @@ const ok = (v, wat) => { if (!v) { console.log('FOUT:', wat); process.exitCode =
 (async () => {
   const b = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await b.newContext({ ...devices[process.env.LIGGEND ? 'iPhone 13 landscape' : 'iPhone 13'], deviceScaleFactor: +(process.env.SCHAAL || 1), colorScheme: process.env.DONKER ? 'dark' : 'light' });
+  // nep-controller: window.__pad.buttons[i] / axes[j] zetten
+  await ctx.addInitScript(() => { window.__pad = null; navigator.getGamepads = () => [window.__pad]; });
   const p = await ctx.newPage(); const fouten = [];
   p.on('pageerror', e => fouten.push(e.message)); p.on('console', m => { if (m.type() === 'error') fouten.push(m.text().slice(0, 300)); });
   p.on('response', r => { if (r.status() >= 400) fouten.push('MIST ' + r.url()); });
   const foto = (n) => p.screenshot({ path: `${uit}/${n}.png` });
-  const tik = async (x, z) => { const s = await p.evaluate(([x, z]) => window.aang.scherm(x, z, window.aang.eiland.hoogte(x, z)), [x, z]); await p.touchscreen.tap(s.x, s.y); };
+  const scherm = (x, z, y) => p.evaluate(([x, z, y]) => window.aang.scherm(x, z, y ?? window.aang.eiland.hoogte(x, z)), [x, z, y]);
+  const tik = async (x, z, y) => { const s = await scherm(x, z, y); await p.touchscreen.tap(s.x, s.y); await p.waitForTimeout(250); };
   const spel = () => p.evaluate(() => JSON.parse(JSON.stringify(window.aang.spel)));
-  await p.goto(url); await p.waitForFunction(() => window.aang?.klaar, null, { timeout: 120000 }); await p.evaluate(() => { window.aang.snel = 4; });
-  await foto('01-begin'); await p.click('#spelen'); await p.waitForTimeout(1500);
-  ok(await p.isVisible('#intro'), 'intro van de schipbreuk bij een nieuw spel'); await foto('01b-intro'); await p.click('#introOver'); await p.waitForTimeout(1200); await foto('02-kamp');
-  ok(await p.isVisible('#boven'), 'na de intro: het kamp');
-  let s = await spel(); ok(s.mensen.length === 8 && s.kisten.length >= 5, 'acht mensen, kisten op het strand');
-  // Henk kiezen (heeft een bijl)
-  const henk = s.mensen.find(m => m.id === 'henk'); await tik(henk.x, henk.z); await p.waitForTimeout(500);
-  ok(await p.isVisible('#kaartje'), 'kaartje van de gekozen persoon'); await foto('03-gekozen');
-  // de dichtstbijzijnde boom bij het kamp
-  const boom = await p.evaluate(() => { const e = window.aang.eiland, k = window.aang.spel.kamp; return e.planten.bomen.slice().sort((a, b) => Math.hypot(a.x - k.x, a.z - k.z) - Math.hypot(b.x - k.x, b.z - k.z))[0]; });
-  await p.evaluate(([x, z]) => window.aang.w.zetKijk(x, z + 4, 22, true), [boom.x, boom.z]); await p.waitForTimeout(400);
-  await tik(boom.x, boom.z); await p.waitForTimeout(300);
-  s = await spel(); ok(s.mensen.find(m => m.id === 'henk').taak?.soort === 'kap', 'Henk gaat de boom kappen');
-  await p.waitForFunction(() => window.aang.spel.mensen.find(m => m.id === 'henk').taak?.fase === 'hakken', null, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(600); await foto('04-hakken');
-  await p.waitForFunction(() => window.aang.spel.gekapt.length > 0, null, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(500); await foto('05-valt');
-  await p.waitForFunction(() => window.aang.spel.voorraad.hout > 0, null, { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(400); await foto('06-hout');
-  s = await spel(); ok(s.voorraad.hout > 0 && s.gekapt.length === 1, 'hout in het kamp: ' + s.voorraad.hout); const gekapteBoom = s.gekapt[0];
-  // iemand zonder bijl kan niet kappen; wel een kist halen
-  await p.click('#kaartjeDicht');
-  const kist = s.kisten[0]; await p.evaluate(([x, z]) => window.aang.w.zetKijk(x, z - 3, 24, true), [kist.x, kist.z]); await p.waitForTimeout(400);
-  await tik(kist.x, kist.z); await p.waitForTimeout(300);
-  await p.waitForFunction((id) => window.aang.spel.kisten.find(k => k.id === id).open, kist.id, { timeout: 60000 }).catch(() => {}); await foto('07-kist');
-  await p.waitForFunction(() => window.aang.spel.mensen.every(m => !m.taak), null, { timeout: 90000 }).catch(() => {});
-  s = await spel(); ok(s.kisten.find(k => k.id === kist.id).open, 'kist opgehaald');
-  ok(s.mensen.filter(m => m.bijl).length === 3, 'bijl uit de kist: nu drie bijlen');
-  // nacht
-  await p.evaluate(() => { window.aang.spel.uur = 21.5; }); await p.evaluate(() => window.aang.w.zetKijk(window.aang.spel.kamp.x, window.aang.spel.kamp.z, 26, true)); await p.waitForTimeout(6000); await foto('08-nacht');
-  s = await spel(); ok(s.mensen.filter(m => Math.hypot(m.x - s.kamp.x, m.z - s.kamp.z) < 4).length >= 6, 'in het donker bij het vuur');
+  const kijk = (x, z, a = 24) => p.evaluate(([x, z, a]) => window.aang.w.zetKijk(x, z, a, true), [x, z, a]);
+  const zichtbaar = (sel) => p.evaluate((sel) => !document.querySelector(sel).classList.contains('verborgen'), sel);
+  const wachtTot = (fn, arg, ms = 90000) => p.waitForFunction(fn, arg, { timeout: ms }).catch(() => {});
+  await p.goto(url); await p.waitForFunction(() => window.aang?.klaar, null, { timeout: 120000 }); await p.evaluate(() => { window.aang.snel = 5; });
+  await p.click('#spelen'); await p.waitForTimeout(1200);
+  ok(await p.isVisible('#intro'), 'intro bij een nieuw spel'); await p.click('#introOver'); await p.waitForTimeout(1000); await foto('01-strand');
+  let s = await spel(); ok(s.gebouwen.length === 0 && s.wrak.length > 5, 'geen kampvuur, wel wrakhout op het strand');
+  // 1. iemand aantikken: cirkelmenu
+  const henk = s.mensen.find(m => m.id === 'henk'); await kijk(henk.x, henk.z - 2, 20); await p.waitForTimeout(300);
+  await tik(henk.x, henk.z, await p.evaluate(([x, z]) => window.aang.eiland.hoogte(x, z) + 0.8, [henk.x, henk.z]));
+  ok(await zichtbaar('#ring') && await p.locator('#ring button').count() === 5, 'cirkelmenu met vijf opdrachten'); await foto('02-cirkelmenu');
+  ok(await p.locator('#ring button[data-k="mijn"].dicht').count() === 1 && await p.locator('#ring button[data-k="kap"]:not(.dicht)').count() === 1, 'Henk kan hakken, nog niet delven (geen houweel)');
+  // 2. Chop uit het menu, dan een boom aantikken
+  await p.click('#ring button[data-k="kap"]'); await p.waitForTimeout(200); ok(await p.isVisible('#tip'), 'tip: tik een boom');
+  const boom = await p.evaluate(([x, z]) => window.aang.eiland.planten.bomen.slice().sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0], [henk.x, henk.z]);
+  await kijk(boom.x, boom.z + 3, 22); await p.waitForTimeout(300); await tik(boom.x, boom.z);
+  s = await spel(); ok(s.mensen.find(m => m.id === 'henk').taak?.soort === 'kap', 'Henk kapt de boom');
+  // 3. niemand gekozen: wrakhout aantikken → de dichtstbijzijnde gaat
+  await p.evaluate(() => window.aang.besturing.wis());
+  const wr = s.wrak[0]; await kijk(wr.x, wr.z - 2, 22); await p.waitForTimeout(300); await tik(wr.x, wr.z);
+  s = await spel(); ok(s.mensen.some(m => m.taak?.soort === 'wrak'), 'wrakhout: iemand raapt het op');
+  await wachtTot(() => window.aang.spel.voorraad.hout >= 6); s = await spel(); ok(s.voorraad.hout >= 6, 'hout bij het kamp: ' + s.voorraad.hout);
+  // 4. groep kiezen: lang drukken en slepen
+  await kijk(s.kamp.x, s.kamp.z, 30); await p.waitForTimeout(600);
+  const a = await scherm(s.kamp.x - 9, s.kamp.z - 7, 0), c = await scherm(s.kamp.x + 9, s.kamp.z + 7, 0);
+  await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.waitForTimeout(600); await p.mouse.move((a.x + c.x) / 2, (a.y + c.y) / 2, { steps: 4 }); await p.mouse.move(c.x, c.y, { steps: 4 }); await foto('03-vak'); await p.mouse.up(); await p.waitForTimeout(300);
+  const groep = await p.evaluate(() => window.aang.besturing.gekozen.length); ok(groep >= 2, 'groep gekozen: ' + groep); await foto('04-groep');
+  await p.evaluate(() => window.aang.besturing.wis());
+  // 5. bouwen: grond aantikken → Build → Campfire → plaatsen → bevestigen
+  const plek = { x: s.kamp.x - 4, z: s.kamp.z - 7 }; await kijk(plek.x, plek.z, 24); await p.waitForTimeout(300);
+  await tik(plek.x, plek.z); ok(await zichtbaar('#grondMenu'), 'grond aangetikt: Build here'); await foto('05-bouw-hier');
+  await p.click('#grondMenu button'); await p.waitForTimeout(500); ok(await p.locator('.kaartje[data-type="kampvuur"]:not(.dicht)').count() === 1, 'bouwmenu: kampvuur kan'); await foto('06-bouwmenu');
+  ok(await p.locator('.kaartje[data-type="werkbank"].dicht').count() === 1, 'werkbank nog te duur (steen)');
+  await p.click('.kaartje[data-type="kampvuur"]'); await p.waitForTimeout(400); ok(await p.isVisible('#plaatsKnoppen'), 'plaatsen: vinkje en kruis'); await foto('07-plaatsen');
+  await p.click('#plaatsJa'); await p.waitForTimeout(300);
+  s = await spel(); ok(s.gebouwen.length === 1 && s.mensen.filter(m => m.taak?.soort === 'bouw').length === 2, 'twee mensen gaan het kampvuur bouwen');
+  await wachtTot(() => window.aang.spel.gebouwen[0]?.voortgang > 0.4); await foto('08-bouwen');
+  await wachtTot(() => window.aang.spel.gebouwen[0]?.klaar); await p.waitForTimeout(500); await foto('09-kampvuur');
+  s = await spel(); ok(s.gebouwen[0].klaar, 'kampvuur klaar');
+  // 6. de knop "wie doet niets?"
+  await p.click('#nietsKnop'); await p.waitForTimeout(300); ok(await p.evaluate(() => window.aang.besturing.gekozen.length === 1), 'knop: volgende persoon zonder werk');
+  // 7. GameSir (nep): cursor verschijnt, RB = volgende persoon, B = loslaten
+  const pad = (knoppen = {}, assen = [0, 0, 0, 0]) => p.evaluate(([k, a]) => { window.__pad = { id: 'GameSir G8', connected: true, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: !!k[i], value: k[i] ? 1 : 0 })), axes: a }; }, [knoppen, assen]);
+  await pad(); await p.waitForTimeout(400); ok(await p.evaluate(() => !!window.aang.besturing.cursor), 'controller: cursor op de grond');
+  const druk = async (k) => { await pad({ [k]: true }); await p.waitForTimeout(500); await pad(); await p.waitForTimeout(500); };
+  await druk(1); await druk(1); ok(await p.evaluate(() => window.aang.besturing.gekozen.length === 0), 'B: menu dicht, dan loslaten');
+  await druk(5); ok(await p.evaluate(() => window.aang.besturing.gekozen.length === 1), 'RB: volgende persoon');
+  await druk(1); await druk(2); ok(await zichtbaar('#ring'), 'X: cirkelmenu'); await foto('10-pad-ring');
+  await druk(15); ok(await p.locator('#ring .padFocus').count() === 1, 'D-pad: knop in focus');
+  await druk(1); await pad({}, [0.8, 0, 0, 0]); await p.waitForTimeout(1500); await pad(); await foto('11-pad-cursor');
   // herladen
-  const hout = s.voorraad.hout; await p.reload(); await p.waitForFunction(() => window.aang?.klaar, null, { timeout: 120000 });
-  s = await spel(); ok(s.voorraad.hout === hout && s.gekapt.includes(gekapteBoom), 'bewaard na herladen');
+  await p.reload(); await p.waitForFunction(() => window.aang?.klaar, null, { timeout: 120000 }); s = await spel(); ok(s.gebouwen[0]?.klaar, 'bewaard na herladen');
   console.log('fouten:', fouten.length ? fouten : 'geen'); if (fouten.length) process.exitCode = 1;
   await b.close();
 })();

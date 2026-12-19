@@ -233,16 +233,22 @@ export class Wereld {
   }
   naarGrond(px, py, y = 0) {
     const v = new THREE.Vector3((px / this.b) * 2 - 1, -(py / this.h) * 2 + 1, 0.5).unproject(this.camera);
-    const d = v.sub(this.camera.position).normalize(); const t = (y - this.camera.position.y) / d.y;
-    return { x: this.camera.position.x + d.x * t, z: this.camera.position.z + d.z * t };
+    const d = v.sub(this.camera.position).normalize(), c = this.camera.position;
+    let t = (y - c.y) / d.y;
+    // met reliëf: een paar keer bijstellen tot de straal de grond raakt
+    if (this.hoogte) for (let i = 0; i < 6; i++) { const x = c.x + d.x * t, z = c.z + d.z * t, h = Math.max(-0.15, this.hoogte(x, z)); t = (h - c.y) / d.y; }
+    return { x: c.x + d.x * t, z: c.z + d.z * t };
   }
   naarScherm(x, y, z) { const v = new THREE.Vector3(x, y, z).project(this.camera); return { x: (v.x + 1) / 2 * this.b, y: (1 - v.y) / 2 * this.h, voor: v.z < 1 }; }
   bediening() {
     const el = this.renderer.domElement, vingers = new Map(); let sleep = null, knijp = null, vaart = { x: 0, z: 0 };
     this.tik = null; // functie (x, z, px, py)
+    let vak = null, vakKlok = null; // lang drukken en slepen: een groep kiezen
     el.addEventListener('pointerdown', e => {
       el.setPointerCapture(e.pointerId); vingers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now() });
       vaart = { x: 0, z: 0 }; this.doelKijk = null;
+      clearTimeout(vakKlok); vak = null;
+      if (vingers.size === 1 && this.vak) { const v = vingers.get(e.pointerId); vakKlok = setTimeout(() => { if (!sleep && vingers.size === 1 && Math.hypot(v.x - v.x0, v.y - v.y0) <= 9) { vak = { x: v.x0, y: v.y0 }; navigator.vibrate?.(15); this.vak(vak, { x: v.x, y: v.y }, false); } }, 380); }
       if (vingers.size === 2) { const [a, b] = [...vingers.values()]; knijp = { d: Math.hypot(a.x - b.x, a.y - b.y), af: this.kijk.afstand }; sleep = null; }
     });
     el.addEventListener('pointermove', e => {
@@ -256,7 +262,8 @@ export class Wereld {
         this.kijk.x -= (g1.x - g0.x) / 2; this.kijk.z -= (g1.z - g0.z) / 2; this.grens();
         return;
       }
-      if (!sleep && Math.hypot(v.x - v.x0, v.y - v.y0) > 9) sleep = true;
+      if (vak) { this.vak(vak, { x: v.x, y: v.y }, false); return; }
+      if (!sleep && Math.hypot(v.x - v.x0, v.y - v.y0) > 9) { sleep = true; clearTimeout(vakKlok); }
       if (sleep) {
         const g0 = this.naarGrond(vorig.x, vorig.y), g1 = this.naarGrond(v.x, v.y);
         const dx = g0.x - g1.x, dz = g0.z - g1.z; this.kijk.x += dx; this.kijk.z += dz; this.grens();
@@ -264,7 +271,8 @@ export class Wereld {
       }
     });
     const los = e => {
-      const v = vingers.get(e.pointerId); if (!v) return; vingers.delete(e.pointerId);
+      const v = vingers.get(e.pointerId); if (!v) return; vingers.delete(e.pointerId); clearTimeout(vakKlok);
+      if (vak) { this.vak(vak, { x: v.x, y: v.y }, true); vak = null; sleep = null; return; }
       if (vingers.size < 2) knijp = null;
       if (!sleep && vingers.size === 0 && performance.now() - v.t0 < 600 && Math.hypot(v.x - v.x0, v.y - v.y0) <= 9) {
         const g = this.naarGrond(v.x, v.y); this.tik?.(g.x, g.z, v.x, v.y);

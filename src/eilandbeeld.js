@@ -16,6 +16,7 @@ export const PLANT = {
   bloemstruik: { modellen: ['plant_bushLarge'], schaal: 3.4 },
   steen:       { modellen: ['rock_smallA', 'rock_smallC', 'rock_largeA'], schaal: 2.2 },
   paddenstoel: { modellen: ['mushroom_redGroup', 'mushroom_tanGroup'], schaal: 2.2 },
+  rots:        { modellen: ['rock_largeA', 'rock_largeC', 'stone_largeB'], schaal: 2.6 },
 };
 // Kenney's bladeren zijn blauwgroen; voor een tropisch eiland iets frisser en warmer groen (per materiaal één keer)
 const groenCache = new Map();
@@ -82,6 +83,7 @@ export class EilandBeeld {
     };
     for (const b of this.e.planten.bomen) zet(b.soort, b, b.id);
     for (const k of this.e.planten.klein) zet(k.soort, k, null);
+    for (const r of this.e.rotsen) zet('rots', r, r.id);
     this.plekken = new Map(); this.inst = [];
     for (const [naam, items] of lijst) {
       const bron = this.w.mod[naam].scene; bron.updateMatrixWorld(true);
