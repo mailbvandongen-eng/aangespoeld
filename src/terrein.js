@@ -24,6 +24,18 @@ function maakRuis(zaad) {
 const fbm = (ruis, x, y, n = 4) => { let s = 0, a = 1, f = 1, t = 0; for (let i = 0; i < n; i++) { s += ruis(x * f, y * f) * a; t += a; a *= 0.5; f *= 2; } return s / t; };
 const glad = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
+import { BOSJES } from './bosjes.js';
+
+// Bomen: de KayKit-bosjes van eerst (Bob 21-12: "liever betere bomen terug"), maar elk bosje als losse bomen geplant.
+// Zo ziet het bos er hetzelfde uit, en valt bij kappen maar één boom om.
+export const BOOM = {
+  boom:  { modellen: ['k_trees_B_medium', 'k_tree_single_B', 'k_trees_B_large'], schaal: 4.4 },
+  boom2: { modellen: ['k_tree_single_B', 'k_trees_B_medium'], schaal: 4.8 },
+  krom:  { modellen: ['k_trees_B_large'], schaal: 4.2 },
+  den:   { modellen: ['k_tree_single_A', 'k_trees_A_medium'], schaal: 4.6 },
+};
+export const kiesModel = (lijst, x, z) => lijst[Math.abs(Math.floor(x * 7.31 + z * 3.17)) % lijst.length];
+
 export const ZEE = -0.15;      // hoogte van het water
 export const STAP = 1;         // één hokje = 1 meter
 
@@ -99,7 +111,16 @@ function maakPlanten(e, rnd) {
     if (k < 0.09 && k > 0.02 && rnd() < 0.07) { bomen.push({ id: id++, soort: 'palm', x: px, z: pz, schaal: 0.9 + rnd() * 0.4, draai: rnd() * 6.28 }); continue; }
     if (rnd() < b * 0.42) {
       const soort = y > 4.5 ? 'den' : rnd() < 0.18 ? 'krom' : rnd() < 0.5 ? 'boom' : 'boom2';
-      bomen.push({ id: id++, soort, x: px, z: pz, schaal: 0.65 + rnd() * 0.7, draai: rnd() * 6.28 }); continue;
+      const schaal = 0.65 + rnd() * 0.7, draai = rnd() * 6.28, d = BOOM[soort], model = kiesModel(d.modellen, px, pz), maat = d.schaal * schaal;
+      const bosje = BOSJES[model];
+      if (!bosje) { bomen.push({ id: id++, soort, model, maat, x: px, z: pz, schaal, draai }); continue; }
+      const c = Math.cos(draai), s = Math.sin(draai);
+      for (const t of bosje) {
+        const x = px + (t.x * c + t.z * s) * maat, z = pz + (-t.x * s + t.z * c) * maat;
+        if (e.hoogte(x, z) < ZEE + 0.3) continue;
+        bomen.push({ id: id++, soort, model: t.naam, maat, x, z, schaal, draai });
+      }
+      continue;
     }
     // open vlakte of bosrand: gras, bloemen, varens en struiken
     const v = rnd();

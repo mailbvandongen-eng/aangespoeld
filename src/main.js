@@ -172,7 +172,8 @@ function bevestig(x, z) {
 }
 
 // ---------- vallende bomen ----------
-const vallend = [];
+const vallend = [], trillen = new Map();
+function stapTrillen(dt) { for (const [id, t] of trillen) { const b = eiland.planten.bomen.find(x => x.id === id); const r = Math.max(0, t - dt); trillen.set(id, r); if (b && !spel.gekapt.includes(id)) beeld.zetBoom(id, Math.sin(r * 40) * 0.012 * (r / 0.35), b.draai); if (r <= 0) trillen.delete(id); } }
 function boomValt(ev) {
   const b = eiland.planten.bomen.find(x => x.id === ev.boom); if (!b) return;
   vallend.push({ id: b.id, t: 0, richting: ev.richting, b });
@@ -223,17 +224,17 @@ function stapSpel(dt) {
     const y = eiland.hoogte(m.x, m.z);
     f.groep.position.x += (m.x - f.groep.position.x) * Math.min(1, dt * 12); f.groep.position.z += (m.z - f.groep.position.z) * Math.min(1, dt * 12); f.groep.position.y = y;
     if (m.kijk !== undefined) { let d = m.kijk - f.groep.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); f.groep.rotation.y += d * Math.min(1, dt * 10); }
-    const a = { loopt: ['Walk', 1.25], draagt: ['Walk_Carry', 1], hakt: ['SwordSlash', 1.1], pakt: ['PickUp', 1], zit: ['SitDown', 1], bouwt: ['Punch', 1], vist: ['Idle', 1] }[m.actie] || ['Idle', 1];
-    speel(f, a[0], { snel: a[1] }); draag(m); zetGereedschap(m);
+    const a = { loopt: ['Walk', 1.25], draagt: ['Walk_Carry', 1], hakt: [null, 1], pakt: ['PickUp', 1], zit: ['SitDown', 1], bouwt: ['Punch', 1], vist: ['Idle', 1] }[m.actie] || ['Idle', 1];
+    if (a[0]) speel(f, a[0], { snel: a[1] }); draag(m); zetGereedschap(m);
   }
   for (const r of ringen) { const m = spel.mensen.find(x => x.id === r.id); r.mesh.position.set(m.x, eiland.hoogte(m.x, m.z) + 0.06, m.z); }
   for (const o of gebouwObj.values()) if (!o.g.klaar || !o.klaarGezien) { werkGebouwBij(o); if (o.g.klaar) o.klaarGezien = true; }
-  stapVallend(dt); stapKampvuur(dt); zetLicht();
+  stapVallend(dt); stapTrillen(dt); stapKampvuur(dt); zetLicht();
   bewaarKlok -= dt; if (bewaarKlok <= 0) { bewaarKlok = 5; bewaar(); }
 }
 function verwerk(ev) {
   switch (ev.t) {
-    case 'slag': geluid.speel('bijl', { volume: 0.4, variatie: 0.15 }); { const b = eiland.planten.bomen.find(x => x.id === ev.boom); if (b) for (let i = 0; i < 4; i++) w.stof.zet({ x: b.x, y: eiland.hoogte(b.x, b.z) + 0.9, z: b.z, vx: (Math.random() - 0.5) * 2, vy: 1.5 + Math.random(), vz: (Math.random() - 0.5) * 2, zw: 8, maat: 0.08, duur: 0.8, r: 0.85, g: 0.65, b: 0.4 }); } break;
+    case 'slag': geluid.speel('bijl', { volume: 0.4, variatie: 0.15 }); { const f = mensBeeld.get(ev.id); if (f) { const c = f.clips.SwordSlash; if (c) { const ac = f.acties.SwordSlash || (f.acties.SwordSlash = f.mixer.clipAction(c)); ac.reset(); ac.setLoop(THREE.LoopOnce); ac.clampWhenFinished = false; ac.timeScale = Math.max(1, c.duration / 0.85); if (f.huidig && f.huidig !== ac) ac.crossFadeFrom(f.huidig, 0.1, false); ac.play(); f.huidig = ac; } } trillen.set(ev.boom, 0.35); } { const b = eiland.planten.bomen.find(x => x.id === ev.boom); if (b) for (let i = 0; i < 4; i++) w.stof.zet({ x: b.x, y: eiland.hoogte(b.x, b.z) + 0.9, z: b.z, vx: (Math.random() - 0.5) * 2, vy: 1.5 + Math.random(), vz: (Math.random() - 0.5) * 2, zw: 8, maat: 0.08, duur: 0.8, r: 0.85, g: 0.65, b: 0.4 }); } break;
     case 'tik': geluid.speel('steen', { volume: 0.45, variatie: 0.15 }); for (let i = 0; i < 4; i++) w.stof.zet({ x: ev.x, y: eiland.hoogte(ev.x, ev.z) + 0.8, z: ev.z, vx: (Math.random() - 0.5) * 2, vy: 1.5 + Math.random(), vz: (Math.random() - 0.5) * 2, zw: 8, maat: 0.08, duur: 0.8, r: 0.6, g: 0.6, b: 0.6 }); break;
     case 'timmer': geluid.speel('hamer', { volume: 0.35, variatie: 0.12 }); break;
     case 'valt': boomValt(ev); break;

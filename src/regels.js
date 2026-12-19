@@ -13,7 +13,7 @@ export const MENSEN = [
   { id: 'sam', naam: 'Sam', beroep: 'Student', model: 'm_Casual_Female', huid: 0xd9a57e, stem: 'c', kind: true },
 ];
 export const UUR_S = 30;               // one island hour = 30 seconds
-export const KAP_SLAGEN = 6;           // axe strokes per tree
+export const KAP_SLAGEN = 10;          // axe strokes per tree (Bob 21-12: niet na twee klappen om)
 export const HOUT_PER_BOOM = 4;
 export const LOOP = 2.2;               // metres per second
 export const DRAAG = 1.6;              // carrying something
@@ -170,7 +170,7 @@ function stapPersoon(spel, e, m, dt, ev) {
     if (t.fase === 'heen') { if (naast(1.1)) { t.fase = 'hakken'; t.klok = 0; t.valRichting = Math.atan2(t.z - m.z, t.x - m.x); } else m.actie = 'loopt'; return; }
     if (t.fase === 'hakken') {
       m.kijk = Math.atan2(t.x - m.x, t.z - m.z); m.actie = 'hakt'; t.klok += dt;
-      if (t.klok >= 0.9) { t.klok = 0; t.slagen++; ev.push({ t: 'slag', id: m.id, boom: t.boom, x: t.x, z: t.z }); }
+      if (t.klok >= 1.0) { t.klok = 0; t.slagen++; ev.push({ t: 'slag', id: m.id, boom: t.boom, x: t.x, z: t.z, n: t.slagen }); }
       if (t.slagen >= KAP_SLAGEN) { spel.gekapt.push(t.boom); spel.stats.bomen++; ev.push({ t: 'valt', boom: t.boom, x: t.x, z: t.z, richting: t.valRichting }); t.fase = 'wacht'; t.klok = 0; }
       return;
     }

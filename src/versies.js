@@ -1,6 +1,13 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '0.3.1', datum: '21 December 2026',
+    tekst: [
+      'Chopping a tree now fells one tree, not a whole group.',
+      'A tree takes ten strokes. You see every swing, and the tree shakes with each hit.',
+    ],
+  },
+  {
     versie: '0.3.0', datum: '20 December 2026',
     tekst: [
       'A new look: round cartoon trees, palms on the beach, flowers and bushes in the grass, and soft rolling ground instead of facets.',

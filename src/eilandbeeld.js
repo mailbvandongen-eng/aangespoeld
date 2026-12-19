@@ -1,14 +1,10 @@
 // Het eiland in beeld: doorlopende grond (gras, zand, rots) met reliëf, en alle planten in één keer per soort getekend.
 import { THREE } from './wereld.js';
-import { ZEE, STAP, helling } from './terrein.js';
+import { ZEE, STAP, helling, kiesModel } from './terrein.js';
 
 // Welk Kenney-model hoort bij welke plant, en hoe groot (1 eenheid = 1 meter)
 export const PLANT = {
   palm:        { modellen: ['q_palm_0', 'q_palm_2', 'q_palm_3', 'q_palm_4'], schaal: 1.15 },
-  boom:        { modellen: ['k_trees_B_medium', 'k_tree_single_B', 'k_trees_B_large'], schaal: 4.4 },
-  boom2:       { modellen: ['k_tree_single_B', 'k_trees_B_medium'], schaal: 4.8 },
-  krom:        { modellen: ['k_trees_B_large'], schaal: 4.2 },
-  den:         { modellen: ['k_tree_single_A', 'k_trees_A_medium'], schaal: 4.6 },
   gras:        { modellen: ['q_gras_0', 'q_gras_1'], schaal: 1.8 },
   bloemen:     { modellen: ['q_bloem_0', 'q_bloem_1', 'q_bloem_2', 'q_bloem_3', 'q_bloem_5'], schaal: 2.4 },
   varen:       { modellen: ['q_struik_0'], schaal: 1.6 },
@@ -27,7 +23,7 @@ function groener(mat) {
   if (c && c.g > c.r * 1.4 && c.b > c.r) { m = mat.clone(); const hsl = {}; c.getHSL(hsl); m.color.setHSL(0.27 + (hsl.h - 0.45) * 0.3, Math.min(0.75, hsl.s * 0.9), Math.min(0.5, hsl.l * 1.05)); }
   groenCache.set(mat, m); return m;
 }
-const kies = (lijst, x, z) => lijst[Math.abs(Math.floor(x * 7.31 + z * 3.17)) % lijst.length];
+const kies = kiesModel;
 
 export class EilandBeeld {
   constructor(w, eiland) {
@@ -76,7 +72,7 @@ export class EilandBeeld {
     const lijst = new Map(); // model -> [{m, id}]
     const q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), as = new THREE.Vector3(0, 1, 0);
     const zet = (soort, pl, id) => {
-      const d = PLANT[soort]; const naam = kies(d.modellen, pl.x, pl.z), sch = d.schaal * pl.schaal;
+      const d = PLANT[soort]; const naam = pl.model || kies(d.modellen, pl.x, pl.z), sch = pl.maat || d.schaal * pl.schaal;
       const m = new THREE.Matrix4().compose(p.set(pl.x, this.e.hoogte(pl.x, pl.z) - 0.05, pl.z), q.setFromAxisAngle(as, pl.draai), s.set(sch, sch, sch));
       (lijst.get(naam) || lijst.set(naam, []).get(naam)).push({ m, id });
     };
