@@ -1,0 +1,123 @@
+// Het eiland zelf, zonder three.js: vorm, hoogte, strand, bos en open vlaktes. Vast zaad = steeds hetzelfde eiland.
+// Ook bruikbaar in node (tools/test.mjs).
+
+// ---------- ruis ----------
+export function toeval(zaad) {
+  let a = zaad >>> 0 || 1;
+  return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function maakRuis(zaad) {
+  const p = new Uint8Array(512), r = toeval(zaad);
+  for (let i = 0; i < 256; i++) p[i] = i;
+  for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
+  for (let i = 0; i < 256; i++) p[i + 256] = p[i];
+  const g = (h, x, y) => { const v = h & 3; return (v & 1 ? -x : x) + (v & 2 ? -y : y); };
+  const f = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+  return (x, y) => { // perlin, ongeveer -1..1
+    const X = Math.floor(x) & 255, Y = Math.floor(y) & 255; x -= Math.floor(x); y -= Math.floor(y);
+    const u = f(x), v = f(y), a = p[X] + Y, b = p[X + 1] + Y;
+    const l1 = g(p[a], x, y) + u * (g(p[b], x - 1, y) - g(p[a], x, y));
+    const l2 = g(p[a + 1], x, y - 1) + u * (g(p[b + 1], x - 1, y - 1) - g(p[a + 1], x, y - 1));
+    return l1 + v * (l2 - l1);
+  };
+}
+const fbm = (ruis, x, y, n = 4) => { let s = 0, a = 1, f = 1, t = 0; for (let i = 0; i < n; i++) { s += ruis(x * f, y * f) * a; t += a; a *= 0.5; f *= 2; } return s / t; };
+const glad = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+export const ZEE = -0.15;      // hoogte van het water
+export const STAP = 1;         // één hokje = 1 meter
+
+// ---------- het eiland ----------
+// opties: breed (m), diep (m). Het strand waar je aanspoelt ligt aan de zuidkant (+z), waar de camera kijkt.
+export function maakEiland(zaad = 2026, { breed = 150, diep = 120 } = {}) {
+  const ruis = maakRuis(zaad), ruis2 = maakRuis(zaad + 101), ruis3 = maakRuis(zaad + 202), rnd = toeval(zaad + 7);
+  const nx = Math.ceil(breed / STAP) + 41, nz = Math.ceil(diep / STAP) + 41; // ruim water rondom
+  const x0 = -(nx - 1) * STAP / 2, z0 = -(nz - 1) * STAP / 2;
+  const h = new Float32Array(nx * nz), bos = new Float32Array(nx * nz), kust = new Float32Array(nx * nz);
+  const rx = breed / 2, rz = diep / 2;
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const x = x0 + i * STAP, z = z0 + j * STAP;
+    // vorm: een afgeronde rechthoek met een grillige rand, en een brede baai op het zuiden
+    const ex = x / rx, ez = z / rz, r = Math.pow(Math.pow(Math.abs(ex), 2.6) + Math.pow(Math.abs(ez), 2.6), 1 / 2.6);
+    const rand = fbm(ruis, x * 0.018, z * 0.018, 4) * 0.32 + fbm(ruis2, x * 0.06, z * 0.06, 2) * 0.06;
+    const baai = Math.exp(-Math.pow(x / 22, 2)) * glad(0.2, 1.0, ez) * 0.12;
+    const binnen = 1 - r + rand - baai; // > 0 = land
+    kust[j * nx + i] = binnen;
+    // hoogte: strand vlak bij zee, daarachter golvend land, in het noorden heuvels
+    const land = glad(-0.02, 0.16, binnen);
+    const golf = (fbm(ruis3, x * 0.025, z * 0.025, 4) * 0.5 + 0.5);
+    const heuvel = glad(0.25, -0.6, ez) * glad(0.1, 0.5, binnen) * (2.5 + 7 * Math.max(0, fbm(ruis2, x * 0.03 + 5, z * 0.03, 3)));
+    // het strand: rond het nulpunt van 'binnen' laag en vlak, op het zuiden breder; daarna glooiend omhoog (geen randje)
+    const strandBreed = 0.06 + glad(-0.2, 0.9, ez) * 0.08;
+    const landY = -0.35 + land * (0.75 + golf * 2.4) + heuvel, strandY = -0.1 + Math.min(1, binnen / strandBreed) * 0.5;
+    let y = binnen < 0 ? ZEE - 0.6 + binnen * 6 : strandY + (Math.max(strandY, landY) - strandY) * glad(strandBreed * 0.7, strandBreed * 2.2, binnen);
+    h[j * nx + i] = y;
+    // bos: dicht in het binnenland, open vlaktes waar de ruis laag is, geen bos op het strand
+    const dicht = fbm(ruis, x * 0.035 + 31, z * 0.035 - 17, 3);
+    bos[j * nx + i] = binnen > strandBreed + 0.03 ? glad(-0.12, 0.18, dicht) * glad(strandBreed, strandBreed + 0.08, binnen) : 0;
+  }
+  const e = { zaad, nx, nz, x0, z0, h, bos, kust, breed, diep };
+  e.hoogte = (x, z) => hoogteOp(e, x, z);
+  e.land = (x, z) => hoogteOp(e, x, z) > ZEE + 0.08;
+  e.planten = maakPlanten(e, rnd);
+  e.strand = zoekStrand(e);
+  // het kamp vrijhouden
+  const vrij = (p) => Math.hypot(p.x - e.strand.kampX, p.z - e.strand.kampZ) > 7;
+  e.planten.bomen = e.planten.bomen.filter(vrij); e.planten.klein = e.planten.klein.filter(vrij);
+  return e;
+}
+export function hoogteOp(e, x, z) {
+  const fx = (x - e.x0) / STAP, fz = (z - e.z0) / STAP;
+  const i = Math.max(0, Math.min(e.nx - 2, Math.floor(fx))), j = Math.max(0, Math.min(e.nz - 2, Math.floor(fz)));
+  const u = Math.max(0, Math.min(1, fx - i)), v = Math.max(0, Math.min(1, fz - j)), n = e.nx;
+  const a = e.h[j * n + i], b = e.h[j * n + i + 1], c = e.h[(j + 1) * n + i], d = e.h[(j + 1) * n + i + 1];
+  return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+}
+const waarde = (e, veld, x, z) => { const i = Math.round((x - e.x0) / STAP), j = Math.round((z - e.z0) / STAP); return (i < 0 || j < 0 || i >= e.nx || j >= e.nz) ? 0 : veld[j * e.nx + i]; };
+export const helling = (e, x, z) => { const d = 0.7; return Math.hypot(e.hoogte(x + d, z) - e.hoogte(x - d, z), e.hoogte(x, z + d) - e.hoogte(x, z - d)) / (2 * d); };
+
+// Bomen, struiken, bloemen en gras. Bomen hebben een id: die kun je kappen.
+function maakPlanten(e, rnd) {
+  const bomen = [], klein = [];
+  let id = 1;
+  for (let z = e.z0 + 2; z < e.z0 + e.nz * STAP - 2; z += 2.3) for (let x = e.x0 + 2; x < e.x0 + e.nx * STAP - 2; x += 2.3) {
+    const px = x + (rnd() - 0.5) * 2.2, pz = z + (rnd() - 0.5) * 2.2, y = e.hoogte(px, pz);
+    if (y < ZEE + 0.3) continue;
+    const b = waarde(e, e.bos, px, pz), k = waarde(e, e.kust, px, pz), hel = helling(e, px, pz);
+    if (hel > 0.75) continue;
+    // palmen langs het strand, loofbomen in het bos, dennen hoog op de heuvels
+    if (k < 0.09 && k > 0.02 && rnd() < 0.07) { bomen.push({ id: id++, soort: 'palm', x: px, z: pz, schaal: 0.9 + rnd() * 0.4, draai: rnd() * 6.28 }); continue; }
+    if (rnd() < b * 0.62) {
+      const soort = y > 4.5 ? 'den' : rnd() < 0.18 ? 'krom' : rnd() < 0.5 ? 'boom' : 'boom2';
+      bomen.push({ id: id++, soort, x: px, z: pz, schaal: 0.8 + rnd() * 0.5, draai: rnd() * 6.28 }); continue;
+    }
+    // open vlakte of bosrand: gras, bloemen, varens en struiken
+    const v = rnd();
+    if (k > 0.1) {
+      if (v < 0.22) klein.push({ soort: 'gras', x: px, z: pz, schaal: 0.8 + rnd() * 0.6, draai: rnd() * 6.28 });
+      else if (v < 0.3) klein.push({ soort: 'bloemen', x: px, z: pz, schaal: 0.8 + rnd() * 0.5, draai: rnd() * 6.28 });
+      else if (v < 0.34) klein.push({ soort: b > 0.2 ? 'varen' : 'struik', x: px, z: pz, schaal: 0.8 + rnd() * 0.5, draai: rnd() * 6.28 });
+      else if (v < 0.36) klein.push({ soort: 'bloemstruik', x: px, z: pz, schaal: 0.8 + rnd() * 0.4, draai: rnd() * 6.28 });
+      else if (v < 0.375) klein.push({ soort: 'steen', x: px, z: pz, schaal: 0.6 + rnd() * 0.8, draai: rnd() * 6.28 });
+      else if (v < 0.385 && b > 0.1) klein.push({ soort: 'paddenstoel', x: px, z: pz, schaal: 0.8 + rnd() * 0.4, draai: rnd() * 6.28 });
+    }
+  }
+  return { bomen, klein };
+}
+// Het strand waar de schipbreukelingen aanspoelen: zuidkant, midden, vlak en open
+function zoekStrand(e) {
+  let best = null;
+  for (let x = -14; x <= 14; x += 2) for (let z = 0; z < e.diep; z += 0.5) {
+    const k = waarde(e, e.kust, x, z); if (k <= 0.005 || k > 0.05) continue;
+    if (!best || z > best.z || (Math.abs(z - best.z) < 1 && Math.abs(x) < Math.abs(best.x))) best = { x, z };
+  }
+  best ||= { x: 0, z: e.diep / 2 - 6 };
+  // een stukje landinwaarts: daar komt het kamp
+  let kz = best.z; while (waarde(e, e.kust, best.x, kz) < 0.07 && kz > -e.diep / 2) kz -= 0.5;
+  return { x: best.x, z: best.z, kampX: best.x, kampZ: kz + 1.5 };
+}
+// Vrij om iets neer te zetten? (land, niet te steil, niet in het water)
+export function vrijePlek(e, x, z, straal = 1.5) {
+  for (const [dx, dz] of [[0, 0], [straal, 0], [-straal, 0], [0, straal], [0, -straal]]) { if (!e.land(x + dx, z + dz) || helling(e, x + dx, z + dz) > 0.5) return false; }
+  return true;
+}

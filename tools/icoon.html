@@ -1,0 +1,20 @@
+<!doctype html><html><head><base href="../"><style>html,body{margin:0;background:transparent}</style></head><body>
+<script type="module">
+// App-icoon: de echte roeiboot (Kenney Watercraft Kit, CC0) op rustig ondiep-zee-turkoois, met een zachte schaduw.
+import * as THREE from './lib/three.module.js'; import { GLTFLoader } from './lib/three-addons.js'; import { MeshoptDecoder } from './lib/meshopt_decoder.mjs';
+const N = 1024, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(N, N); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(r.domElement);
+const sc = new THREE.Scene(); const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+const gr = g.createRadialGradient(256, 230, 40, 256, 256, 380); gr.addColorStop(0, '#3fb3bf'); gr.addColorStop(1, '#1f8193'); g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+const bg = new THREE.CanvasTexture(c); bg.colorSpace = THREE.SRGBColorSpace; sc.background = bg;
+sc.add(new THREE.HemisphereLight(0xffffff, 0x446666, 2.2)); const zon = new THREE.DirectionalLight(0xfff2dd, 2.6); zon.position.set(-2, 4, 3); sc.add(zon);
+const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder);
+const boot = (await l.loadAsync('./assets/modellen/boat-row-large.glb')).scene;
+const h = new THREE.Group(); h.add(boot); h.rotation.set(0.55, -0.75, 0); sc.add(h); h.updateMatrixWorld(true);
+const box = new THREE.Box3().setFromObject(h), mid = box.getCenter(new THREE.Vector3()), z = box.getSize(new THREE.Vector3()); h.position.sub(mid);
+const m = Math.max(z.x, z.y) * 0.66; const cam = new THREE.OrthographicCamera(-m, m, m, -m, -50, 50); cam.position.set(0, 0, 10);
+const sc2 = document.createElement('canvas'); sc2.width = sc2.height = 256; const g2 = sc2.getContext('2d'); const r2 = g2.createRadialGradient(128, 128, 10, 128, 128, 128); r2.addColorStop(0, 'rgba(0,30,40,0.5)'); r2.addColorStop(1, 'rgba(0,30,40,0)'); g2.fillStyle = r2; g2.fillRect(0, 0, 256, 256);
+const sch = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc2), transparent: true, depthWrite: false }));
+sch.scale.set(z.x * 1.2, z.y * 0.45, 1); sch.position.set(0.05 * m, -z.y * 0.3, -5); sc.add(sch);
+r.render(sc, cam); document.title = 'klaar';
+</script></body></html>

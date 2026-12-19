@@ -1,0 +1,103 @@
+{
+ "zee": {
+  "id": 843074,
+  "name": "Sea. Seagulls. Light surf.",
+  "username": "ReflektWave",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/ReflektWave/sounds/843074/",
+  "duration": 245.952,
+  "opmerking": "46 s uit het midden, als lus"
+ },
+ "bijl": {
+  "id": 386223,
+  "name": "Wood - Chopping 1",
+  "username": "ldezem",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/ldezem/sounds/386223/",
+  "duration": 1.47903
+ },
+ "kraak": {
+  "bron": "Kenney RPG Audio",
+  "bestand": "creak1.ogg",
+  "license": "CC0"
+ },
+ "instort": {
+  "id": 487142,
+  "name": "R29-04-Crashing Collapse of Wood Building.wav",
+  "username": "craigsmith",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/craigsmith/sounds/487142/",
+  "duration": 8.1039
+ },
+ "plons": {
+  "id": 470164,
+  "name": "33_Splash.wav",
+  "username": "Atrius1",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/Atrius1/sounds/470164/",
+  "duration": 2.02322
+ },
+ "doek": {
+  "bron": "Kenney RPG Audio",
+  "bestand": "cloth1.ogg",
+  "license": "CC0"
+ },
+ "vuur": {
+  "id": 676385,
+  "name": "Fire Crackling",
+  "username": "StevenMyat_",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/StevenMyat_/sounds/676385/",
+  "duration": 11.5963
+ },
+ "donder": {
+  "id": 760212,
+  "name": "Thunder Clap And Rumble #5",
+  "username": "Kinoton",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/Kinoton/sounds/760212/",
+  "duration": 13.4876
+ },
+ "roei": {
+  "id": 101921,
+  "name": "Rowing2.wav",
+  "username": "juskiddink",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "url": "https://freesound.org/people/juskiddink/sounds/101921/",
+  "duration": 97.4084
+ },
+ "juich": {
+  "id": 678541,
+  "name": "AF Crowd Cheer  Natural Ending.wav",
+  "username": "mglennsound",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/mglennsound/sounds/678541/",
+  "duration": 29.2267
+ },
+ "hamer": {
+  "id": 540139,
+  "name": "Hitting nails with Hammer.wav",
+  "username": "aidansamuel",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/aidansamuel/sounds/540139/",
+  "duration": 4.08717
+ },
+ "steen": {
+  "bron": "Kenney Impact Sounds",
+  "bestand": "impactMining_000.ogg",
+  "license": "CC0"
+ },
+ "val": {
+  "id": 614064,
+  "name": "Bodyfall",
+  "username": "magnuswaker",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/people/magnuswaker/sounds/614064/",
+  "duration": 1.3272
+ },
+ "munten": {
+  "bron": "Kenney RPG Audio",
+  "bestand": "handleCoins.ogg",
+  "license": "CC0"
+ }
+}

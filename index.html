@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Aangespoeld">
+<meta name="theme-color" content="#1b6f86">
+<title>Aangespoeld</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="src/stijl.css?v=0.1.0-337d8f9a">
+</head>
+<body>
+<div id="spel"></div>
+
+<!-- Bovenbalk: menu, dag en klok, voorraad -->
+<div id="boven" class="verborgen">
+  <button id="menuKnop" class="rond" aria-label="Menu"></button>
+  <div id="klok"><span class="ic"></span><b></b></div>
+  <div id="voorraad">
+    <span class="gs" data-g="hout"><img alt=""><b>0</b></span>
+    <span class="gs" data-g="eten"><img alt=""><b>0</b></span>
+    <span class="gs" data-g="water"><img alt=""><b>0</b></span>
+  </div>
+</div>
+
+<!-- Wie is gekozen -->
+<div id="kaartje" class="verborgen">
+  <img alt="">
+  <div class="tekst"><b></b><span></span></div>
+  <span class="gereedschap"></span>
+  <button id="kaartjeDicht" class="rond klein" aria-label="Loslaten"></button>
+</div>
+
+<!-- Onderblad -->
+<div id="blad" class="verborgen">
+  <button id="bladDicht" class="rond klein" aria-label="Sluiten"></button>
+  <div id="bladInhoud"></div>
+</div>
+
+<!-- Intro -->
+<div id="intro" class="verborgen"><div class="balkBoven"></div><div class="balkOnder"></div><p id="introTekst"></p><h1 id="introTitel">Aangespoeld</h1><button id="introOver">Overslaan</button></div>
+
+<!-- Begin -->
+<div id="begin" class="scherm">
+  <div class="beginKaart">
+    <img id="beginIcoon" src="icon-192.png" alt="">
+    <h1>Aangespoeld</h1>
+    <div id="laden"><i></i></div>
+    <div id="beginKnoppen" class="verborgen">
+      <button class="knop groot" id="spelen">Spelen</button>
+    </div>
+    <button class="versie" id="versieKnop"></button>
+  </div>
+</div>
+
+<!-- Menu -->
+<div id="menu" class="scherm verborgen">
+  <div class="beginKaart">
+    <button class="knop update verborgen" id="bijwerken">Nieuwe versie · bijwerken</button>
+    <button class="knop" id="menuVerder">Verder</button>
+    <button class="knop" id="menuGeluid">Geluid uit</button>
+    <button class="knop" id="menuIntro">Intro bekijken</button>
+    <button class="knop" id="menuMakers">Makers</button>
+    <button class="knop zacht" id="menuOpnieuw">Opnieuw beginnen</button>
+    <button class="versie" id="versieKnop2"></button>
+  </div>
+</div>
+
+<!-- Wijzigingen en makers -->
+<div id="tekstVenster" class="scherm verborgen">
+  <div class="beginKaart tekst">
+    <div id="tekstInhoud"></div>
+    <label class="nietMeer verborgen" id="nietMeerRij"><input type="checkbox" id="nietMeer"> Niet meer tonen</label>
+    <button class="knop" id="tekstDicht">Sluiten</button>
+  </div>
+</div>
+
+<!-- versie -->
+<script type="importmap">{"imports":{"./src/eilandbeeld.js":"./src/eilandbeeld.js?v=0.1.0-337d8f9a","./src/geluid.js":"./src/geluid.js?v=0.1.0-337d8f9a","./src/main.js":"./src/main.js?v=0.1.0-337d8f9a","./src/regels.js":"./src/regels.js?v=0.1.0-337d8f9a","./src/terrein.js":"./src/terrein.js?v=0.1.0-337d8f9a","./src/versies.js":"./src/versies.js?v=0.1.0-337d8f9a","./src/wereld.js":"./src/wereld.js?v=0.1.0-337d8f9a","./lib/meshopt_decoder.mjs":"./lib/meshopt_decoder.mjs?v=0.1.0-337d8f9a","./lib/three-addons.js":"./lib/three-addons.js?v=0.1.0-337d8f9a","./lib/three.module.js":"./lib/three.module.js?v=0.1.0-337d8f9a"}}</script>
+<script type="module" src="./src/main.js?v=0.1.0-337d8f9a"></script>
+<!-- /versie -->
+</body>
+</html>
