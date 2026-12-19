@@ -1,6 +1,16 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '0.4.0', datum: '21 December 2026',
+    tekst: [
+      'The game is now called Washed Ashore.',
+      'A new intro: in a storm the ship hits a rock and sinks. People jump from the rail, sharks grab a few, the rest swim for the coast.',
+      'At dawn you fly over the beach. The castaways lie between driftwood, bottles, barrels and boxes. They wake up and look at each other, dazed.',
+      'No more shipping container that looked like a house: the big crates are wooden now.',
+      'Tapping a person no longer opens the wrong menu by accident.',
+    ],
+  },
+  {
     versie: '0.3.1', datum: '21 December 2026',
     tekst: [
       'Chopping a tree now fells one tree, not a whole group.',
@@ -31,7 +41,7 @@ export const VERSIES = [
   {
     versie: '0.1.0', datum: '20 December 2026',
     tekst: [
-      'The first Aangespoeld: eight castaways wash up on a large, uninhabited island.',
+      'The first version: eight castaways wash up on a large, uninhabited island.',
       'Chop trees, fetch crates from the beach, day and night.',
     ],
   },

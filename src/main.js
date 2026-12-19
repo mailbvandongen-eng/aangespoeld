@@ -3,7 +3,7 @@ import { Wereld, THREE, SkeletonUtils } from './wereld.js';
 import { EilandBeeld } from './eilandbeeld.js';
 import { Geluid } from './geluid.js';
 import { VERSIE, VERSIES } from './versies.js';
-import { maakEiland } from './terrein.js';
+import { maakEiland, ZEE, toeval } from './terrein.js';
 import { MENSEN, GEBOUWEN, nieuwSpel, stap, persoon, donker, opslag, STEEN_PER_ROTS } from './regels.js';
 import { Besturing } from './besturing.js';
 
@@ -50,15 +50,19 @@ document.querySelectorAll('.gs[data-g]').forEach(el => el.querySelector('img').d
 
 // ---------- de mensen in beeld ----------
 const SCHAAL_MENS = 0.57;  // Quaternius-figuren zijn 3 hoog: zo worden ze ongeveer 1,7 meter
-function maakMens(m) {
-  const p = persoon(m.id), g = w.mod[p.model];
-  const model = SkeletonUtils.clone(g.scene); model.scale.setScalar(p.kind ? SCHAAL_MENS * 0.82 : SCHAAL_MENS); huidkleur(model, p.huid);
+// Een bewegend figuur (mens of haai): eigen skelet, eigen mixer. Nog niet in de wereld gezet.
+function figuur(naam, huid, kind) {
+  const g = w.mod[naam], model = SkeletonUtils.clone(g.scene);
+  if (huid != null) { model.scale.setScalar(kind ? SCHAAL_MENS * 0.82 : SCHAAL_MENS); huidkleur(model, huid); }
   model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
-  const groep = new THREE.Group(); groep.add(model); w.groep.add(groep);
+  const groep = new THREE.Group(); groep.add(model);
   const mixer = new THREE.AnimationMixer(model); w.mixers.add(mixer);
   let arm = null; model.traverse(o => { if (/^Fist\.?R$/.test(o.name)) arm = o; });
-  const f = { groep, model, mixer, clips: Object.fromEntries(g.animations.map(a => [a.name, a])), acties: {}, huidig: null, arm };
-  mensBeeld.set(m.id, f); zetGereedschap(m); speel(f, 'idle');
+  return { groep, model, mixer, clips: Object.fromEntries(g.animations.map(a => [a.name, a])), acties: {}, huidig: null, arm };
+}
+function maakMens(m) {
+  const p = persoon(m.id), f = figuur(p.model, p.huid, p.kind); w.groep.add(f.groep);
+  mensBeeld.set(m.id, f); zetGereedschap(m); speel(f, 'Idle');
   return f;
 }
 const HAND = { kap: 'k_bijl', mijn: 'tool-pickaxe', bouw: 'tool-hammer', vis: 'canoe_paddle' };
@@ -109,6 +113,21 @@ function zetWrak() {
     const o = w.kloon(naam); o.scale.setScalar(naam === 'barrel' ? 2 : 2.6); o.position.set(wr.x, eiland.hoogte(wr.x, wr.z) - 0.03, wr.z); o.rotation.set(0, wr.draai, naam === 'barrel' ? Math.PI / 2 : 0); w.groep.add(o); wrakObj.set(wr.id, o);
   }
 }
+// rommel van het schip op het strand: flessen, tonnen, dozen, een boei. Blijft liggen (decor, niet op te rapen).
+const ROMMEL = [['z_fles', 1.1, 1], ['bottle', 2.8, 1], ['z_ton', 1.1, 1], ['barrel', 2, 1], ['box', 2.2, 0], ['box-open', 2.2, 0], ['buoy', 1.3, 1], ['resource-planks', 2.4, 0], ['log', 2.2, 0], ['z_fles', 1.1, 0], ['bucket', 2.2, 1], ['bedroll', 2.2, 0]];
+const rommelObj = [];
+function zetRommel() {
+  for (const o of rommelObj) w.groep.remove(o); rommelObj.length = 0;
+  const s = eiland.strand, rnd = toeval(eiland.zaad + 555), bezet = [...spel.kisten, ...spel.wrak, ...nieuwSpel(eiland).mensen];
+  for (let p = 0; p < 900 && rommelObj.length < 40; p++) {
+    const x = s.x + (rnd() - 0.5) * 70; let z = s.z + 2; while (!eiland.land(x, z) && z > s.z - 16) z -= 0.5; z -= rnd() * 5 - 0.6;
+    const y = eiland.hoogte(x, z); if (y < ZEE - 0.05 || y > 0.9) continue;
+    if (bezet.some(b => Math.hypot(b.x - x, b.z - z) < 1.3) || rommelObj.some(o => Math.hypot(o.position.x - x, o.position.z - z) < 1.1)) continue;
+    const [naam, sch, lig] = ROMMEL[Math.floor(rnd() * ROMMEL.length)]; if (!w.mod[naam]) continue;
+    const o = w.kloon(naam); o.scale.setScalar(sch * (0.85 + rnd() * 0.3)); o.rotation.order = 'YXZ'; o.rotation.set(lig ? Math.PI / 2 : (rnd() - 0.5) * 0.25, rnd() * 6.28, (rnd() - 0.5) * 0.2);
+    o.position.set(x, y, z); o.updateMatrixWorld(true); o.position.y += y - new THREE.Box3().setFromObject(o).min.y - 0.04; o.traverse(c => { if (c.isMesh) c.castShadow = true; }); w.groep.add(o); rommelObj.push(o);
+  }
+}
 // ---------- gebouwen: bouwen in fases ----------
 const gebouwObj = new Map();
 const SCHAAL_GEB = { kampvuur: 2.6, schuilplek: 5, werkbank: 4.4 };
@@ -129,8 +148,9 @@ function werkGebouwBij(o) {
 const kistObj = new Map();
 function zetKisten() {
   for (const k of spel.kisten) {
-    const naam = k.open ? (k.soort === 'kist' ? 'box-large-open' : 'cargo-container-b') : k.soort === 'kist' ? 'box-large' : 'cargo-container-a';
-    const o = w.kloon(naam); const sch = k.soort === 'kist' ? 2.4 : 2; o.scale.setScalar(sch); o.position.set(k.x, eiland.hoogte(k.x, k.z) - 0.05, k.z); o.rotation.y = (k.x * 1.7) % 3; w.groep.add(o);
+    // Bob 21-12: geen zeecontainers (die leken een huis); alles zijn houten scheepskisten, de grote iets groter
+    const naam = k.open ? 'box-large-open' : 'box-large';
+    const o = w.kloon(naam); const sch = k.soort === 'kist' ? 2.4 : 3.2; o.scale.setScalar(sch); o.position.set(k.x, eiland.hoogte(k.x, k.z) - 0.05, k.z); o.rotation.y = (k.x * 1.7) % 3; w.groep.add(o);
     if (kistObj.has(k.id)) w.groep.remove(kistObj.get(k.id)); kistObj.set(k.id, o);
   }
 }
@@ -218,6 +238,7 @@ function stapKampvuur(dt) {
 let rest = 0, bewaarKlok = 0;
 function stapSpel(dt) {
   if (!spel) return;
+  if (intro) { zetLicht(); return; } // de intro regisseert zelf
   rest += dt * (window.aang.snel || 1); while (rest >= 0.05) { rest -= 0.05; for (const ev of stap(spel, eiland, 0.05)) verwerk(ev); }
   for (const m of spel.mensen) {
     const f = mensBeeld.get(m.id); if (!f) continue;
@@ -266,10 +287,10 @@ addEventListener('pagehide', bewaar); document.addEventListener('visibilitychang
 
 // ---------- het eiland opzetten ----------
 function bouwWereld() {
-  w.leeg(); mensBeeld.clear(); kampObj.hout = []; kampObj.steen = []; kistObj.clear(); wrakObj.clear(); gebouwObj.clear(); vallend.length = 0; ringen = [];
+  w.leeg(); rommelObj.length = 0; mensBeeld.clear(); kampObj.hout = []; kampObj.steen = []; kistObj.clear(); wrakObj.clear(); gebouwObj.clear(); vallend.length = 0; ringen = [];
   beeld = new EilandBeeld(w, eiland);
   for (const id of spel.gekapt) { beeld.verbergBoom(id); const b = eiland.planten.bomen.find(x => x.id === id); if (b) zetStronk(b); }
-  zetKisten(); zetWrak(); werkHoutstapelBij(); for (const g of spel.gebouwen) zetGebouw(g);
+  zetKisten(); zetWrak(); zetRommel(); werkHoutstapelBij(); for (const g of spel.gebouwen) zetGebouw(g);
   for (const r of eiland.rotsen) if ((spel.gemijnd[r.id] || 0) >= STEEN_PER_ROTS) beeld.verbergBoom(r.id);
   for (const m of spel.mensen) { const f = maakMens(m); f.groep.position.set(m.x, eiland.hoogte(m.x, m.z), m.z); }
   w.kijk.min = 10; w.kijk.max = 140; w.kijk.grens = 85; w.kijk.mx = 0; w.kijk.mz = 0; w.kijk.hoek = 0.78;
@@ -285,54 +306,168 @@ function bouwWereld() {
 // INTRO: de schipbreuk
 // =====================================================================
 let intro = null;
+// Bob 20-12: het schip vaart in de storm op een rots en zinkt. Mensen springen van de reling, haaien pakken er een paar,
+// de rest zwemt naar de kust. Dan een dronebeeld bij dageraad: ze liggen tussen het wrakhout op het strand, worden wakker
+// en kijken elkaar verdwaasd aan. Geen reddingsboten, niemand verschijnt uit het niets.
 function speelIntro(klaar) {
   toon('boven', false); besturing?.wis(); w.tik = () => {}; document.body.classList.add('inIntro');
-  const el = $('intro'); el.classList.remove('verborgen', 'weg'); $('introTitel').classList.remove('aan'); $('introTekst').classList.remove('aan');
+  const el = $('intro'), zwart = $('introZwart'); el.classList.remove('verborgen', 'weg'); $('introTitel').classList.remove('aan'); zwart.classList.remove('aan');
   geluid.start();
-  const s = eiland.strand, k = spel.kamp, oudUur = spel.uur, mensenWeg = [];
-  // de mensen zitten nog in de boten: even onzichtbaar
-  for (const f of mensBeeld.values()) { f.groep.visible = false; mensenWeg.push(f); }
-  const schip = w.kloon('ship-ocean-liner'); schip.scale.setScalar(3); schip.position.set(s.x - 18, -0.5, s.z + 75); schip.rotation.y = 1.25; w.groep.add(schip);
-  const boten = [0, 1].map(i => { const b = w.kloon('boat-row-large'); b.scale.setScalar(1.05); w.groep.add(b); return { b, van: { x: s.x - 14 + i * 6, z: s.z + 66 }, naar: { x: s.x - 5 + i * 11, z: s.z + 2 + i * 0.7 } }; });
-  const teksten = [[0.8, 5, 'A storm at sea.'], [5.5, 10.5, 'The ship goes down. Eight people make it into the lifeboats.'], [11, 15.5, 'At dawn they wash up on an unknown island.']];
-  const oud = { hoek: w.kijk.hoek, draai: w.kijk.draai, grens: w.kijk.grens }; w.kijk.grens = 400;
-  const punten = [[0, s.x - 16, s.z + 74, 120, 0.16, 0.4], [6, s.x - 6, s.z + 50, 55, 0.28, 0.15], [11, s.x, s.z + 16, 34, 0.45, 0.05], [16, k.x, k.z - 2, innerWidth < innerHeight ? 34 : 26, oud.hoek, oud.draai]];
+  const s = eiland.strand, k = spel.kamp, oudUur = spel.uur, staand = innerWidth < innerHeight;
+  const oud = { hoek: w.kijk.hoek, draai: w.kijk.draai, grens: w.kijk.grens, min: w.kijk.min, max: w.kijk.max }; Object.assign(w.kijk, { grens: 400, min: 2, max: 400 });
+  const weg = [], mixers = [];
+  const zet = (o) => { w.groep.add(o); weg.push(o); return o; };
+  const plons = (x, z, n = 14, kracht = 1) => { for (let i = 0; i < n; i++) { const h = Math.random() * 6.28, v = Math.random() * 1.6 * kracht; w.stof.zet({ x, y: ZEE + 0.1, z, vx: Math.cos(h) * v, vy: (2 + Math.random() * 3) * kracht, vz: Math.sin(h) * v, zw: 9, maat: 0.25 + Math.random() * 0.3, groei: 0.6, vervaag: true, duur: 0.9, r: 0.92, g: 0.96, b: 1 }); } };
+  // ---- shot 1: het schip, de rots, de mensen aan de reling ----
+  const RX = s.x + 6, RZ = s.z + 120;                       // de rots in zee
+  const rots = zet(w.kloon('k_rock_single_E')); rots.scale.set(34, 30, 30); rots.position.set(RX, ZEE - 1.2, RZ); rots.rotation.y = 0.6;
+  const SCH = 2, LANG = 10.64 * SCH, BREED = 2.38 * SCH, RELING = 2.9 * SCH; // dek op 2,9 (gemeten in het model)
+  const schip = new THREE.Group(), romp = w.kloon('ship-ocean-liner'); romp.scale.setScalar(SCH); romp.rotation.y = Math.PI / 2; schip.add(romp); zet(schip);
+  const botsX = RX - 7 - LANG, startX = botsX - 22;          // de boeg raakt de rots bij botsX
+  const T_BOTS = 3.2;
+  // de acht van het spel, plus drie die het niet halen
+  const springers = [...MENSEN.map(m => ({ model: m.model, huid: m.huid, kind: m.kind })), { model: 'm_OldClassy_Male', huid: 0xe9c09c }, { model: 'm_Suit_Female', huid: 0xb57c55 }, { model: 'm_OldClassy_Female', huid: 0xf2cdb0 }];
+  const SLACHTOFFER = new Set([3, 6, 9]);                    // wie de haai pakt (op volgorde van springen)
+  const volgorde = [0, 8, 2, 5, 9, 1, 10, 4, 7, 3, 6];
+  const jumpers = volgorde.map((iBron, n) => {
+    const d = springers[iBron], f = figuur(d.model, d.huid, d.kind); zet(f.groep); mixers.push(f.mixer);
+    const dx = (n - 5) * 1.25 + (Math.random() - 0.5) * 0.5;
+    const t0 = 4.4 + n * 0.42 + Math.random() * 0.15;
+    return { f, dx, t0, x: 0, z: 0, nat: false, slachtoffer: SLACHTOFFER.has(n), richting: (Math.random() - 0.5) * 0.5 };
+  });
+  // haaien: drie vinnen die op de slachtoffers af gaan
+  const haaien = jumpers.filter(j => j.slachtoffer).map((j, i) => {
+    const f = figuur('z_haai', null); f.model.scale.setScalar(1.15); zet(f.groep); mixers.push(f.mixer); speel(f, 'Swim_Fast');
+    return { f, j, hap: j.t0 + 2.2 + i * 0.5, van: { dx: (i % 2 ? 1 : -1) * 16, dz: -9 } };
+  });
+  for (const f of mensBeeld.values()) f.groep.visible = false;   // het strand komt pas in shot 2
+  // ---- shot 2: het strand bij dageraad ----
+  const plekken = nieuwSpel(eiland).mensen;
+  const sluit = (t) => Math.max(0, Math.min(1, t));
   const zacht = (f) => f * f * (3 - 2 * f);
-  let t = 0, tekst = -1, flits = 0, volgendeFlits = 1.2;
+  const camera = (t) => {
+    // [tijd, x, z, afstand, hoek, draai]
+    // de zwemmers volgen
+    const zw = jumpers.filter(j => j.nat && j.gegrepen === undefined), zx = zw.length ? zw.reduce((a, j) => a + j.x, 0) / zw.length : botsX, zz = zw.length ? zw.reduce((a, j) => a + j.z, 0) / zw.length : RZ - 14;
+    const P = t < 13.5 ? [
+      [0, startX + 18, RZ - 4, staand ? 95 : 80, 0.26, Math.PI - 0.6, 0],      // wijd: het schip vaart op de rots af
+      [3.0, botsX + LANG * 0.7, RZ - 4, staand ? 70 : 58, 0.24, Math.PI - 0.5, 0],
+      [4.1, botsX + LANG * 0.6, RZ - 6, staand ? 58 : 48, 0.26, Math.PI - 0.4, 0], // de klap
+      [5.0, botsX - 1, RZ - 7, staand ? 24 : 20, 0.14, Math.PI - 0.2, 3.2],    // de reling: ze springen
+      [8.4, botsX - 1, RZ - 8, staand ? 26 : 22, 0.2, Math.PI - 0.12, 2.2],
+      [10.0, zx, zz - 1, staand ? 15 : 13, 0.42, Math.PI - 0.05, 0],          // zwemmen, haaien
+      [13.5, zx, zz - 2, staand ? 14 : 12, 0.5, Math.PI, 0],
+    ] : [
+      [14.5, s.x, s.z - 3, 70, 1.45, 0.05],
+      [21, s.x, s.z - 3, staand ? 30 : 24, 1.05, 0.25],
+      [26, s.x + 1, s.z - 4, staand ? 22 : 18, 0.7, 0.35],
+      [29, k.x, k.z - 2, staand ? 34 : 26, oud.hoek, oud.draai],
+    ];
+    let a = P[0], b = P[P.length - 1];
+    for (let i = 0; i < P.length - 1; i++) if (t >= P[i][0] && t <= P[i + 1][0]) { a = P[i]; b = P[i + 1]; }
+    const f = t >= b[0] ? 1 : t <= a[0] ? 0 : zacht((t - a[0]) / (b[0] - a[0] || 1)), m = (j) => a[j] + (b[j] - a[j]) * f;
+    w.kijk.x = m(1); w.kijk.z = m(2); w.kijk.afstand = m(3); w.kijk.hoek = m(4); w.kijk.draai = m(5); w.kijk.y = a[6] === undefined ? 0 : m(6);
+  };
+  let t = 0, flits = 0, volgendeFlits = 1.0, schud = 0, shot = 1, wakker = false;
   const stapIntro = (dt) => {
-    t += dt * (window.aang.introSnel || 1); window.aang.introTijd = t;
-    let a = punten[0], b = punten[punten.length - 1];
-    for (let i = 0; i < punten.length - 1; i++) if (t >= punten[i][0] && t <= punten[i + 1][0]) { a = punten[i]; b = punten[i + 1]; }
-    const f = t >= b[0] ? 1 : zacht((t - a[0]) / (b[0] - a[0] || 1)), m = (j) => a[j] + (b[j] - a[j]) * f;
-    w.kijk.x = m(1); w.kijk.z = m(2); w.kijk.afstand = m(3); w.kijk.hoek = m(4); w.kijk.draai = m(5);
-    // nacht en storm, daarna zonsopgang
-    spel.uur = t < 10 ? 1 : 1 + Math.min(6, (t - 10) / 5 * 6);
-    // het schip helt over en zinkt
-    const z = Math.min(1, t / 6.5); schip.rotation.z = z * 0.9; schip.position.y = -0.5 - z * z * 12; schip.rotation.x = Math.sin(t * 0.8) * 0.05;
-    if (t > 6.8) schip.visible = false;
-    // reddingsboten
-    for (const [i, bt] of boten.entries()) { const g = Math.max(0, Math.min(1, (t - 3 - i * 0.6) / 10)), e = 1 - Math.pow(1 - g, 2); bt.b.position.set(bt.van.x + (bt.naar.x - bt.van.x) * e, Math.sin(t * 2 + i) * 0.15 * (1 - e), bt.van.z + (bt.naar.z - bt.van.z) * e); bt.b.rotation.set(Math.sin(t * 1.7 + i) * 0.12 * (1 - e), Math.atan2(bt.naar.x - bt.van.x, bt.naar.z - bt.van.z) + Math.PI, 0); }
-    // regen en bliksem
-    if (t < 11) {
-      for (let i = 0; i < 6; i++) w.stof.zet({ x: w.kijk.x + (Math.random() - 0.5) * 40, y: 14, z: w.kijk.z + (Math.random() - 0.5) * 40, vx: -3, vy: -26, vz: 0, maat: 0.06, hoog: 22, duur: 0.6, r: 0.75, g: 0.82, b: 0.95 });
-      volgendeFlits -= dt; if (volgendeFlits <= 0) { volgendeFlits = 1.8 + Math.random() * 2.5; flits = 0.25; geluid.speel('donder', { volume: 0.8, variatie: 0.1 }); }
+    t += dt * (window.aang.introSnel || 1); window.aang.introTijd = t; const sdt = dt * (window.aang.introSnel || 1);
+    camera(t);
+    if (shot === 1) {
+      spel.uur = 1;
+      // het schip vaart, botst, helt over en zinkt
+      const g = sluit(t / T_BOTS), x = startX + (botsX - startX) * (t < T_BOTS ? g : 1), na = Math.max(0, t - T_BOTS);
+      schip.position.set(x, -0.4 - Math.pow(na / 11, 2) * 16 + Math.sin(t * 1.3) * 0.15, RZ);
+      schip.rotation.set(-Math.min(0.32, na * 0.05) + Math.sin(t * 0.9) * 0.03, 0, Math.min(0.18, na * 0.025) + Math.sin(t * 1.1) * 0.02);
+      if (t >= T_BOTS && !intro.bots) { intro.bots = true; schud = 0.9; geluid.speel('instort', { volume: 1, toon: 0.6 }); geluid.speel('kraak', { volume: 0.9, toon: 0.5 }); geluid.speel('donder', { volume: 0.7 }); plons(botsX + LANG, RZ, 40, 1.8); for (const j of jumpers) if (!j.nat) speel(j.f, 'RecieveHit', { eenmaal: true }); }
+      // de mensen
+      for (const j of jumpers) {
+        const reling = { x: schip.position.x + j.dx, y: schip.position.y + RELING + j.dx * Math.sin(schip.rotation.z), z: RZ - 2.2 * SCH };
+        if (t < j.t0) {
+          j.f.groep.position.set(reling.x, reling.y, reling.z); j.f.groep.rotation.y = Math.PI + Math.sin(t * 3 + j.dx) * 0.4;
+          if (t > T_BOTS + 0.9 && !j.paniek) { j.paniek = true; speel(j.f, 'Idle'); }
+        } else if (t < j.t0 + 1.1) {
+          // de sprong: over de reling, met een boog naar het water
+          if (!j.springt) { j.springt = true; j.x0 = reling.x; j.y0 = reling.y; j.z0 = reling.z; speel(j.f, 'Jump', { eenmaal: true }); j.f.groep.rotation.y = Math.PI + j.richting; }
+          const p = (t - j.t0) / 1.1;
+          j.x = j.x0 + Math.sin(j.richting) * -3 * p; j.z = j.z0 - 3.5 * p;
+          j.f.groep.position.set(j.x, j.y0 + (ZEE - 0.6 - j.y0) * p * p + 2.2 * p * (1 - p), j.z);
+          j.f.model.rotation.x = p * 0.6;
+        } else {
+          if (!j.nat) { j.nat = true; plons(j.x, j.z, 22, 1.2); geluid.speel('plons', { volume: 0.5, variatie: 0.15 }); speel(j.f, 'Run', { snel: 0.55 }); }
+          if (j.gegrepen !== undefined) {
+            // een haai heeft hem: even boven water spartelen, dan weg
+            const q = t - j.gegrepen;
+            if (!j.spartelt) { j.spartelt = true; speel(j.f, 'Jump'); j.f.model.rotation.x = 0; }
+            j.f.groep.position.y = q < 0.45 ? ZEE - 0.3 + q * 1.6 : ZEE + 0.42 - (q - 0.45) * 5; j.f.groep.rotation.y += sdt * 9;
+            if (q > 0.9) j.f.groep.visible = false;
+          } else {
+            // zwemmen naar de kust (borstcrawl: liggend, armen bewegen)
+            j.f.model.rotation.x = 1.3; j.f.groep.rotation.y = Math.PI; j.z -= sdt * 1.5;
+            j.f.groep.position.set(j.x, ZEE - 0.3 + Math.sin(t * 4 + j.dx) * 0.06, j.z);
+          }
+        }
+      }
+      // haaien: vin boven water, op het slachtoffer af, hap, weer weg
+      for (const h of haaien) {
+        const j = h.j, aan = h.hap - 2.4;
+        if (t < aan || !j.nat) { h.f.groep.visible = false; continue; }
+        h.f.groep.visible = true;
+        const p = sluit((t - aan) / 2.4), doel = { x: j.x, z: j.z };
+        const hx = doel.x + h.van.dx * (1 - p), hz = doel.z + h.van.dz * (1 - p);
+        if (t < h.hap) { h.f.groep.position.set(hx, ZEE - 1.05, hz); h.f.groep.rotation.y = Math.atan2(doel.x - hx, doel.z - hz); }
+        else {
+          if (j.gegrepen === undefined) { j.gegrepen = t; speel(h.f, 'Swim_Bite', { eenmaal: true }); plons(j.x, j.z, 50, 2); geluid.speel('plons', { volume: 1, toon: 0.7 }); geluid.speel('instort', { volume: 0.3, toon: 1.6 }); }
+          const q = t - h.hap; h.f.groep.position.y = ZEE - 1.05 - Math.max(0, q - 0.5) * 2.2; if (q > 2) h.f.groep.visible = false;
+        }
+      }
+      // regen en bliksem
+      for (let i = 0; i < 7; i++) w.stof.zet({ x: w.kijk.x + (Math.random() - 0.5) * 50, y: 16, z: w.kijk.z + (Math.random() - 0.5) * 50, vx: -4, vy: -28, vz: 0, maat: 0.06, hoog: 24, duur: 0.6, r: 0.75, g: 0.82, b: 0.95 });
+      volgendeFlits -= dt; if (volgendeFlits <= 0) { volgendeFlits = 1.6 + Math.random() * 2.4; flits = 0.25; geluid.speel('donder', { volume: 0.7, variatie: 0.1 }); }
+      // maanlicht: donker en blauw, maar je ziet wat er gebeurt
+      w.hemel.intensity = 1.7; w.zon.intensity = 1.1; w.zon.color.setHex(0x9fb4ff); w.zeeMat.uniforms.uLicht.value = 0.55;
+      if (flits > 0) { flits -= dt; w.hemel.intensity = 4 * (Math.random() < 0.6 ? 1 : 0.3); }
+      if (schud > 0) { schud = Math.max(0, schud - dt); w.kijk.x += (Math.random() - 0.5) * schud * 1.6; w.kijk.z += (Math.random() - 0.5) * schud * 1.6; }
+      if (t > 12.6) zwart.classList.add('aan');
+      if (t > 13.9) {
+        // ---- wissel naar het strand (in het zwart) ----
+        shot = 2; for (const o of weg) w.groep.remove(o); weg.length = 0; for (const m of mixers) w.mixers.delete(m);
+        for (const [i, p] of plekken.entries()) {
+          const f = mensBeeld.get(p.id); if (!f) continue; f.groep.visible = true;
+          f.groep.position.set(p.x, eiland.hoogte(p.x, p.z), p.z); f.groep.rotation.y = (i * 2.3) % 6.28;
+          speel(f, 'Death', { eenmaal: true }); const a = f.huidig; a.time = a.getClip().duration; f.mixer.update(0);
+        }
+        geluid.speel('zee', { volume: 0.5 });
+      }
+    } else {
+      // ---- shot 2: dageraad, ze liggen tussen de rommel ----
+      spel.uur = 6.2 + sluit((t - 14) / 12) * 1.3;
+      if (t > 14.6) zwart.classList.remove('aan');
+      const midden = plekken.reduce((a, p) => ({ x: a.x + p.x / plekken.length, z: a.z + p.z / plekken.length }), { x: 0, z: 0 });
+      for (const [i, p] of plekken.entries()) {
+        const f = mensBeeld.get(p.id); if (!f) continue; const op = 19.5 + i * 0.45;
+        if (t >= op && !f.introOp) { f.introOp = true; speel(f, 'StandUp', { eenmaal: true }); }
+        if (t >= op + 1.6 && !f.introStaat) { f.introStaat = true; speel(f, 'Idle'); }
+        if (f.introStaat) {
+          // verdwaasd rondkijken: naar de anderen, en weer terug
+          const ander = plekken[(i + 1 + Math.floor((t - op) / 1.4)) % plekken.length], doel = Math.atan2(ander.x - p.x, ander.z - p.z) + Math.sin(t * 1.7 + i) * 0.35;
+          let d = doel - f.groep.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); f.groep.rotation.y += d * Math.min(1, dt * 3);
+          if (t > op + 2.6 && !f.introVerbaasd && i % 3 === 0) { f.introVerbaasd = true; speel(f, 'Defeat', { eenmaal: true }); setTimeout(() => intro && speel(f, 'Idle'), 2200); }
+        }
+      }
+      void midden;
+      if (t > 20 && !wakker) { wakker = true; geluid.speel('stem_b_whatdo', { volume: 0.6 }); }
+      if (t > 25) $('introTitel').classList.add('aan');
+      if (t > 27.6) el.classList.add('weg');
+      if (t > 29.2) stop();
     }
-    if (flits > 0) { flits -= dt; w.hemel.intensity = 4 * (Math.random() < 0.6 ? 1 : 0.3); }
-    const nu = teksten.findIndex(([v, tot]) => t >= v && t < tot);
-    if (nu !== tekst) { tekst = nu; const p = $('introTekst'); if (nu < 0) p.classList.remove('aan'); else { p.textContent = teksten[nu][2]; p.classList.add('aan'); } }
-    if (t > 7 && !intro.roei) { intro.roei = true; geluid.speel('roei', { volume: 0.7 }); }
-    if (t > 13.5 && !intro.mensen) { intro.mensen = true; for (const f of mensenWeg) f.groep.visible = true; geluid.speel('plons', { volume: 0.5 }); }
-    if (t > 14.5) $('introTitel').classList.add('aan');
-    if (t > 17.5) el.classList.add('weg');
-    if (t > 19) stop();
   };
   const stop = () => {
     if (!intro) return; w.elkeFrame.delete(stapIntro); intro = null;
-    w.groep.remove(schip); for (const bt of boten) w.groep.remove(bt.b);
-    for (const f of mensenWeg) f.groep.visible = true;
-    w.kijk.hoek = oud.hoek; w.kijk.draai = oud.draai; w.kijk.grens = oud.grens; spel.uur = Math.max(7, oudUur);
-    el.classList.add('verborgen'); localStorage.setItem('aangespoeld-intro-gezien', '1');
-    w.zetKijk(k.x, k.z - 2, innerWidth < innerHeight ? 34 : 26, true); besturing.herstart(); toon('boven', true); document.body.classList.remove('inIntro'); klaar?.();
+    for (const o of weg) w.groep.remove(o); for (const m of mixers) w.mixers.delete(m);
+    for (const m of spel.mensen) { const f = mensBeeld.get(m.id); if (!f) continue; f.groep.visible = true; f.groep.position.set(m.x, eiland.hoogte(m.x, m.z), m.z); delete f.introOp; delete f.introStaat; delete f.introVerbaasd; speel(f, 'Idle'); }
+    Object.assign(w.kijk, { y: 0, hoek: oud.hoek, draai: oud.draai, grens: oud.grens, min: oud.min, max: oud.max }); spel.uur = Math.max(7, oudUur);
+    el.classList.add('verborgen'); zwart.classList.remove('aan'); localStorage.setItem('aangespoeld-intro-gezien', '1');
+    w.zetKijk(k.x, k.z - 2, staand ? 34 : 26, true); besturing.herstart(); toon('boven', true); document.body.classList.remove('inIntro'); klaar?.();
   };
   intro = { stop }; w.elkeFrame.add(stapIntro);
 }
@@ -376,9 +511,10 @@ const MAKERS = `<h2>Credits</h2>
 <p><b>People:</b> Ultimate Animated Character Pack by Quaternius (CC0).</p>
 <p><b>Trees, rocks, clouds, axe:</b> KayKit Medieval Hexagon Pack and Adventurers by Kay Lousberg (CC0).</p>
 <p><b>Palms, flowers, bushes, grass:</b> Ultimate Stylized Nature Pack by Quaternius (CC0).</p>
+<p><b>Shark, bottle, barrel:</b> Pirate Kit by Quaternius (CC0).</p>
 <p><b>Stumps, logs, mushrooms:</b> Nature Kit by Kenney (CC0).</p>
 <p><b>Camp, tools, crates, driftwood:</b> Survival Kit by Kenney (CC0).</p>
-<p><b>Ship, lifeboats, containers:</b> Watercraft Kit by Kenney (CC0).</p>
+<p><b>Ship, buoy:</b> Watercraft Kit by Kenney (CC0).</p>
 <p><b>Fire and smoke:</b> Particle Pack by Kenney (CC0). <b>Interface sounds:</b> Interface Sounds by Kenney (CC0).</p>
 <p><b>Voices:</b> "RTS commands 2" by Scribe, OpenGameArt (CC0).</p>
 <p><b>Sounds:</b> Freesound (CC0): ReflektWave (sea and gulls), ldezem (axe), craigsmith (falling), Kinoton (thunder), Atrius1 (splash), mglennsound (cheer), aidansamuel (hammer), magnuswaker (fall). Freesound (CC BY): juskiddink (rowing). Kenney RPG Audio and Impact Sounds (CC0).</p>

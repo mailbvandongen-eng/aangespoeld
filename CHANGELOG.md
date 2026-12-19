@@ -1,5 +1,14 @@
 # Aangespoeld — wijzigingen
 
+## 0.4.0 — 21 december 2026
+- Naam in beeld: **Washed Ashore** (Bob: "Aangespoeld is niet Engels"). Webadres, repo en opslag blijven `aangespoeld`, zodat beginscherm-app en voortgang blijven werken.
+- Intro helemaal opnieuw, zoals Bob hem beschreef (geen reddingsboten, niemand verschijnt uit het niets): nachtstorm, schip vaart op een rots, mensen springen van de reling (dek op 2,9 gemeten in het model), haaien (Quaternius Pirate Kit) pakken er drie, de rest zwemt; in het zwart naar dronebeeld bij dageraad: de acht liggen (Death-houding) tussen wrakhout en rommel op hun echte startplek, staan op (StandUp), kijken elkaar verdwaasd aan (Defeat), titel, overgang naar het spel. Camera kan nu naar een hoog punt kijken (kijk.y).
+- Rommel op het strand die blijft liggen: flessen, tonnen, dozen, boei, emmer, planken (tools/zee.mjs voor haai/fles/ton).
+- Startplekken: verspreid langs de waterlijn in plaats van in een kring; wrakhout niet bovenop mensen of kisten.
+- Geen zeecontainers meer (leken een huis, Bob): grote houten kisten.
+- Reparatie: de klik na een tik kon op het net geopende cirkelmenu landen (Build ging open). Menuknoppen tellen nu alleen als de vinger erop neerkwam. Regressietest in tools/speel.cjs.
+- Getest: tools/test.mjs (1854), tools/speel.cjs (alles groen), intro-beelden met tools/intro.cjs.
+
 ## 0.3.1 — 21 december 2026
 - Reparatie (Bob: "een heel bos valt na twee klappen"): de KayKit-bosjes waren één model, dus viel bij kappen het hele groepje. Bob wilde de mooiere bosjes houden ("liever betere bomen terug"), dus tools/bomen.mjs knipt elk bosje in losse bomen (k_los_*, src/bosjes.js) en het eiland plant die op dezelfde plek en stand. Bos ziet er hetzelfde uit; elke boom is apart te kappen.
 - Kappen: 10 slagen (was 6), één per seconde, elke slag een zichtbare zwaai en een trillende boom.

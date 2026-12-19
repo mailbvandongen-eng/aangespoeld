@@ -43,7 +43,7 @@ export class Besturing {
     $('plaatsJa').addEventListener('click', () => this.bevestigPlaats());
     $('plaatsNee').addEventListener('click', () => this.stopPlaats());
     $('nietsKnop').addEventListener('click', () => this.volgende(1, true));
-    $('grondMenu').querySelector('button').addEventListener('click', () => this.bouwMenu(this.grondPlek));
+    { const gb = $('grondMenu').querySelector('button'); gb.addEventListener('pointerdown', () => { this.grondDruk = true; }); gb.addEventListener('click', () => { if (!this.grondDruk) return; this.grondDruk = false; this.bouwMenu(this.grondPlek); }); }
     this.frameFn = (dt) => this.frame(dt); this.w.elkeFrame.add(this.frameFn);
   }
   // ---------- selecting ----------
@@ -130,7 +130,7 @@ export class Besturing {
     const bijl = ms.some(m => m.bijl), houweel = ms.some(m => m.houweel);
     const knoppen = [['kap', 'Chop', 'bijl', !bijl], ['mijn', 'Mine', 'houweel', !houweel], ['vis', 'Fish', 'vis', false], ['bouw', 'Build', 'hamer', false], ['loop', 'Move', null, false]];
     ring.innerHTML = knoppen.map(([k, naam, beeld, dicht], i) => `<button data-k="${k}" class="${dicht ? 'dicht' : ''}" style="--i:${i};--n:${knoppen.length}">${beeld ? `<img src="${this.a.BEELD[beeld]}" alt="">` : ic('loop')}${dicht ? `<i class="slot">${ic('slot')}</i>` : ''}<span>${naam}</span></button>`).join('');
-    ring.querySelectorAll('button').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); this.ringKnop(b.dataset.k, b.classList.contains('dicht')); }));
+    ring.querySelectorAll('button').forEach(b => { b.addEventListener('pointerdown', () => { b.dataset.druk = '1'; }); b.addEventListener('click', (ev) => { ev.stopPropagation(); if (!b.dataset.druk) return; /* de klik van de tik waarmee het menu openging: vinger kwam niet op deze knop neer */ delete b.dataset.druk; this.ringKnop(b.dataset.k, b.classList.contains('dicht')); }); });
     ring.classList.remove('verborgen'); this.focus = -1; this.a.klik('open');
   }
   ringKnop(k, dicht) {
@@ -147,7 +147,7 @@ export class Besturing {
   // ---------- Build here ----------
   openGrondMenu(x, z) {
     this.sluitMenus(); this.grondPlek = { x, z };
-    const g = $('grondMenu'); g.querySelector('img').src = this.a.BEELD.hamer; g.classList.remove('verborgen'); this.grondMenuPos = { x, z }; this.a.klik('open'); this.focus = -1;
+    const g = $('grondMenu'); g.querySelector('img').src = this.a.BEELD.hamer; g.classList.remove('verborgen'); this.grondDruk = false; this.grondMenuPos = { x, z }; this.a.klik('open'); this.focus = -1;
     this.a.bevestig(x, z);
   }
   bouwMenu(plek) {

@@ -229,8 +229,9 @@ export class Wereld {
   plaatsCamera() {
     const k = this.kijk, c = this.camera;
     const h = k.hoek - (k.afstand - k.min) / (k.max - k.min) * 0.12; // ver weg iets meer van boven
-    c.position.set(k.x + Math.sin(k.draai) * Math.cos(h) * k.afstand, Math.sin(h) * k.afstand, k.z + Math.cos(k.draai) * Math.cos(h) * k.afstand);
-    c.lookAt(k.x, 0, k.z);
+    const y = k.y || 0; // de intro kijkt soms naar iets hoogs (de reling)
+    c.position.set(k.x + Math.sin(k.draai) * Math.cos(h) * k.afstand, y + Math.sin(h) * k.afstand, k.z + Math.cos(k.draai) * Math.cos(h) * k.afstand);
+    c.lookAt(k.x, y, k.z);
     const zr = this.zonRichting || { x: -14, y: 26, z: 12 }; this.zon.target.position.set(k.x, 0, k.z); this.zon.position.set(k.x + zr.x * 1.6, zr.y * 1.6, k.z + zr.z * 1.6);
     this.lucht.position.set(c.position.x, 0, c.position.z);
   }

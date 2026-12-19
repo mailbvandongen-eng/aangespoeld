@@ -32,10 +32,11 @@ const INHOUD = [
 export function nieuwSpel(eiland, nu = Date.now()) {
   const s = eiland.strand, rnd = toeval(eiland.zaad + 99);
   const kamp = { x: s.kampX, z: s.kampZ };
+  // aangespoeld: verspreid langs de waterlijn, net op het droge zand (Bob 20-12)
   const mensen = MENSEN.map((m, i) => {
-    const a = i / MENSEN.length * Math.PI * 2;
-    let x = kamp.x + Math.cos(a) * 3.2, z = kamp.z + Math.sin(a) * 2.6;
-    while (eiland.hoogte(x, z) < 0.25 && z > kamp.z - 15) z -= 0.5; // op droog zand, niet in het water
+    const x = s.x + (i - (MENSEN.length - 1) / 2) * 3.1 + (rnd() - 0.5) * 1.4;
+    let z = s.z + 3; while (eiland.hoogte(x, z) < 0.0 && z > s.z - 15) z -= 0.3; // net uit het water, op het natte zand
+    z -= 0.8 + rnd() * 1.6;
     return { id: m.id, x, z, taak: null, draagt: null, bijl: i === 0 || i === 2, houweel: false };
   });
   const kisten = [], wrak = [];
@@ -47,7 +48,8 @@ export function nieuwSpel(eiland, nu = Date.now()) {
   // driftwood: wood you can pick up without an axe
   for (let i = 0; i < 14; i++) {
     const x = s.x + (rnd() - 0.5) * 60; let z = s.z + 0.5; while (!eiland.land(x, z) && z > s.z - 14) z -= 0.5;
-    if (eiland.land(x, z - 1.5)) wrak.push({ id: 'w' + i, x, z: z - 1.5 - rnd() * 2.5, draai: rnd() * 6.28, weg: false });
+    const wz = z - 1.5 - rnd() * 2.5, vrij = !mensen.some(m => Math.hypot(m.x - x, m.z - wz) < 1.8) && !kisten.some(k => Math.hypot(k.x - x, k.z - wz) < 2.4);
+    if (eiland.land(x, z - 1.5) && vrij) wrak.push({ id: 'w' + i, x, z: wz, draai: rnd() * 6.28, weg: false });
   }
   return {
     versie: 2, dag: 1, uur: 7, gemaakt: nu,
