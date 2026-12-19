@@ -14,9 +14,10 @@ const ok = (v, wat) => { if (!v) { console.log('FOUT:', wat); process.exitCode =
   p.on('response', r => { if (r.status() >= 400) fouten.push('MIST ' + r.url()); });
   const foto = (n) => p.screenshot({ path: `${uit}/${n}.png` });
   const scherm = (x, z, y) => p.evaluate(([x, z, y]) => window.aang.scherm(x, z, y ?? window.aang.eiland.hoogte(x, z)), [x, z, y]);
-  const tik = async (x, z, y) => { const s = await scherm(x, z, y); await p.touchscreen.tap(s.x, s.y); await p.waitForTimeout(250); };
+  const tik = async (x, z, y) => { await beeldjes(); const s = await scherm(x, z, y); await p.touchscreen.tap(s.x, s.y); await p.waitForTimeout(250); };
   const spel = () => p.evaluate(() => JSON.parse(JSON.stringify(window.aang.spel)));
-  const kijk = (x, z, a = 24) => p.evaluate(([x, z, a]) => window.aang.w.zetKijk(x, z, a, true), [x, z, a]);
+  const beeldjes = () => p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const kijk = async (x, z, a = 24) => { await p.evaluate(([x, z, a]) => window.aang.w.zetKijk(x, z, a, true), [x, z, a]); await beeldjes(); };
   const zichtbaar = (sel) => p.evaluate((sel) => !document.querySelector(sel).classList.contains('verborgen'), sel);
   const wachtTot = (fn, arg, ms = 90000) => p.waitForFunction(fn, arg, { timeout: ms }).catch(() => {});
   await p.goto(url); await p.waitForFunction(() => window.aang?.klaar, null, { timeout: 120000 }); await p.evaluate(() => { window.aang.snel = 5; });

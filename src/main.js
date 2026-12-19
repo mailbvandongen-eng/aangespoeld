@@ -32,7 +32,7 @@ function maakPlaatjes() {
   BEELD.hout = w.plaatje('resource-wood', { draai: [0.6, -0.5, 0], kader: 0.6 });
   BEELD.eten = w.plaatje('fish', { draai: [0.5, -0.6, 0], kader: 0.6 });
   BEELD.water = w.plaatje('bottle', { draai: [0.25, -0.4, 0], kader: 0.6 });
-  BEELD.bijl = w.plaatje('tool-axe', { draai: [0.1, 1.5, 0.35], kader: 0.6 });
+  BEELD.bijl = w.plaatje('k_bijl', { draai: [0.2, 0.5, 0.4], kader: 0.6 });
   BEELD.houweel = w.plaatje('tool-pickaxe', { draai: [0.1, 1.5, 0.35], kader: 0.6 });
   BEELD.hamer = w.plaatje('tool-hammer', { draai: [0.2, 0.4, 0.5], kader: 0.6 });
   BEELD.steen = w.plaatje('resource-stone', { draai: [0.6, -0.5, 0], kader: 0.6 });
@@ -40,36 +40,38 @@ function maakPlaatjes() {
   for (const [type, d] of Object.entries(GEBOUWEN)) BEELD['g_' + type] = w.plaatje(d.model, { draai: [0.5, -0.6, 0], kader: 0.6 });
   for (const m of MENSEN) BEELD['p_' + m.id] = portret(m);
 }
+function huidkleur(o, kleur) { o.traverse(x => { if (x.isMesh && /Skin/i.test(x.material?.name || '')) { x.material = x.material.clone(); x.material.color.set(kleur); } }); }
 function portret(m) {
-  const g = w.mod[m.model], o = SkeletonUtils.clone(g.scene); const mx = new THREE.AnimationMixer(o);
-  const idle = g.animations.find(a => a.name === 'idle'); if (idle) { mx.clipAction(idle).play(); mx.update(0.3); }
+  const g = w.mod[m.model], o = SkeletonUtils.clone(g.scene); huidkleur(o, m.huid); const mx = new THREE.AnimationMixer(o);
+  const idle = g.animations.find(a => a.name === 'Idle'); if (idle) { mx.clipAction(idle).play(); mx.update(0.3); }
   o.rotation.y = 0.45; return w.plaatje(o, { draai: [0.15, 0, 0], kader: 0.5 });
 }
 document.querySelectorAll('.gs[data-g]').forEach(el => el.querySelector('img').dataset.g = el.dataset.g);
 
 // ---------- de mensen in beeld ----------
-const SCHAAL_MENS = 2.2;   // Kenney Mini Characters zijn 0,77 hoog: zo worden ze ongeveer 1,7 meter
+const SCHAAL_MENS = 0.57;  // Quaternius-figuren zijn 3 hoog: zo worden ze ongeveer 1,7 meter
 function maakMens(m) {
   const p = persoon(m.id), g = w.mod[p.model];
-  const model = SkeletonUtils.clone(g.scene); model.scale.setScalar(p.kind ? SCHAAL_MENS * 0.8 : SCHAAL_MENS);
+  const model = SkeletonUtils.clone(g.scene); model.scale.setScalar(p.kind ? SCHAAL_MENS * 0.82 : SCHAAL_MENS); huidkleur(model, p.huid);
   model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
   const groep = new THREE.Group(); groep.add(model); w.groep.add(groep);
   const mixer = new THREE.AnimationMixer(model); w.mixers.add(mixer);
-  let arm = null; model.traverse(o => { if (o.name === 'arm-right') arm = o; });
+  let arm = null; model.traverse(o => { if (/^Fist\.?R$/.test(o.name)) arm = o; });
   const f = { groep, model, mixer, clips: Object.fromEntries(g.animations.map(a => [a.name, a])), acties: {}, huidig: null, arm };
   mensBeeld.set(m.id, f); zetGereedschap(m); speel(f, 'idle');
   return f;
 }
-const HAND = { kap: 'tool-axe', mijn: 'tool-pickaxe', bouw: 'tool-hammer', vis: 'canoe_paddle' };
+const HAND = { kap: 'k_bijl', mijn: 'tool-pickaxe', bouw: 'tool-hammer', vis: 'canoe_paddle' };
 function zetGereedschap(m) {
   const f = mensBeeld.get(m.id); if (!f || !f.arm) return;
-  const wat = HAND[m.taak?.soort] || (m.bijl ? 'tool-axe' : null);
+  const wat = HAND[m.taak?.soort] || (m.bijl ? 'k_bijl' : null);
   if (f.handWat === wat) return; f.handWat = wat;
   if (f.hand) { f.arm.remove(f.hand); f.hand = null; }
   if (!wat) return;
-  const b = w.kloon(wat); b.position.set(0, -0.28, 0.05); b.rotation.set(Math.PI / 2, 0, 0); b.scale.setScalar(wat === 'canoe_paddle' ? 0.7 : 1.1); f.arm.add(b); f.hand = b;
+  const b = w.kloon(wat); b.position.set(0, -0.1, 0); b.rotation.set(Math.PI, 0, 0); b.scale.setScalar(wat === 'canoe_paddle' ? 2.6 : wat === 'k_bijl' ? 1.3 : 4.2); f.arm.add(b); f.hand = b;
 }
-function speel(f, naam, { snel = 1, eenmaal = false } = {}) {
+const EENMAAL = new Set(['SitDown', 'StandUp', 'Death', 'Defeat']);
+function speel(f, naam, { snel = 1, eenmaal = EENMAAL.has(naam) } = {}) {
   const clip = f.clips[naam]; if (!clip) return;
   let a = f.acties[naam]; if (!a) a = f.acties[naam] = f.mixer.clipAction(clip);
   if (f.huidig === a) { a.timeScale = snel; return; }
@@ -80,10 +82,10 @@ function draag(m) {
   const f = mensBeeld.get(m.id); if (!f) return;
   if (f.lastWat === m.draagt) return; f.lastWat = m.draagt;
   if (f.last) { f.groep.remove(f.last); f.last = null; }
-  if (m.draagt === 'stam') { const o = w.kloon('log'); o.scale.setScalar(2.6); o.position.set(0, 1.5, 0.15); o.rotation.y = Math.PI / 2; f.groep.add(o); f.last = o; }
-  if (m.draagt === 'kist') { const o = w.kloon('box'); o.scale.setScalar(2.2); o.position.set(0, 1.3, 0.25); f.groep.add(o); f.last = o; }
-  if (m.draagt === 'steen') { const o = w.kloon('resource-stone'); o.scale.setScalar(2.4); o.position.set(0, 1.25, 0.25); f.groep.add(o); f.last = o; }
-  if (m.draagt === 'plank') { const o = w.kloon('resource-planks'); o.scale.setScalar(2.6); o.position.set(0, 1.35, 0.15); o.rotation.y = Math.PI / 2; f.groep.add(o); f.last = o; }
+  if (m.draagt === 'stam') { const o = w.kloon('log'); o.scale.setScalar(2.6); o.position.set(0, 1.0, 0.35); o.rotation.y = Math.PI / 2; f.groep.add(o); f.last = o; }
+  if (m.draagt === 'kist') { const o = w.kloon('box'); o.scale.setScalar(2.2); o.position.set(0, 0.85, 0.35); f.groep.add(o); f.last = o; }
+  if (m.draagt === 'steen') { const o = w.kloon('resource-stone'); o.scale.setScalar(2.4); o.position.set(0, 0.85, 0.35); f.groep.add(o); f.last = o; }
+  if (m.draagt === 'plank') { const o = w.kloon('resource-planks'); o.scale.setScalar(2.6); o.position.set(0, 0.95, 0.35); o.rotation.y = Math.PI / 2; f.groep.add(o); f.last = o; }
   if (m.draagt === 'vis') { const o = w.kloon('fish'); o.scale.setScalar(2.4); o.position.set(0.25, 0.9, 0.3); f.groep.add(o); f.last = o; }
 }
 
@@ -221,7 +223,7 @@ function stapSpel(dt) {
     const y = eiland.hoogte(m.x, m.z);
     f.groep.position.x += (m.x - f.groep.position.x) * Math.min(1, dt * 12); f.groep.position.z += (m.z - f.groep.position.z) * Math.min(1, dt * 12); f.groep.position.y = y;
     if (m.kijk !== undefined) { let d = m.kijk - f.groep.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); f.groep.rotation.y += d * Math.min(1, dt * 10); }
-    const a = { loopt: ['walk', 1.2], draagt: ['walk', 0.9], hakt: ['attack-melee-right', 1], pakt: ['pick-up', 1], zit: ['sit', 1], bouwt: ['interact-right', 1.3], vist: ['holding-right', 1] }[m.actie] || ['idle', 1];
+    const a = { loopt: ['Walk', 1.25], draagt: ['Walk_Carry', 1], hakt: ['SwordSlash', 1.1], pakt: ['PickUp', 1], zit: ['SitDown', 1], bouwt: ['Punch', 1], vist: ['Idle', 1] }[m.actie] || ['Idle', 1];
     speel(f, a[0], { snel: a[1] }); draag(m); zetGereedschap(m);
   }
   for (const r of ringen) { const m = spel.mensen.find(x => x.id === r.id); r.mesh.position.set(m.x, eiland.hoogte(m.x, m.z) + 0.06, m.z); }
@@ -370,8 +372,10 @@ function toonWijzigingenNaUpdate() {
   if (gezien && gezien !== VERSIE && !localStorage.getItem('aangespoeld-niet-meer')) toonTekst(wijzigingenHtml(), true);
 }
 const MAKERS = `<h2>Credits</h2>
-<p><b>People:</b> Mini Characters by Kenney (CC0).</p>
-<p><b>Trees, plants, flowers, rocks, stumps:</b> Nature Kit by Kenney (CC0).</p>
+<p><b>People:</b> Ultimate Animated Character Pack by Quaternius (CC0).</p>
+<p><b>Trees, rocks, clouds, axe:</b> KayKit Medieval Hexagon Pack and Adventurers by Kay Lousberg (CC0).</p>
+<p><b>Palms, flowers, bushes, grass:</b> Ultimate Stylized Nature Pack by Quaternius (CC0).</p>
+<p><b>Stumps, logs, mushrooms:</b> Nature Kit by Kenney (CC0).</p>
 <p><b>Camp, tools, crates, driftwood:</b> Survival Kit by Kenney (CC0).</p>
 <p><b>Ship, lifeboats, containers:</b> Watercraft Kit by Kenney (CC0).</p>
 <p><b>Fire and smoke:</b> Particle Pack by Kenney (CC0). <b>Interface sounds:</b> Interface Sounds by Kenney (CC0).</p>

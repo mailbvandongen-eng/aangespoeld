@@ -1,5 +1,11 @@
 # Aangespoeld — wijzigingen
 
+## 0.3.0 — 20 december 2026
+- Look terug naar Fjordvuur (Bob 20-12): KayKit-bomen en -rotsen (ronde kegels, gedeelde kleurenkaart), Quaternius Ultimate Stylized Nature (palmen, bloemen, struiken, gras; gesplitst per model met tools/natuur.mjs), zachte grond (geen flatShading), elke plant een eigen tint, bos iets opener.
+- Mensen: Quaternius Ultimate Animated Character Pack (CC0, uit een openbare GitHub-kopie omdat Google Drive op slot zat; tools/mensen.mjs), eigen huidskleur per persoon (materiaal Skin), bewegingen Walk, Walk_Carry, SwordSlash, PickUp, SitDown, Punch. KayKit-bijl in de hand.
+- Reparatie: niemand begint meer in het water.
+- Getest: tools/test.mjs, tools/speel.cjs (22 controles). Zware getextureerde bomen (8.000 driehoeken) bewust niet gebruikt: te zwaar voor de iPhone.
+
 ## 0.2.0 — 20 december 2026
 - Besturing naar Warcraft II (Bob 20-12, akkoord): tik iemand = kiezen + cirkelmenu (Chop, Mine, Fish, Build, Move); gekozen + tik doel = slimme opdracht (boom/rots/water/wrakhout/kist/bouwplaats/grond); niemand gekozen + tik grond = Build here → bouwmenu → plaatsen (groen/rood) → bevestigen, twee dichtstbijzijnde vrije mensen bouwen; lang drukken + slepen = groep; knop 'wie doet niets?'. Mensen kiezen op het scherm (lijnstuk voet-hoofd, 36 px).
 - GameSir (Gamepad API): linkerstick cursor, rechterstick camera, LT/RT zoom, A doen, B terug, X cirkelmenu, Y bouwmenu, LB/RB vorige/volgende, D-pad menufocus, menuknop pauze.

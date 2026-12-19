@@ -97,9 +97,9 @@ function maakPlanten(e, rnd) {
     if (hel > 0.75) continue;
     // palmen langs het strand, loofbomen in het bos, dennen hoog op de heuvels
     if (k < 0.09 && k > 0.02 && rnd() < 0.07) { bomen.push({ id: id++, soort: 'palm', x: px, z: pz, schaal: 0.9 + rnd() * 0.4, draai: rnd() * 6.28 }); continue; }
-    if (rnd() < b * 0.62) {
+    if (rnd() < b * 0.42) {
       const soort = y > 4.5 ? 'den' : rnd() < 0.18 ? 'krom' : rnd() < 0.5 ? 'boom' : 'boom2';
-      bomen.push({ id: id++, soort, x: px, z: pz, schaal: 0.8 + rnd() * 0.5, draai: rnd() * 6.28 }); continue;
+      bomen.push({ id: id++, soort, x: px, z: pz, schaal: 0.65 + rnd() * 0.7, draai: rnd() * 6.28 }); continue;
     }
     // open vlakte of bosrand: gras, bloemen, varens en struiken
     const v = rnd();

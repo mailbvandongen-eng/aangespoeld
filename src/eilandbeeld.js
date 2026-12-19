@@ -4,19 +4,19 @@ import { ZEE, STAP, helling } from './terrein.js';
 
 // Welk Kenney-model hoort bij welke plant, en hoe groot (1 eenheid = 1 meter)
 export const PLANT = {
-  palm:        { modellen: ['tree_palmTall', 'tree_palmBend', 'tree_palm'], schaal: 4.2 },
-  boom:        { modellen: ['tree_oak', 'tree_default', 'tree_detailed'], schaal: 4.0 },
-  boom2:       { modellen: ['tree_fat', 'tree_plateau', 'tree_simple'], schaal: 4.0 },
-  krom:        { modellen: ['tree_detailed'], schaal: 4.6 },
-  den:         { modellen: ['tree_pineDefaultA', 'tree_pineRoundC'], schaal: 4.4 },
-  gras:        { modellen: ['grass_large', 'grass', 'grass_leafsLarge'], schaal: 2.4 },
-  bloemen:     { modellen: ['flower_redA', 'flower_yellowB', 'flower_purpleC', 'flower_redC', 'flower_yellowA', 'flower_purpleA'], schaal: 2.6 },
-  varen:       { modellen: ['plant_bushDetailed'], schaal: 2.6 },
-  struik:      { modellen: ['plant_bushLarge', 'plant_bush'], schaal: 3 },
-  bloemstruik: { modellen: ['plant_bushLarge'], schaal: 3.4 },
-  steen:       { modellen: ['rock_smallA', 'rock_smallC', 'rock_largeA'], schaal: 2.2 },
+  palm:        { modellen: ['q_palm_0', 'q_palm_2', 'q_palm_3', 'q_palm_4'], schaal: 1.15 },
+  boom:        { modellen: ['k_trees_B_medium', 'k_tree_single_B', 'k_trees_B_large'], schaal: 4.4 },
+  boom2:       { modellen: ['k_tree_single_B', 'k_trees_B_medium'], schaal: 4.8 },
+  krom:        { modellen: ['k_trees_B_large'], schaal: 4.2 },
+  den:         { modellen: ['k_tree_single_A', 'k_trees_A_medium'], schaal: 4.6 },
+  gras:        { modellen: ['q_gras_0', 'q_gras_1'], schaal: 1.8 },
+  bloemen:     { modellen: ['q_bloem_0', 'q_bloem_1', 'q_bloem_2', 'q_bloem_3', 'q_bloem_5'], schaal: 2.4 },
+  varen:       { modellen: ['q_struik_0'], schaal: 1.6 },
+  struik:      { modellen: ['q_struik_1', 'q_struik_2'], schaal: 1.6 },
+  bloemstruik: { modellen: ['q_bloemstruik_0', 'q_bloemstruik_2', 'q_struik_2'], schaal: 1.7 },
+  steen:       { modellen: ['k_rock_single_A', 'k_rock_single_C'], schaal: 2.4 },
   paddenstoel: { modellen: ['mushroom_redGroup', 'mushroom_tanGroup'], schaal: 2.2 },
-  rots:        { modellen: ['rock_largeA', 'rock_largeC', 'stone_largeB'], schaal: 2.6 },
+  rots:        { modellen: ['k_rock_single_E', 'k_rock_single_C', 'k_rock_single_A'], schaal: 4.2 },
 };
 // Kenney's bladeren zijn blauwgroen; voor een tropisch eiland iets frisser en warmer groen (per materiaal één keer)
 const groenCache = new Map();
@@ -39,7 +39,7 @@ export class EilandBeeld {
     const e = this.e, nx = e.nx, nz = e.nz;
     const geo = new THREE.PlaneGeometry((nx - 1) * STAP, (nz - 1) * STAP, nx - 1, nz - 1); geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position, kleur = new Float32Array(pos.count * 3);
-    const zand = new THREE.Color(0xe9d39b), natZand = new THREE.Color(0xcdb27a), gras = new THREE.Color(0x7cc34f), grasDonker = new THREE.Color(0x4f9a3c), bosGrond = new THREE.Color(0x467f35), rots = new THREE.Color(0x9a958a), c = new THREE.Color();
+    const zand = new THREE.Color(0xf0dca6), natZand = new THREE.Color(0xd9c08a), gras = new THREE.Color(0x8fca62), grasDonker = new THREE.Color(0x6fb24e), bosGrond = new THREE.Color(0x5e9e45), rots = new THREE.Color(0xa9a59a), c = new THREE.Color();
     for (let k = 0; k < pos.count; k++) {
       const i = k % nx, j = Math.floor(k / nx), x = e.x0 + i * STAP, z = e.z0 + j * STAP, y = e.h[j * nx + i];
       pos.setXYZ(k, x, y, z);
@@ -51,14 +51,13 @@ export class EilandBeeld {
         const zandRand = Math.max(0, 1 - (kust - 0.05) / 0.04); c.lerp(zand, zandRand * 0.8);
         const hel = helling(e, x, z); if (hel > 0.45) c.lerp(rots, Math.min(1, (hel - 0.45) * 2.5));
       }
-      c.offsetHSL(0, 0, (Math.abs(ruis) - 0.5) * 0.05);
+      c.offsetHSL(0, 0, (Math.abs(ruis) - 0.5) * 0.025);
       kleur[k * 3] = c.r; kleur[k * 3 + 1] = c.g; kleur[k * 3 + 2] = c.b;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(kleur, 3)); geo.computeVertexNormals();
-    // vlakjes (zoals de Kenney-modellen): elk driehoekje één kleur
-    const vlak = geo.toNonIndexed(); vlak.computeVertexNormals();
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0 });
-    this.grond = new THREE.Mesh(vlak, mat); this.grond.receiveShadow = true; this.groep.add(this.grond);
+    // zacht verlopend (zoals in Fjordvuur), geen vlakjes
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
+    this.grond = new THREE.Mesh(geo, mat); this.grond.receiveShadow = true; this.groep.add(this.grond);
   }
   zetZee() {
     // ondiep water en schuim volgen de echte kustlijn
@@ -89,9 +88,12 @@ export class EilandBeeld {
       const bron = this.w.mod[naam].scene; bron.updateMatrixWorld(true);
       bron.traverse(o => {
         if (!o.isMesh) return;
-        const im = new THREE.InstancedMesh(o.geometry, groener(o.material), items.length);
+        const im = new THREE.InstancedMesh(o.geometry, naam.startsWith('q_') || naam.startsWith('k_') ? o.material : groener(o.material), items.length);
         im.castShadow = /^tree|plant_bushLarge|rock_large/.test(naam); im.receiveShadow = true;
-        items.forEach((it, i) => { im.setMatrixAt(i, it.m.clone().multiply(o.matrixWorld)); if (it.id) (this.plekken.get(it.id) || this.plekken.set(it.id, []).get(it.id)).push({ im, i, basis: it.m.clone(), lokaal: o.matrixWorld.clone() }); });
+        const tint = new THREE.Color();
+        items.forEach((it, i) => { im.setMatrixAt(i, it.m.clone().multiply(o.matrixWorld));
+          // elke plant een eigen tint: een levendiger bos
+          const r = Math.abs(Math.sin(it.m.elements[12] * 12.9898 + it.m.elements[14] * 78.233) * 43758.5453) % 1; tint.setHSL(0.27 + (r - 0.5) * 0.08, 0.25, 0.42 + r * 0.16); tint.r = tint.g = tint.b = 1; tint.offsetHSL((r - 0.5) * 0.05, 0, (r - 0.5) * 0.18); im.setColorAt(i, tint); if (it.id) (this.plekken.get(it.id) || this.plekken.set(it.id, []).get(it.id)).push({ im, i, basis: it.m.clone(), lokaal: o.matrixWorld.clone() }); });
         im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); this.groep.add(im); this.inst.push(im);
       });
     }

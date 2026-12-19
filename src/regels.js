@@ -3,14 +3,14 @@ import { toeval, vrijePlek } from './terrein.js';
 
 // The survivors. Each has a trade (later: skills that matter) and one of three voices.
 export const MENSEN = [
-  { id: 'henk', naam: 'Henk', beroep: 'Captain', model: 'character-male-c', stem: 'b' },
-  { id: 'fatima', naam: 'Fatima', beroep: 'Cook', model: 'character-female-b', stem: 'c' },
-  { id: 'joost', naam: 'Joost', beroep: 'Carpenter', model: 'character-worker', stem: 'a' },
-  { id: 'lisa', naam: 'Lisa', beroep: 'Nurse', model: 'character-female-e', stem: 'c' },
-  { id: 'kees', naam: 'Kees', beroep: 'Mechanic', model: 'character-male-e', stem: 'b' },
-  { id: 'mei', naam: 'Mei', beroep: 'Biologist', model: 'character-female-c', stem: 'c' },
-  { id: 'ali', naam: 'Ali', beroep: 'Fisherman', model: 'character-male-a', stem: 'a' },
-  { id: 'sam', naam: 'Sam', beroep: 'Student', model: 'character-female-d', stem: 'c', kind: true },
+  { id: 'henk', naam: 'Henk', beroep: 'Captain', model: 'm_Suit_Male', huid: 0xf1c7a8, stem: 'b' },
+  { id: 'fatima', naam: 'Fatima', beroep: 'Cook', model: 'm_Chef_Female', huid: 0x8d5a3b, stem: 'c' },
+  { id: 'joost', naam: 'Joost', beroep: 'Carpenter', model: 'm_Worker_Male', huid: 0xe8b796, stem: 'a' },
+  { id: 'lisa', naam: 'Lisa', beroep: 'Nurse', model: 'm_Doctor_Female_Young', huid: 0xc68a62, stem: 'c' },
+  { id: 'kees', naam: 'Kees', beroep: 'Mechanic', model: 'm_Casual3_Male', huid: 0xf0c4a0, stem: 'b' },
+  { id: 'mei', naam: 'Mei', beroep: 'Biologist', model: 'm_Casual2_Female', huid: 0xf3d2b0, stem: 'c' },
+  { id: 'ali', naam: 'Ali', beroep: 'Fisherman', model: 'm_Casual_Male', huid: 0x7a4a2e, stem: 'a' },
+  { id: 'sam', naam: 'Sam', beroep: 'Student', model: 'm_Casual_Female', huid: 0xd9a57e, stem: 'c', kind: true },
 ];
 export const UUR_S = 30;               // one island hour = 30 seconds
 export const KAP_SLAGEN = 6;           // axe strokes per tree
@@ -34,7 +34,9 @@ export function nieuwSpel(eiland, nu = Date.now()) {
   const kamp = { x: s.kampX, z: s.kampZ };
   const mensen = MENSEN.map((m, i) => {
     const a = i / MENSEN.length * Math.PI * 2;
-    return { id: m.id, x: kamp.x + Math.cos(a) * 3.2, z: kamp.z + Math.sin(a) * 2.6 + 1, taak: null, draagt: null, bijl: i === 0 || i === 2, houweel: false };
+    let x = kamp.x + Math.cos(a) * 3.2, z = kamp.z + Math.sin(a) * 2.6;
+    while (eiland.hoogte(x, z) < 0.25 && z > kamp.z - 15) z -= 0.5; // op droog zand, niet in het water
+    return { id: m.id, x, z, taak: null, draagt: null, bijl: i === 0 || i === 2, houweel: false };
   });
   const kisten = [], wrak = [];
   for (let i = 0; i < INHOUD.length; i++) {

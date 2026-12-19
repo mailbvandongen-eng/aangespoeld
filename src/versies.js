@@ -1,6 +1,15 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '0.3.0', datum: '20 December 2026',
+    tekst: [
+      'A new look: round cartoon trees, palms on the beach, flowers and bushes in the grass, and soft rolling ground instead of facets.',
+      'New people: round cartoon characters with their own clothes, hair and skin colour. The cook wears whites, the nurse a white coat, the carpenter a hard hat.',
+      'They walk with what they carry in their arms, swing an axe and sit down by the fire.',
+      'Everyone starts on dry sand, not in the water.',
+    ],
+  },
+  {
     versie: '0.2.0', datum: '20 December 2026',
     tekst: [
       'New controls, inspired by Warcraft II. Tap someone: a ring menu appears with Chop, Mine, Fish, Build and Move.',
