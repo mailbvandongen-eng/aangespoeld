@@ -99,5 +99,30 @@
   "bron": "Kenney RPG Audio",
   "bestand": "handleCoins.ogg",
   "license": "CC0"
+ },
+ "sis": {
+  "id": 534483,
+  "url": "https://freesound.org/people/Vital_Sounds/sounds/534483/",
+  "name": "pan fry2.wav",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "duration": 18.111,
+  "username": "Vital_Sounds",
+  "opmerking": "6 s uit het midden"
+ },
+ "spartel": {
+  "id": 649003,
+  "url": "https://freesound.org/people/ramattahatta/sounds/649003/",
+  "name": "FishFlappingTail.wav",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "duration": 1.40193,
+  "username": "ramattahatta"
+ },
+ "zoef": {
+  "id": 422495,
+  "url": "https://freesound.org/people/Nightflame/sounds/422495/",
+  "name": "Swinging staff whoosh (low) 03.wav",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "duration": 0.292993,
+  "username": "Nightflame"
  }
 }

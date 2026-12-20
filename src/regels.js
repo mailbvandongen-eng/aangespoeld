@@ -1,5 +1,5 @@
 // Game rules without graphics: the survivors, their jobs, the stockpile, buildings and time. Also runs in node (tools/test.mjs).
-import { toeval, vrijePlek } from './terrein.js';
+import { toeval, vrijePlek, ZEE } from './terrein.js';
 
 // The survivors. Each has a trade (later: skills that matter) and one of three voices.
 export const MENSEN = [
@@ -55,7 +55,7 @@ export function nieuwSpel(eiland, nu = Date.now()) {
   }
   return {
     versie: 2, dag: 1, uur: 7, gemaakt: nu,
-    kamp, voorraad: { hout: 0, steen: 0, eten: 8, water: 6 }, gereedschap: { bijl: 0, houweel: 0 },
+    kamp, voorraad: { hout: 0, steen: 0, eten: 8, water: 6, vis: 0 }, gereedschap: { bijl: 0, houweel: 0 },
     mensen, kisten, wrak, gebouwen: [], gekapt: [], gemijnd: {}, stats: { bomen: 0, vis: 0 },
   };
 }
@@ -96,9 +96,20 @@ export function geefVisklus(spel, eiland, x, z, wie = null) {
   // a spot on the shore close to where you tapped
   const plek = oeverPlek(eiland, x, z); if (!plek) return { fout: 'plek' };
   const m = kiesPersoon(spel, plek.x, plek.z, { wie }); if (!m) return { fout: 'niemand' };
-  m.taak = { soort: 'vis', x: plek.x, z: plek.z, kijkX: plek.zeeX, kijkZ: plek.zeeZ, fase: 'heen', klok: 0 }; m.draagt = null;
+  m.taak = { soort: 'vis', x: plek.x, z: plek.z, kijkX: plek.zeeX, kijkZ: plek.zeeZ, fase: 'heen', klok: 0, n: 0 }; m.draagt = null;
   return { persoon: m };
 }
+// Roast raw fish at the campfire, one by one, until there is none left (Bob 21-12)
+export function geefRoosterklus(spel, wie = null) {
+  const vuur = spel.gebouwen.find(g => g.type === 'kampvuur' && g.klaar); if (!vuur) return { fout: 'vuur' };
+  if ((spel.voorraad.vis || 0) < 1) return { fout: 'vis' };
+  if (!wie && spel.mensen.some(m => m.taak?.soort === 'rooster')) return { fout: 'bezig' };
+  const m = kiesPersoon(spel, vuur.x, vuur.z, { wie }); if (!m) return { fout: 'niemand' };
+  const a = Math.atan2(m.z - vuur.z, m.x - vuur.x);
+  m.taak = { soort: 'rooster', x: vuur.x + Math.cos(a) * 1.5, z: vuur.z + Math.sin(a) * 1.5, vuurX: vuur.x, vuurZ: vuur.z, fase: 'heen', klok: 0 }; m.draagt = null;
+  return { persoon: m };
+}
+export const VIS_RAAK = 0.55, ROOSTER_S = 6;
 export function geefWrakklus(spel, w, wie = null) {
   if (w.weg) return { fout: 'weg' }; if (bezet(spel, 'wrak', w.id)) return { fout: 'bezig' };
   const m = kiesPersoon(spel, w.x, w.z, { wie }); if (!m) return { fout: 'niemand' };
@@ -194,13 +205,37 @@ function stapPersoon(spel, e, m, dt, ev) {
     if (t.fase === 'terug') { breng(spel, m, dt, ev, 'steen', 2); return; }
   }
   if (t.soort === 'vis') {
-    if (t.fase === 'heen') { if (loopNaar(m, t.x, t.z, LOOP, dt)) { t.fase = 'vissen'; t.klok = 0; } else m.actie = 'loopt'; return; }
-    if (t.fase === 'vissen') {
-      m.kijk = Math.atan2(t.kijkX, t.kijkZ); m.actie = 'vist'; t.klok += dt;
-      if (t.klok >= 12) { t.klok = 0; spel.stats.vis++; ev.push({ t: 'vis', id: m.id, x: m.x, z: m.z }); t.vangst = (t.vangst || 0) + 1; if (t.vangst >= 2) { t.fase = 'terug'; m.draagt = 'vis'; } }
+    // speervissen (Bob 21-12): het water in waden, loeren, de speer gooien, raak of mis, de vis optillen, twee vissen naar het kamp
+    const l = Math.hypot(t.kijkX, t.kijkZ) || 1, rx = t.kijkX / l, rz = t.kijkZ / l, rnd = () => { t.n = (t.n * 1103515245 + 12345 + m.id.length) % 2147483648; return t.n / 2147483648; };
+    if (t.fase === 'heen') { if (loopNaar(m, t.x, t.z, LOOP, dt)) { t.fase = 'waden'; let d = 1; while (d < 8 && e.hoogte(t.x + rx * d, t.z + rz * d) > ZEE - 0.25) d += 0.25; t.wx = t.x + rx * d; t.wz = t.z + rz * d; /* tot de knieën het water in */ } else m.actie = 'loopt'; return; }
+    if (t.fase === 'waden') { if (loopNaar(m, t.wx, t.wz, LOOP * 0.5, dt)) { t.fase = 'loeren'; t.klok = 0; t.wacht = 2 + rnd() * 2.5; } else m.actie = 'waadt'; return; }
+    if (t.fase === 'loeren') {
+      m.actie = 'loert'; t.klok += dt;
+      if (!t.doelX) { const h = Math.atan2(rz, rx) + (rnd() - 0.5) * 1.1, d = 2.4 + rnd() * 1.6; t.doelX = m.x + Math.cos(h) * d; t.doelZ = m.z + Math.sin(h) * d; if (e.hoogte(t.doelX, t.doelZ) > ZEE - 0.05 || e.hoogte(t.doelX, t.doelZ) < ZEE - 1.2) { t.doelX = m.x + rx * 2.2; t.doelZ = m.z + rz * 2.2; } ev.push({ t: 'loer', id: m.id, x: t.doelX, z: t.doelZ }); }
+      m.kijk = Math.atan2(t.doelX - m.x, t.doelZ - m.z);
+      if (t.klok >= t.wacht) { t.fase = 'gooien'; t.klok = 0; t.raak = rnd() < VIS_RAAK; ev.push({ t: 'worp', id: m.id, x: t.doelX, z: t.doelZ, raak: t.raak }); }
       return;
     }
-    if (t.fase === 'terug') { breng(spel, m, dt, ev, 'eten', 2); return; }
+    if (t.fase === 'gooien') { m.actie = 'gooit'; t.klok += dt; if (t.klok >= 0.9) { t.fase = 'ophalen'; t.klok = 0; } return; }
+    if (t.fase === 'ophalen') {
+      if (!loopNaar(m, t.doelX - rx * 0.6, t.doelZ - rz * 0.6, LOOP * 0.5, dt)) { m.actie = 'waadt'; return; }
+      m.actie = 'pakt'; t.klok += dt;
+      if (t.klok >= 0.8) {
+        if (t.raak) { t.vangst = (t.vangst || 0) + 1; spel.stats.vis++; ev.push({ t: 'vangst', id: m.id, x: t.doelX, z: t.doelZ }); t.fase = 'optillen'; }
+        else { ev.push({ t: 'mis', id: m.id, x: t.doelX, z: t.doelZ }); t.fase = 'loeren'; t.wacht = 1.5 + rnd() * 2; }
+        t.klok = 0; t.doelX = 0;
+      }
+      return;
+    }
+    if (t.fase === 'optillen') { m.actie = 'tilt'; t.klok += dt; if (t.klok >= 1.6) { t.klok = 0; if (t.vangst >= 2) { t.fase = 'terug'; m.draagt = 'vis'; } else { t.fase = 'loeren'; t.wacht = 1.5 + rnd() * 2; } } return; }
+    if (t.fase === 'terug') { breng(spel, m, dt, ev, 'vis', 2); return; }
+  }
+  if (t.soort === 'rooster') {
+    const vuur = spel.gebouwen.find(g => g.type === 'kampvuur' && g.klaar); if (!vuur) { m.taak = null; return; }
+    if (t.fase === 'heen') { if (loopNaar(m, t.x, t.z, LOOP, dt)) { t.fase = 'pak'; } else m.actie = 'loopt'; return; }
+    m.kijk = Math.atan2(t.vuurX - m.x, t.vuurZ - m.z); m.actie = 'roostert';
+    if (t.fase === 'pak') { if ((spel.voorraad.vis || 0) < 1) { m.taak = null; ev.push({ t: 'klaarRoosteren', id: m.id }); return; } spel.voorraad.vis--; t.fase = 'roosteren'; t.klok = 0; ev.push({ t: 'rooster', id: m.id, x: t.vuurX, z: t.vuurZ }); return; }
+    if (t.fase === 'roosteren') { t.klok += dt; if (t.klok >= ROOSTER_S) { spel.voorraad.eten = (spel.voorraad.eten || 0) + 1; ev.push({ t: 'geroosterd', id: m.id, x: t.vuurX, z: t.vuurZ }); t.fase = 'pak'; } return; }
   }
   if (t.soort === 'wrak') {
     const w = spel.wrak.find(x => x.id === t.wrak);

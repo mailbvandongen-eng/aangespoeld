@@ -19,7 +19,8 @@ const LIJST = [
   [KAND + 'pz_DsrrAYmucG.glb', 't_palm_1', 0.3],      // Quaternius "Palm Tree" (DsrrAYmucG)
   [KAND + 'pz_P0tgwyXBgr.glb', 't_palm_2', 0.3],      // Quaternius "Palm Tree" (P0tgwyXBgr)
   [KAND + 'pz_A6cKJYFsIb.glb', 't_palm_3', 0.3],      // Quaternius "Palm Tree" (A6cKJYFsIb)
-  [MEGA + 'Styliz_Fern.glb', 't_varen', 1],           // Stylized Nature MegaKit
+  [MEGA + 'Styliz_Fern.glb', 't_varen', 1],
+  [KAND + 'pz_fH1zmvjPNx.glb', 'z_speer', 0.6],          // Quaternius "Spear" (Poly Pizza fH1zmvjPNx): visspeer           // Stylized Nature MegaKit
   [MEGA + 'Styliz_Plant_Big.glb', 't_blad', 1],
 ];
 // tropisch groen in plaats van olijf

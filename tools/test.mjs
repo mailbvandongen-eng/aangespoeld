@@ -1,6 +1,6 @@
 // Tests voor het eiland en de spelregels (zonder browser): node tools/test.mjs
 import { maakEiland, ZEE, vrijePlek } from '../src/terrein.js';
-import { nieuwSpel, stap, geefKapklus, geefHaalklus, geefMijnklus, geefVisklus, geefWrakklus, bouw, magBouwen, heeftKampvuur, opslag, stuur, MENSEN, GEBOUWEN, KAP_SLAGEN, HOUT_PER_BOOM, donker } from '../src/regels.js';
+import { nieuwSpel, stap, geefKapklus, geefHaalklus, geefMijnklus, geefVisklus, geefWrakklus, bouw, magBouwen, heeftKampvuur, opslag, stuur, MENSEN, GEBOUWEN, KAP_SLAGEN, HOUT_PER_BOOM, donker, geefRoosterklus } from '../src/regels.js';
 let fout = 0, n = 0; const ok = (v, wat) => { n++; if (!v) { fout++; console.log('FOUT:', wat); } };
 
 const e = maakEiland(); const e2 = maakEiland();
@@ -81,7 +81,21 @@ ok(donker(12) === 0 && donker(19) > 0 && donker(19) < 0.5 && donker(6.2) < 0.4, 
   for (let i = 0; i < 8000 && s2.mensen.some(m => m.taak); i++) stap(s2, e, 0.05); ok(s2.voorraad.steen === 2, 'steen in het kamp');
   // vissen aan de kust
   const vk = geefVisklus(s2, e, s2.kamp.x, s2.kamp.z + 6, 'ali'); ok(vk.persoon && !e.land(vk.persoon.taak.x + vk.persoon.taak.kijkX, vk.persoon.taak.z + vk.persoon.taak.kijkZ), 'Ali gaat aan de waterkant vissen');
-  const eten0 = s2.voorraad.eten; for (let i = 0; i < 9000 && s2.mensen.some(m => m.taak); i++) stap(s2, e, 0.05); ok(s2.voorraad.eten === eten0 + 2, 'vis in het kamp');
+  // speervissen: waden, gooien (raak of mis), optillen, twee rauwe vissen naar het kamp (Bob 21-12)
+  const eten0 = s2.voorraad.eten, soorten = new Set(), fasen = new Set(); let diep = false;
+  for (let i = 0; i < 12000 && s2.mensen.some(m => m.taak); i++) { for (const ev of stap(s2, e, 0.05)) soorten.add(ev.t); const a = s2.mensen.find(m => m.id === 'ali'); if (a.taak) { fasen.add(a.taak.fase); if (e.hoogte(a.x, a.z) < ZEE - 1.3) diep = true; } }
+  ok(fasen.has('waden') && fasen.has('loeren') && fasen.has('gooien') && fasen.has('optillen'), 'vissen: waden, loeren, gooien, optillen');
+  ok(soorten.has('worp') && soorten.has('vangst'), 'de speer wordt gegooid en er wordt iets gevangen');
+  ok(!diep, 'de visser blijft in ondiep water');
+  ok(s2.voorraad.vis === 2 && s2.voorraad.eten === eten0, 'twee rauwe vissen in het kamp (nog geen eten)');
+  // roosteren aan het kampvuur
+  if (!heeftKampvuur(s2)) s2.gebouwen.push({ id: 'gv', type: 'kampvuur', x: s2.kamp.x, z: s2.kamp.z, klaar: true, voortgang: 1, straal: 1.6 });
+  const rk = geefRoosterklus(s2, 'fatima'); ok(rk.persoon, 'Fatima gaat vis roosteren');
+  const ev2 = []; for (let i = 0; i < 2000 && s2.mensen.some(m => m.taak); i++) ev2.push(...stap(s2, e, 0.05).map(x => x.t));
+  ok(s2.voorraad.vis === 0 && s2.voorraad.eten === eten0 + 2 && ev2.filter(x => x === 'geroosterd').length === 2, 'twee vissen geroosterd: eten erbij, geen rauwe vis meer');
+  ok(geefRoosterklus(s2, 'fatima').fout === 'vis', 'zonder rauwe vis valt er niets te roosteren');
+  s2.gebouwen = s2.gebouwen.filter(g => g.id !== 'gv'); // het proef-kampvuur weer weg: hieronder wordt het echt gebouwd
+  { const s6 = nieuwSpel(e); s6.voorraad.vis = 3; ok(geefRoosterklus(s6, 'fatima').fout === 'vuur', 'zonder kampvuur geen roosteren'); }
   // bouwen: eerst genoeg hout, dan twee bouwers, daarna is het kampvuur de opslag
   const plek = { x: s2.kamp.x - 3, z: s2.kamp.z - 6 };
   s2.voorraad.hout = 2; ok(magBouwen(s2, e, 'kampvuur', plek.x, plek.z) === 'geld', 'te weinig hout voor een kampvuur');

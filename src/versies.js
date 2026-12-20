@@ -1,6 +1,14 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '0.7.0', datum: '21 December 2026',
+    tekst: [
+      'Spear fishing: the fisher wades into the shallows with a spear, waits for a fish, throws and hits or misses. A catch is lifted up high on the spear.',
+      'After two fish they go to the camp. That is raw fish: the orange number on the food shows how many.',
+      'Roasting: tap the campfire (or pick someone first). They roast the fish one by one over the fire. Then it is food.',
+    ],
+  },
+  {
     versie: '0.6.1', datum: '21 December 2026',
     tekst: [
       'The GameSir works in the menus again: point at a choice with the left stick or the D-pad and press A. The first choice is ready straight away.',

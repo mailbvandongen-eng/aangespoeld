@@ -66,15 +66,16 @@ const ok = (v, wat) => { if (!v) { console.log('FOUT:', wat); process.exitCode =
   await p.click('#nietsKnop'); await p.waitForTimeout(300); ok(await p.evaluate(() => window.aang.besturing.gekozen.length === 1), 'knop: volgende persoon zonder werk');
   // 7. GameSir (nep): cursor verschijnt, RB = volgende persoon, B = loslaten
   const pad = (knoppen = {}, assen = [0, 0, 0, 0]) => p.evaluate(([k, a]) => { window.__pad = { id: 'GameSir G8', connected: true, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: !!k[i], value: k[i] ? 1 : 0 })), axes: a }; }, [knoppen, assen]);
-  await pad(); await p.waitForTimeout(400); ok(await p.evaluate(() => !!window.aang.besturing.cursor), 'controller: cursor op de grond');
-  const druk = async (k) => { await pad({ [k]: true }); await p.waitForTimeout(500); await pad(); await p.waitForTimeout(500); };
+  await pad(); await wachtTot(() => !!window.aang.besturing.cursor, null, 15000); ok(await p.evaluate(() => !!window.aang.besturing.cursor), 'controller: cursor op de grond');
+  // wacht op echte frames, niet op een vaste tijd: de testbrowser is soms traag (een knop mag niet tussen twee frames vallen)
+  const druk = async (k) => { await pad({ [k]: true }); await beeldjes(); await beeldjes(); await pad(); await beeldjes(); await beeldjes(); await p.waitForTimeout(150); };
   await druk(1); await druk(1); ok(await p.evaluate(() => window.aang.besturing.gekozen.length === 0), 'B: menu dicht, dan loslaten');
   await druk(5); ok(await p.evaluate(() => window.aang.besturing.gekozen.length === 1), 'RB: volgende persoon');
   await druk(1); await druk(2); ok(await zichtbaar('#ring'), 'X: cirkelmenu'); await foto('10-pad-ring');
   await druk(15); ok(await p.locator('#ring .padFocus').count() === 1, 'D-pad: knop in focus');
   // regressie (Bob 21-12): een keuze maken met de controller moet ook echt iets doen
-  await pad({}, [-0.9, 0, 0, 0]); await p.waitForTimeout(500); ok(await p.locator('#ring button[data-k="loop"].padFocus').count() === 1, 'linkerstick naar links: Move aangewezen');
-  await pad(); await p.waitForTimeout(300); await druk(0); ok(await p.evaluate(() => window.aang.besturing.wacht === 'loop') && !(await zichtbaar('#ring')), 'A: Move gekozen met de controller');
+  await pad({}, [-0.9, 0, 0, 0]); await beeldjes(); await beeldjes(); ok(await p.locator('#ring button[data-k="loop"].padFocus').count() === 1, 'linkerstick naar links: Move aangewezen');
+  await pad(); await beeldjes(); await druk(0); ok(await p.evaluate(() => window.aang.besturing.wacht === 'loop') && !(await zichtbaar('#ring')), 'A: Move gekozen met de controller');
   await druk(1); await druk(2); await druk(13); await druk(13); await druk(0); ok(await p.evaluate(() => window.aang.besturing.wacht !== null || !document.querySelector('#blad').classList.contains('verborgen') || window.aang.spel.mensen.some(m => m.taak?.soort === 'vis')), 'D-pad + A: keuze uit het cirkelmenu doet iets');
   await druk(1); await druk(1); await druk(3); ok(await zichtbaar('#blad'), 'Y: bouwmenu'); await druk(0); ok(!(await zichtbaar('#blad')) || await p.evaluate(() => !!window.aang.besturing.plaats), 'A in het bouwmenu: gebouw kiezen');
   await druk(1); await druk(1);

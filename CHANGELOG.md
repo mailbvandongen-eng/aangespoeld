@@ -1,5 +1,12 @@
 # Aangespoeld — wijzigingen
 
+## 0.7.0 — 21 december 2026
+- Bob: "vissen slaat nergens op ... laat ze actief jagen met een stok, gooien en een vis optillen die naar het hoofdkwartier wordt gebracht. Iemand moet dan de opdracht krijgen om de vis te roosteren."
+- Speervissen (regels.js): waden tot de knieën, loeren (vissenschimmen in het water), speer gooien (55% raak), ophalen, raak = vis aan de speer omhoog, mis = opnieuw; na 2 vissen naar het kamp als rauwe vis (voorraad.vis). Speer: Quaternius "Spear" (Poly Pizza, CC0). Geluiden Freesound CC0: zoef (Nightflame), spartelende vis (ramattahatta), sissen (Vital_Sounds).
+- Roosteren: tik op het kampvuur (met of zonder iemand gekozen) → aan het vuur, vis aan het spit draait en kleurt bruin, 6 s per vis → eten. Oranje bolletje op het eten = rauwe vis.
+- Testen robuuster: knopdrukken wachten op echte frames.
+- Getest: tools/test.mjs (1307, met vissen- en roostertests), tools/speel.cjs (2× groen), close-ups in de browser.
+
 ## 0.6.1 — 21 december 2026
 - Reparatie GameSir (Bob: "keuzes maken met GameSir werkt niet"): sinds 0.4.0 telde een menuknop alleen na een vinger op de knop (spookklik-bescherming); de controller drukte zonder vinger, dus elke keuze werd genegeerd. Nu drukKnop() voor de controller. Extra: linkerstick wijst in het cirkelmenu de knop in die richting aan; bij openen staat de eerste bruikbare knop klaar. Regressietests: stick + A kiest Move, D-pad + A doet iets, Y + A in het bouwmenu.
 - Na een opdracht is de persoon niet meer geselecteerd (Bob: "hij blijft geselecteerd, niet goed").
