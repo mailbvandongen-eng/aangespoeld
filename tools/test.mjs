@@ -51,8 +51,15 @@ ok(geefHaalklus(s, kist).fout === 'weg', 'een lege kist niet nog een keer');
 
 // lopen en de tijd
 const m = stuur(s, 'sam', s.kamp.x + 5, s.kamp.z - 3); for (let i = 0; i < 200; i++) stap(s, e, 0.05); ok(Math.hypot(m.x - s.kamp.x - 5, m.z - s.kamp.z + 3) < 0.5, 'iemand loopt waar je tikt');
-const dag = s.dag; for (let i = 0; i < 24 * 30 * 20 + 20; i++) stap(s, e, 0.05); ok(s.dag === dag + 1, 'een dag duurt 12 minuten');
-ok(donker(12) === 0 && donker(23) === 1 && donker(19) > 0 && donker(19) < 1, 'dag, avond en nacht');
+const dag = s.dag; let nachten = 0, uurNa = -1; for (let i = 0; i < 14 * 42 * 20 + 40; i++) for (const ev of stap(s, e, 0.05)) if (ev.t === 'nacht') { nachten++; uurNa = s.uur; }
+ok(s.dag === dag + 1 && nachten === 1, 'een dag duurt ongeveer 10 minuten, dan is het meteen weer ochtend');
+ok(uurNa === 6, 'na de nacht begint de dag om 6 uur');
+ok(donker(12) === 0 && donker(19) > 0 && donker(19) < 0.5 && donker(6.2) < 0.4, 'overdag licht, schemer, nooit zwart in het spel');
+// regressie (Bob 21-12): niemand gaat 's avonds bij het vuur zitten, werk loopt door over de nacht heen
+{ const s3 = nieuwSpel(e); s3.gebouwen.push({ id: 'g9', type: 'kampvuur', x: s3.kamp.x, z: s3.kamp.z, klaar: true, voortgang: 1 }); s3.uur = 19.9;
+  const b3 = e.planten.bomen.slice().sort((a, b) => Math.hypot(a.x - s3.kamp.x, a.z - s3.kamp.z) - Math.hypot(b.x - s3.kamp.x, b.z - s3.kamp.z))[0]; geefKapklus(s3, b3, 'henk');
+  let zit = false; for (let i = 0; i < 400; i++) { stap(s3, e, 0.05); if (s3.mensen.some(m => m.actie === 'zit')) zit = true; }
+  ok(!zit && s3.mensen.find(m => m.id === 'henk').taak?.soort === 'kap' && s3.uur < 7, 'nacht overgeslagen: niemand zit bij het vuur, Henk kapt gewoon door'); }
 
 
 // wrakhout rapen kan zonder gereedschap
@@ -74,7 +81,6 @@ ok(donker(12) === 0 && donker(23) === 1 && donker(19) > 0 && donker(19) < 1, 'da
   let klaar = []; for (let i = 0; i < 4000 && !heeftKampvuur(s2); i++) klaar.push(...stap(s2, e, 0.05).filter(x => x.t === 'klaar'));
   ok(heeftKampvuur(s2) && klaar.length === 1, 'kampvuur gebouwd (Construction complete)');
   ok(opslag(s2).x === r.gebouw.x, 'spullen gaan voortaan naar het kampvuur');
-  s2.uur = 22; for (let i = 0; i < 800; i++) stap(s2, e, 0.05); ok(s2.mensen.filter(x => !x.taak).every(x => Math.hypot(x.x - r.gebouw.x, x.z - r.gebouw.z) < 3), 's nachts bij het kampvuur');
   ok(Object.keys(GEBOUWEN).length >= 3, 'meer dan één ding om te bouwen');
 }
 console.log(`${n - fout}/${n} goed`); if (fout) process.exit(1);

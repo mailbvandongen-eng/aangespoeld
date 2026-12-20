@@ -12,7 +12,9 @@ export const MENSEN = [
   { id: 'ali', naam: 'Ali', beroep: 'Fisherman', model: 'm_Casual_Male', huid: 0x7a4a2e, stem: 'a' },
   { id: 'sam', naam: 'Sam', beroep: 'Student', model: 'm_Casual_Female', huid: 0xd9a57e, stem: 'c', kind: true },
 ];
-export const UUR_S = 30;               // one island hour = 30 seconds
+export const UUR_S = 42;               // one island hour = 42 seconds: a day (6:00-20:00) is about 10 minutes
+// Bob 21-12: no long dark nights by the fire. At 20:00 the night is skipped: next morning, everyone carries on.
+export const OCHTEND = 6, AVOND = 20;
 export const KAP_SLAGEN = 10;          // axe strokes per tree (Bob 21-12: niet na twee klappen om)
 export const HOUT_PER_BOOM = 4;
 export const LOOP = 2.2;               // metres per second
@@ -144,7 +146,8 @@ export function bouw(spel, eiland, type, x, z, wie = []) {
 // stap(spel, eiland, dt) → events for graphics and sound
 export function stap(spel, eiland, dt) {
   const ev = [];
-  spel.uur += dt / UUR_S; if (spel.uur >= 24) { spel.uur -= 24; spel.dag++; ev.push({ t: 'dag', dag: spel.dag }); }
+  spel.uur += dt / UUR_S;
+  if (spel.uur >= AVOND || spel.uur < OCHTEND) { if (spel.uur >= AVOND) spel.dag++; spel.uur = OCHTEND; ev.push({ t: 'nacht', dag: spel.dag }); }
   for (const m of spel.mensen) stapPersoon(spel, eiland, m, dt, ev);
   return ev;
 }
@@ -160,11 +163,7 @@ function breng(spel, m, dt, ev, wat, n) { // walk to the store and drop it there
 }
 function stapPersoon(spel, e, m, dt, ev) {
   const t = m.taak; m.actie = 'staat';
-  if (!t) { // at night: sit by the fire
-    const vuur = spel.gebouwen.find(g => g.type === 'kampvuur' && g.klaar);
-    if (vuur && (spel.uur > 19 || spel.uur < 6)) { const a = MENSEN.findIndex(p => p.id === m.id) / MENSEN.length * Math.PI * 2; if (!loopNaar(m, vuur.x + Math.cos(a) * 2.2, vuur.z + Math.sin(a) * 2.2, LOOP * 0.7, dt)) m.actie = 'loopt'; else { m.actie = 'zit'; m.kijk = Math.atan2(vuur.x - m.x, vuur.z - m.z); } }
-    return;
-  }
+  if (!t) return;
   if (t.soort === 'loop') { if (loopNaar(m, t.x, t.z, LOOP, dt)) { m.taak = null; ev.push({ t: 'aangekomen', id: m.id }); } else m.actie = 'loopt'; return; }
   // stand next to the target
   const naast = (afstand) => { if (t.px === undefined) { const a = Math.atan2(m.z - t.z, m.x - t.x); t.px = t.x + Math.cos(a) * afstand; t.pz = t.z + Math.sin(a) * afstand; } return loopNaar(m, t.px, t.pz, LOOP, dt); };
@@ -245,4 +244,5 @@ export function oeverPlek(e, x, z) {
   return best;
 }
 // Day or night? 0 = noon, 1 = midnight
-export const donker = (uur) => { const u = (uur + 24) % 24; return u >= 20 || u < 5 ? 1 : u >= 18 ? (u - 18) / 2 : u < 7 ? 1 - (u - 5) / 2 : 0; };
+// how dark (0..1). In the game it is never fully dark: dawn after 6:00, golden dusk before 20:00. Full night only in the intro.
+export const donker = (uur) => { const u = (uur + 24) % 24; return u >= AVOND || u < 5 ? 1 : u < OCHTEND ? 1 - (u - 5) * 0.65 : u < 7.5 ? 0.35 * (7.5 - u) / 1.5 : u >= 18 ? 0.42 * (u - 18) / 2 : 0; };

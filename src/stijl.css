@@ -177,6 +177,9 @@ svg.ic { width: 58%; height: 58%; fill: none; stroke: currentColor; stroke-width
 #intro .balkBoven, #intro .balkOnder { position: absolute; left: 0; right: 0; height: 11vh; background: #000; transition: transform 1s; }
 #intro .balkBoven { top: 0; } #intro .balkOnder { bottom: 0; }
 #intro.weg .balkBoven { transform: translateY(-100%); } #intro.weg .balkOnder { transform: translateY(100%); }
+/* de nacht overslaan: kort donker, dan ochtend (Bob 21-12) */
+#nachtOver { position: fixed; inset: 0; z-index: 20; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 30%, #1d2a58 0%, #070b1c 75%); transition: opacity 1.3s ease-in-out; }
+#nachtOver.aan { opacity: 1; transition-duration: .7s; }
 #introZwart { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 1.2s; pointer-events: none; }
 #introZwart.aan { opacity: 1; }
 #introTekst { position: absolute; left: 8%; right: 8%; bottom: calc(14vh + var(--veilig-o)); margin: 0; text-align: center; color: #fff; font-size: 21px; font-weight: 600; line-height: 1.35; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8); opacity: 0; transition: opacity .8s; }

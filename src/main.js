@@ -4,7 +4,7 @@ import { EilandBeeld } from './eilandbeeld.js';
 import { Geluid } from './geluid.js';
 import { VERSIE, VERSIES } from './versies.js';
 import { maakEiland, ZEE, toeval } from './terrein.js';
-import { MENSEN, GEBOUWEN, nieuwSpel, stap, persoon, donker, opslag, STEEN_PER_ROTS } from './regels.js';
+import { MENSEN, GEBOUWEN, nieuwSpel, stap, persoon, donker, opslag, STEEN_PER_ROTS, AVOND } from './regels.js';
 import { Besturing } from './besturing.js';
 
 const $ = (id) => document.getElementById(id);
@@ -257,7 +257,7 @@ function stapKampvuur(dt) {
   if (Math.random() < dt * 4) w.rook.zet({ x: v.x, y: y + 1.2, z: v.z, vx: 0.2, vy: 0.7, maat: 0.8, groei: 2, vervaag: true, duur: 3.5, r: 0.5, g: 0.5, b: 0.5 });
 }
 // ---------- de spellus ----------
-let rest = 0, bewaarKlok = 0;
+let rest = 0, bewaarKlok = 0, nachtKlok = 0;
 function stapSpel(dt) {
   if (!spel) return;
   stapBoei();
@@ -273,6 +273,8 @@ function stapSpel(dt) {
   }
   for (const r of ringen) { const m = spel.mensen.find(x => x.id === r.id); r.mesh.position.set(m.x, eiland.hoogte(m.x, m.z) + 0.06, m.z); }
   for (const o of gebouwObj.values()) if (!o.g.klaar || !o.klaarGezien) { werkGebouwBij(o); if (o.g.klaar) o.klaarGezien = true; }
+  // het beeld wordt al donker vlak voor de nacht wordt overgeslagen, zodat je de sprong in licht niet ziet
+  if (spel.uur > AVOND - 0.03) $('nachtOver').classList.add('aan');
   stapVallend(dt); stapTrillen(dt); stapKampvuur(dt); zetLicht();
   bewaarKlok -= dt; if (bewaarKlok <= 0) { bewaarKlok = 5; bewaar(); }
 }
@@ -293,7 +295,7 @@ function verwerk(ev) {
     case 'open': geluid.speel('kraak', { volume: 0.5, toon: 1.3 }); zetKisten(); break;
     case 'uitgepakt': geluid.speel('munten', { volume: 0.4 }); werkVoorraadBij(true); if (besturing?.gekozen.length) toonGekozen(besturing.gekozen); break;
     case 'klaar': { const o = gebouwObj.get(ev.gebouw); if (o) { werkGebouwBij(o); stof(o.g.x, o.g.z); } zeg(ev.id, 'klaar'); geluid.speel('juich', { volume: 0.25 }); if (ev.type === 'kampvuur') zetStapelsOpnieuw(); break; }
-    case 'dag': break;
+    case 'nacht': { const o = $('nachtOver'); o.classList.add('aan'); clearTimeout(nachtKlok); nachtKlok = setTimeout(() => o.classList.remove('aan'), 1100); break; }
   }
 }
 function werkVoorraadBij(plop) {

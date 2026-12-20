@@ -1,5 +1,10 @@
 # Aangespoeld — wijzigingen
 
+## 0.6.0 — 21 december 2026
+- Bob (schermafbeelding 's nachts, alles zwart): "je wil eigenlijk alleen wakker worden met actie ... niet roosteren, zuipen en slapen. Maak dit deel anders."
+- De nacht wordt overgeslagen: om 20:00 kort donker beeld (#nachtOver, zonder tekst), dan 6:00 de volgende dag. Klussen lopen door. Niemand gaat meer bij het vuur zitten. Schemer maximaal 42% donker, dageraad tot 7:30. Een dag (6-20 uur) duurt ~10 minuten (UUR_S 42). Een opgeslagen spel dat 's nachts staat, springt bij laden naar de ochtend.
+- Getest: tools/test.mjs (1296, met regressietest: niemand zit, werk loopt door), tools/speel.cjs, browserreeks schemer → donker → ochtend.
+
 ## 0.5.0 — 21 december 2026
 - Bob over de schermafbeelding: "fix het en hou je niet in".
 - Tropisch bos: palmrij langs de kust; laagland gemengd (ronde bomen, schermbomen, cartoonpalmen van Quaternius via Poly Pizza, CC0); KayKit-naaldbomen alleen hoog. Varens en grote bladplanten (Stylized Nature MegaKit) als ondergroei. tools/tropisch.mjs: vereenvoudigen (meshopt), voet op 0, frisser groen, texturen 512, groepje schermbomen geknipt in losse bomen (src/tropisch.js). Schaduw nu ook voor bomen en palmen.

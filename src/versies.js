@@ -1,6 +1,14 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '0.6.0', datum: '21 December 2026',
+    tekst: [
+      'No more long dark nights by the fire. In the evening the light turns golden, then the night passes in a moment.',
+      'You wake up the next morning and everyone carries on with their work.',
+      'A day now lasts about ten minutes.',
+    ],
+  },
+  {
     versie: '0.5.0', datum: '21 December 2026',
     tekst: [
       'A tropical island: a row of palms along the beach, and a mixed forest of round trees, umbrella trees and palms. Pines only high up in the hills.',
