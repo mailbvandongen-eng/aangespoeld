@@ -113,21 +113,43 @@ function zetWrak() {
     const o = w.kloon(naam); o.scale.setScalar(naam === 'barrel' ? 2 : 2.6); o.position.set(wr.x, eiland.hoogte(wr.x, wr.z) - 0.03, wr.z); o.rotation.set(0, wr.draai, naam === 'barrel' ? Math.PI / 2 : 0); w.groep.add(o); wrakObj.set(wr.id, o);
   }
 }
-// rommel van het schip op het strand: flessen, tonnen, dozen, een boei. Blijft liggen (decor, niet op te rapen).
-const ROMMEL = [['z_fles', 1.1, 1], ['bottle', 2.8, 1], ['z_ton', 1.1, 1], ['barrel', 2, 1], ['box', 2.2, 0], ['box-open', 2.2, 0], ['buoy', 1.3, 1], ['resource-planks', 2.4, 0], ['log', 2.2, 0], ['z_fles', 1.1, 0], ['bucket', 2.2, 1], ['bedroll', 2.2, 0]];
+// rommel van het schip langs de vloedlijn, in hoopjes, een deel nog in het water (Bob 21-12). Decor, niet op te rapen.
+// [model, grootte in meter (langste kant), ligt op zijn kant?]
+const ROMMEL = [['bottle', 0.5, 1], ['bottle', 0.45, 1], ['z_waterfles', 0.4, 1], ['z_ton', 0.95, 1], ['barrel', 0.95, 0], ['box', 0.65, 0], ['box-open', 0.65, 0],
+  ['resource-planks', 1.7, 0], ['log', 1.9, 0], ['z_rugzak', 0.6, 1], ['z_jerrycan', 0.55, 1], ['z_blik', 0.2, 1], ['z_blikkapot', 0.2, 1], ['z_ehbo', 0.45, 0], ['bucket', 0.45, 1], ['z_waterfles', 0.4, 1]];
 const rommelObj = [];
+let boei = null;
 function zetRommel() {
   for (const o of rommelObj) w.groep.remove(o); rommelObj.length = 0;
   const s = eiland.strand, rnd = toeval(eiland.zaad + 555), bezet = [...spel.kisten, ...spel.wrak, ...nieuwSpel(eiland).mensen];
-  for (let p = 0; p < 900 && rommelObj.length < 40; p++) {
-    const x = s.x + (rnd() - 0.5) * 70; let z = s.z + 2; while (!eiland.land(x, z) && z > s.z - 16) z -= 0.5; z -= rnd() * 5 - 0.6;
-    const y = eiland.hoogte(x, z); if (y < ZEE - 0.05 || y > 0.9) continue;
-    if (bezet.some(b => Math.hypot(b.x - x, b.z - z) < 1.3) || rommelObj.some(o => Math.hypot(o.position.x - x, o.position.z - z) < 1.1)) continue;
-    const [naam, sch, lig] = ROMMEL[Math.floor(rnd() * ROMMEL.length)]; if (!w.mod[naam]) continue;
-    const o = w.kloon(naam); o.scale.setScalar(sch * (0.85 + rnd() * 0.3)); o.rotation.order = 'YXZ'; o.rotation.set(lig ? Math.PI / 2 : (rnd() - 0.5) * 0.25, rnd() * 6.28, (rnd() - 0.5) * 0.2);
-    o.position.set(x, y, z); o.updateMatrixWorld(true); o.position.y += y - new THREE.Box3().setFromObject(o).min.y - 0.04; o.traverse(c => { if (c.isMesh) c.castShadow = true; }); w.groep.add(o); rommelObj.push(o);
+  const waterlijn = (x) => { let z = s.z + 8; while (eiland.hoogte(x, z) < ZEE + 0.02 && z > s.z - 20) z -= 0.25; return z; };
+  const leg = (naam, maat, lig, x, z, draai) => {
+    if (!w.mod[naam]) return null;
+    const o = w.kloon(naam); o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o), d = b.getSize(new THREE.Vector3());
+    o.scale.multiplyScalar(maat / Math.max(d.x, d.y, d.z)); o.rotation.order = 'YXZ'; o.rotation.set(lig ? Math.PI / 2 : (rnd() - 0.5) * 0.3, draai, (rnd() - 0.5) * 0.3);
+    const y = eiland.hoogte(x, z); o.position.set(x, y, z); o.updateMatrixWorld(true);
+    // op de grond, of half in het water als het daar ligt
+    o.position.y += Math.max(y, ZEE - 0.12) - new THREE.Box3().setFromObject(o).min.y - (y < ZEE ? 0.12 : 0.03);
+    // metaalglans zonder omgeving wordt zwart: mat maken
+    o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; for (const m of [].concat(c.material)) if (m.metalness > 0.2) { m.metalness = 0.1; m.roughness = Math.max(0.5, m.roughness); } } }); w.groep.add(o); rommelObj.push(o); return o;
+  };
+  // hoopjes langs de vloedlijn: het meeste vlak bij het water, wat verder het strand op
+  for (let h = 0; h < 11; h++) {
+    const hx = s.x + (h - 5) * 6.2 + (rnd() - 0.5) * 3, aantal = 3 + Math.floor(rnd() * 4);
+    for (let n = 0, p = 0; n < aantal && p < 30; p++) {
+      const x = hx + (rnd() - 0.5) * 4.5, z = waterlijn(x) - 0.4 - Math.pow(rnd(), 1.8) * 3.2;
+      if (bezet.some(b => Math.hypot(b.x - x, b.z - z) < 1.3) || rommelObj.some(o => Math.hypot(o.position.x - x, o.position.z - z) < 0.7)) continue;
+      const [naam, maat, lig] = ROMMEL[Math.floor(rnd() * ROMMEL.length)];
+      if (leg(naam, maat * (0.9 + rnd() * 0.2), lig, x, z, rnd() * 6.28)) n++;
+    }
   }
+  // het opblaasvlot van het schip: half op het strand, half in het water
+  { const x = s.x + 9; leg('z_vlot', 2.8, 0, x, waterlijn(x) - 0.5, 0.4); }
+  // de reddingsboei dobbert rechtop in zee
+  boei = w.kloon('buoy'); boei.scale.setScalar(0.75); const bx = s.x - 7, bz = waterlijn(bx) + 7; boei.position.set(bx, ZEE - 0.25, bz); boei.userData.y = ZEE - 0.25;
+  boei.traverse(c => { if (c.isMesh) c.castShadow = true; }); w.groep.add(boei); rommelObj.push(boei);
 }
+function stapBoei() { if (!boei) return; const t = performance.now() / 1000; boei.position.y = boei.userData.y + Math.sin(t * 1.6) * 0.08; boei.rotation.set(Math.sin(t * 1.1) * 0.12, t * 0.05, Math.cos(t * 1.3) * 0.1); }
 // ---------- gebouwen: bouwen in fases ----------
 const gebouwObj = new Map();
 const SCHAAL_GEB = { kampvuur: 2.6, schuilplek: 5, werkbank: 4.4 };
@@ -226,7 +248,7 @@ function zetLicht() {
   w.zonRichting = { x: -Math.cos(zonHoek) * 20, y: 8 + Math.sin(Math.max(0.15, zonHoek)) * 26, z: 10 };
   for (const o of gebouwObj.values()) if (o.licht) o.licht.intensity = 40 * (0.25 + d) * (0.85 + Math.random() * 0.3); w.zeeMat.uniforms.uLicht.value = 1 - d * 0.72;
   const klok = $('klok'); const nacht = d > 0.5; klok.classList.toggle('nacht', nacht);
-  if (klok.dataset.n !== String(nacht) + spel.dag) { klok.dataset.n = String(nacht) + spel.dag; klok.querySelector('.ic').innerHTML = ic(nacht ? 'maan' : 'zon'); klok.querySelector('b').textContent = 'Day ' + spel.dag; }
+  if (klok.dataset.n !== String(nacht) + spel.dag) { klok.dataset.n = String(nacht) + spel.dag; klok.querySelector('.ic').innerHTML = ic(nacht ? 'maan' : 'zon'); klok.querySelector('b').innerHTML = '<span class="dagWoord">Day </span>' + spel.dag; }
 }
 function stapKampvuur(dt) {
   const v = spel.gebouwen.find(g => g.type === 'kampvuur' && g.klaar); if (!v) return;
@@ -238,6 +260,7 @@ function stapKampvuur(dt) {
 let rest = 0, bewaarKlok = 0;
 function stapSpel(dt) {
   if (!spel) return;
+  stapBoei();
   if (intro) { zetLicht(); return; } // de intro regisseert zelf
   rest += dt * (window.aang.snel || 1); while (rest >= 0.05) { rest -= 0.05; for (const ev of stap(spel, eiland, 0.05)) verwerk(ev); }
   for (const m of spel.mensen) {
@@ -512,6 +535,8 @@ const MAKERS = `<h2>Credits</h2>
 <p><b>Trees, rocks, clouds, axe:</b> KayKit Medieval Hexagon Pack and Adventurers by Kay Lousberg (CC0).</p>
 <p><b>Palms, flowers, bushes, grass:</b> Ultimate Stylized Nature Pack by Quaternius (CC0).</p>
 <p><b>Shark, bottle, barrel:</b> Pirate Kit by Quaternius (CC0).</p>
+<p><b>Tropical trees and palms:</b> by Quaternius (CC0, via Poly Pizza). <b>Fern, big leaf plant:</b> Stylized Nature MegaKit by Quaternius (CC0).</p>
+<p><b>Raft, backpack, jerry can, cans, first aid kit:</b> Survival Pack by Quaternius (CC0).</p>
 <p><b>Stumps, logs, mushrooms:</b> Nature Kit by Kenney (CC0).</p>
 <p><b>Camp, tools, crates, driftwood:</b> Survival Kit by Kenney (CC0).</p>
 <p><b>Ship, buoy:</b> Watercraft Kit by Kenney (CC0).</p>

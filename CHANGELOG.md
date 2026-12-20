@@ -1,5 +1,15 @@
 # Aangespoeld — wijzigingen
 
+## 0.5.0 — 21 december 2026
+- Bob over de schermafbeelding: "fix het en hou je niet in".
+- Tropisch bos: palmrij langs de kust; laagland gemengd (ronde bomen, schermbomen, cartoonpalmen van Quaternius via Poly Pizza, CC0); KayKit-naaldbomen alleen hoog. Varens en grote bladplanten (Stylized Nature MegaKit) als ondergroei. tools/tropisch.mjs: vereenvoudigen (meshopt), voet op 0, frisser groen, texturen 512, groepje schermbomen geknipt in losse bomen (src/tropisch.js). Schaduw nu ook voor bomen en palmen.
+- Rommel in hoopjes langs de vloedlijn (deels in het water): flessen, blikjes, tonnen, dozen, planken, rugzak, jerrycan, EHBO-doos (Quaternius Survival Pack, CC0), opblaasvlot; metalen glans mat gemaakt (werd zwart). Donkere rumflessen eruit.
+- Reddingsboei kleiner, rechtop dobberend in zee (was een te grote liggende boei).
+- Kustlijn zonder trapjes: de grond sprong bij de kust een halve meter omlaag op rasterlijnen; loopt nu glooiend onder water door. Schuimmasker 1024 punten, vloeiend ingevuld.
+- Bovenbalk op smalle telefoons compacter ("Day" weg, kleinere iconen): drie cijfers passen.
+- Wrakhout: altijd 14 stukken, niet op mensen of kisten.
+- Getest: tools/test.mjs (1295), tools/speel.cjs (groen), schermafbeeldingen strand/bos op iPhone-formaat. Niet getest: snelheid op een echte iPhone (meer driehoeken dan eerst).
+
 ## 0.4.0 — 21 december 2026
 - Naam in beeld: **Washed Ashore** (Bob: "Aangespoeld is niet Engels"). Webadres, repo en opslag blijven `aangespoeld`, zodat beginscherm-app en voortgang blijven werken.
 - Intro helemaal opnieuw, zoals Bob hem beschreef (geen reddingsboten, niemand verschijnt uit het niets): nachtstorm, schip vaart op een rots, mensen springen van de reling (dek op 2,9 gemeten in het model), haaien (Quaternius Pirate Kit) pakken er drie, de rest zwemt; in het zwart naar dronebeeld bij dageraad: de acht liggen (Death-houding) tussen wrakhout en rommel op hun echte startplek, staan op (StandUp), kijken elkaar verdwaasd aan (Defeat), titel, overgang naar het spel. Camera kan nu naar een hoog punt kijken (kijk.y).

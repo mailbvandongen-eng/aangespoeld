@@ -25,15 +25,21 @@ const fbm = (ruis, x, y, n = 4) => { let s = 0, a = 1, f = 1, t = 0; for (let i 
 const glad = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 import { BOSJES } from './bosjes.js';
+import { GROEPEN } from './tropisch.js';
 
 // Bomen: de KayKit-bosjes van eerst (Bob 21-12: "liever betere bomen terug"), maar elk bosje als losse bomen geplant.
 // Zo ziet het bos er hetzelfde uit, en valt bij kappen maar één boom om.
+// Bob 21-12 ("fix het en hou je niet in"): een tropisch eiland. Palmen langs de kust, in het laagland een gemengd bos van
+// ronde bomen, schermbomen en palmen; de KayKit-naaldbomen alleen hoog op de heuvels. Schaal per model (1 eenheid = 1 m).
 export const BOOM = {
-  boom:  { modellen: ['k_trees_B_medium', 'k_tree_single_B', 'k_trees_B_large'], schaal: 4.4 },
-  boom2: { modellen: ['k_tree_single_B', 'k_trees_B_medium'], schaal: 4.8 },
-  krom:  { modellen: ['k_trees_B_large'], schaal: 4.2 },
-  den:   { modellen: ['k_tree_single_A', 'k_trees_A_medium'], schaal: 4.6 },
+  palm:   { modellen: ['t_palm_1', 't_palm_2', 't_palm_3', 'q_palm_3', 't_palm_2', 'q_palm_4'], schaal: { t_palm_1: 2.3, t_palm_2: 2.9, t_palm_3: 2.9, q_palm_3: 1.45, q_palm_4: 1.4 } },
+  rond:   { modellen: ['t_rond'], schaal: 1.35 },
+  scherm: { modellen: ['t_scherm'], schaal: 1.4 },
+  groep:  { modellen: ['t_groep'], schaal: 8.5 },
+  boom:   { modellen: ['k_trees_B_medium', 'k_tree_single_B', 'k_trees_B_large'], schaal: 4.4 },
+  den:    { modellen: ['k_tree_single_A', 'k_trees_A_medium'], schaal: 4.6 },
 };
+const schaalVan = (d, model) => typeof d.schaal === 'number' ? d.schaal : d.schaal[model];
 export const kiesModel = (lijst, x, z) => lijst[Math.abs(Math.floor(x * 7.31 + z * 3.17)) % lijst.length];
 
 export const ZEE = -0.15;      // hoogte van het water
@@ -62,7 +68,8 @@ export function maakEiland(zaad = 2026, { breed = 150, diep = 120 } = {}) {
     // het strand: rond het nulpunt van 'binnen' laag en vlak, op het zuiden breder; daarna glooiend omhoog (geen randje)
     const strandBreed = 0.06 + glad(-0.2, 0.9, ez) * 0.08;
     const landY = -0.35 + land * (0.75 + golf * 2.4) + heuvel, strandY = -0.1 + Math.min(1, binnen / strandBreed) * 0.5;
-    let y = binnen < 0 ? ZEE - 0.6 + binnen * 6 : strandY + (Math.max(strandY, landY) - strandY) * glad(strandBreed * 0.7, strandBreed * 2.2, binnen);
+    // onder water loopt het zand glooiend door (geen sprong): zo volgt de waterlijn geen rasterlijnen maar een gladde kust (Bob 21-12)
+    let y = binnen < 0 ? Math.max(ZEE - 3, -0.1 + binnen * 9) : strandY + (Math.max(strandY, landY) - strandY) * glad(strandBreed * 0.7, strandBreed * 2.2, binnen);
     h[j * nx + i] = y;
     // bos: dicht in het binnenland, open vlaktes waar de ruis laag is, geen bos op het strand
     const dicht = fbm(ruis, x * 0.035 + 31, z * 0.035 - 17, 3);
@@ -108,16 +115,18 @@ function maakPlanten(e, rnd) {
     const b = waarde(e, e.bos, px, pz), k = waarde(e, e.kust, px, pz), hel = helling(e, px, pz);
     if (hel > 0.75) continue;
     // palmen langs het strand, loofbomen in het bos, dennen hoog op de heuvels
-    if (k < 0.09 && k > 0.02 && rnd() < 0.07) { bomen.push({ id: id++, soort: 'palm', x: px, z: pz, schaal: 0.9 + rnd() * 0.4, draai: rnd() * 6.28 }); continue; }
+    // een rij palmen langs het strand (dicht, wisselend hoog)
+    if (k < 0.12 && k > 0.012 && rnd() < 0.24 - k) { const schaal = 0.8 + rnd() * 0.45, model = kiesModel(BOOM.palm.modellen, px, pz); bomen.push({ id: id++, soort: 'palm', model, maat: schaalVan(BOOM.palm, model) * schaal, x: px, z: pz, schaal, draai: rnd() * 6.28 }); continue; }
     if (rnd() < b * 0.42) {
-      const soort = y > 4.5 ? 'den' : rnd() < 0.18 ? 'krom' : rnd() < 0.5 ? 'boom' : 'boom2';
-      const schaal = 0.65 + rnd() * 0.7, draai = rnd() * 6.28, d = BOOM[soort], model = kiesModel(d.modellen, px, pz), maat = d.schaal * schaal;
-      const bosje = BOSJES[model];
+      // hoog: naaldbomen; middelhoog: rond loofbos; laag: tropisch gemengd
+      const r = rnd(), soort = y > 5 ? 'den' : y > 3.6 ? (r < 0.5 ? 'den' : r < 0.8 ? 'boom' : 'rond') : r < 0.14 ? 'groep' : r < 0.42 ? 'rond' : r < 0.58 ? 'scherm' : r < 0.88 ? 'palm' : 'boom';
+      const schaal = soort === 'groep' ? 0.85 + rnd() * 0.3 : 0.7 + rnd() * 0.6, draai = rnd() * 6.28, d = BOOM[soort], model = kiesModel(d.modellen, px, pz), maat = schaalVan(d, model) * schaal;
+      const bosje = BOSJES[model] || GROEPEN[model];
       if (!bosje) { bomen.push({ id: id++, soort, model, maat, x: px, z: pz, schaal, draai }); continue; }
       const c = Math.cos(draai), s = Math.sin(draai);
       for (const t of bosje) {
         const x = px + (t.x * c + t.z * s) * maat, z = pz + (-t.x * s + t.z * c) * maat;
-        if (e.hoogte(x, z) < ZEE + 0.3) continue;
+        if (e.hoogte(x, z) < ZEE + 0.3 || (GROEPEN[model] && rnd() < 0.4)) continue; // groepjes iets uitgedund: natuurlijker
         bomen.push({ id: id++, soort, model: t.naam, maat, x, z, schaal, draai });
       }
       continue;
@@ -128,6 +137,8 @@ function maakPlanten(e, rnd) {
       if (v < 0.22) klein.push({ soort: 'gras', x: px, z: pz, schaal: 0.8 + rnd() * 0.6, draai: rnd() * 6.28 });
       else if (v < 0.3) klein.push({ soort: 'bloemen', x: px, z: pz, schaal: 0.8 + rnd() * 0.5, draai: rnd() * 6.28 });
       else if (v < 0.34) klein.push({ soort: b > 0.2 ? 'varen' : 'struik', x: px, z: pz, schaal: 0.8 + rnd() * 0.5, draai: rnd() * 6.28 });
+      else if (v < 0.36 && b > 0.25 && y < 3.6) klein.push({ soort: 'blad', x: px, z: pz, schaal: 0.7 + rnd() * 0.6, draai: rnd() * 6.28 });
+      else if (v < 0.38 && b > 0.25 && y < 3.6) klein.push({ soort: 'tvaren', x: px, z: pz, schaal: 0.7 + rnd() * 0.5, draai: rnd() * 6.28 });
       else if (v < 0.36) klein.push({ soort: 'bloemstruik', x: px, z: pz, schaal: 0.8 + rnd() * 0.4, draai: rnd() * 6.28 });
       else if (v < 0.375) klein.push({ soort: 'steen', x: px, z: pz, schaal: 0.6 + rnd() * 0.8, draai: rnd() * 6.28 });
       else if (v < 0.385 && b > 0.1) klein.push({ soort: 'paddenstoel', x: px, z: pz, schaal: 0.8 + rnd() * 0.4, draai: rnd() * 6.28 });

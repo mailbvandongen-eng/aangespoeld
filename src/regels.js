@@ -46,10 +46,10 @@ export function nieuwSpel(eiland, nu = Date.now()) {
     kisten.push({ id: 'k' + i, x, z: z - 1.2, inhoud: INHOUD[i], soort: i % 3 === 2 ? 'container' : 'kist', open: false });
   }
   // driftwood: wood you can pick up without an axe
-  for (let i = 0; i < 14; i++) {
+  for (let p = 0; p < 80 && wrak.length < 14; p++) {
     const x = s.x + (rnd() - 0.5) * 60; let z = s.z + 0.5; while (!eiland.land(x, z) && z > s.z - 14) z -= 0.5;
-    const wz = z - 1.5 - rnd() * 2.5, vrij = !mensen.some(m => Math.hypot(m.x - x, m.z - wz) < 1.8) && !kisten.some(k => Math.hypot(k.x - x, k.z - wz) < 2.4);
-    if (eiland.land(x, z - 1.5) && vrij) wrak.push({ id: 'w' + i, x, z: wz, draai: rnd() * 6.28, weg: false });
+    const wz = z - 1.5 - rnd() * 2.5, vrij = !mensen.some(m => Math.hypot(m.x - x, m.z - wz) < 1.8) && !kisten.some(k => Math.hypot(k.x - x, k.z - wz) < 2.4) && !wrak.some(w => Math.hypot(w.x - x, w.z - wz) < 1.5);
+    if (eiland.land(x, z - 1.5) && eiland.land(x, wz) && vrij) wrak.push({ id: 'w' + wrak.length, x, z: wz, draai: rnd() * 6.28, weg: false });
   }
   return {
     versie: 2, dag: 1, uur: 7, gemaakt: nu,

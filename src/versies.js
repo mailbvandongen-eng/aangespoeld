@@ -1,6 +1,17 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '0.5.0', datum: '21 December 2026',
+    tekst: [
+      'A tropical island: a row of palms along the beach, and a mixed forest of round trees, umbrella trees and palms. Pines only high up in the hills.',
+      'Ferns and big leafy plants grow under the trees.',
+      'The wreckage now washes up in piles along the waterline: bottles, cans, barrels, boxes, a backpack, a jerry can, a first aid kit and a life raft.',
+      'The life buoy floats upright in the sea.',
+      'A smooth coastline, without steps.',
+      'The bar at the top fits on a small phone.',
+    ],
+  },
+  {
     versie: '0.4.0', datum: '21 December 2026',
     tekst: [
       'The game is now called Washed Ashore.',

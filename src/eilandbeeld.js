@@ -11,6 +11,8 @@ export const PLANT = {
   struik:      { modellen: ['q_struik_1', 'q_struik_2'], schaal: 1.6 },
   bloemstruik: { modellen: ['q_bloemstruik_0', 'q_bloemstruik_2', 'q_struik_2'], schaal: 1.7 },
   steen:       { modellen: ['k_rock_single_A', 'k_rock_single_C'], schaal: 2.4 },
+  blad:        { modellen: ['t_blad'], schaal: 0.65 },
+  tvaren:      { modellen: ['t_varen'], schaal: 0.75 },
   paddenstoel: { modellen: ['mushroom_redGroup', 'mushroom_tanGroup'], schaal: 2.2 },
   rots:        { modellen: ['k_rock_single_E', 'k_rock_single_C', 'k_rock_single_A'], schaal: 4.2 },
 };
@@ -57,12 +59,14 @@ export class EilandBeeld {
   }
   zetZee() {
     // ondiep water en schuim volgen de echte kustlijn
-    const e = this.e, N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), d = g.createImageData(N, N);
+    // 1024 punten en tussen de rasterpunten vloeiend ingevuld: een gladde kustlijn, geen trapjes (Bob 21-12)
+    const e = this.e, N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), d = g.createImageData(N, N);
     const b = Math.max(e.nx, e.nz) * STAP + 60, bx = -b / 2, bz = -b / 2;
+    const kustOp = (fi, fj) => (fi < 0 || fj < 0 || fi >= e.nx || fj >= e.nz) ? -1 : e.kust[fj * e.nx + fi];
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const x = bx + (i + 0.5) / N * b, z = bz + (j + 0.5) / N * b;
-      const fi = Math.round((x - e.x0) / STAP), fj = Math.round((z - e.z0) / STAP);
-      const k = (fi < 0 || fj < 0 || fi >= e.nx || fj >= e.nz) ? -1 : e.kust[fj * e.nx + fi];
+      const fx = (x - e.x0) / STAP, fz = (z - e.z0) / STAP, i0 = Math.floor(fx), j0 = Math.floor(fz), u = fx - i0, v0 = fz - j0;
+      const k = (kustOp(i0, j0) * (1 - u) + kustOp(i0 + 1, j0) * u) * (1 - v0) + (kustOp(i0, j0 + 1) * (1 - u) + kustOp(i0 + 1, j0 + 1) * u) * v0;
       const v = Math.max(0, Math.min(1, 0.72 + k * 3.2)); const p = (j * N + i) * 4; d.data[p] = d.data[p + 1] = d.data[p + 2] = Math.round(v * 255); d.data[p + 3] = 255;
     }
     g.putImageData(d, 0, 0); this.w.zetMasker(c, { x: bx, z: bz, b });
@@ -85,7 +89,7 @@ export class EilandBeeld {
       bron.traverse(o => {
         if (!o.isMesh) return;
         const im = new THREE.InstancedMesh(o.geometry, naam.startsWith('q_') || naam.startsWith('k_') ? o.material : groener(o.material), items.length);
-        im.castShadow = /^tree|plant_bushLarge|rock_large/.test(naam); im.receiveShadow = true;
+        im.castShadow = /^tree|^t_(rond|scherm|groep|palm)|^k_los|^k_tree|^q_palm|plant_bushLarge|rock_large|^k_rock/.test(naam); im.receiveShadow = true;
         const tint = new THREE.Color();
         items.forEach((it, i) => { im.setMatrixAt(i, it.m.clone().multiply(o.matrixWorld));
           // elke plant een eigen tint: een levendiger bos
