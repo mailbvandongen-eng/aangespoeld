@@ -172,10 +172,15 @@ function stapPersoon(spel, e, m, dt, ev) {
     if (t.fase === 'hakken') {
       m.kijk = Math.atan2(t.x - m.x, t.z - m.z); m.actie = 'hakt'; t.klok += dt;
       if (t.klok >= 1.0) { t.klok = 0; t.slagen++; ev.push({ t: 'slag', id: m.id, boom: t.boom, x: t.x, z: t.z, n: t.slagen }); }
-      if (t.slagen >= KAP_SLAGEN) { spel.gekapt.push(t.boom); spel.stats.bomen++; ev.push({ t: 'valt', boom: t.boom, x: t.x, z: t.z, richting: t.valRichting }); t.fase = 'wacht'; t.klok = 0; }
+      if (t.slagen >= KAP_SLAGEN) {
+        spel.gekapt.push(t.boom); spel.stats.bomen++;
+        // de gevallen stam is een echt voorwerp: wordt de houthakker weggeroepen, dan kan een ander hem ophalen (Bob 21-12)
+        const r = t.valRichting; t.stam = 's' + t.boom; spel.wrak.push({ id: t.stam, x: t.x + Math.cos(r) * 2.5, z: t.z + Math.sin(r) * 2.5, draai: -r, weg: false, stam: true });
+        ev.push({ t: 'valt', boom: t.boom, x: t.x, z: t.z, richting: r }); t.fase = 'wacht'; t.klok = 0;
+      }
       return;
     }
-    if (t.fase === 'wacht') { t.klok += dt; if (t.klok > 1.4) { t.fase = 'terug'; m.draagt = 'stam'; ev.push({ t: 'pakt', id: m.id, wat: 'stam', boom: t.boom }); } return; }
+    if (t.fase === 'wacht') { t.klok += dt; if (t.klok > 1.4) { const st = spel.wrak.find(w => w.id === t.stam); if (st) st.weg = true; t.fase = 'terug'; m.draagt = 'stam'; ev.push({ t: 'pakt', id: m.id, wat: 'stam', boom: t.boom, wrak: t.stam }); } return; }
     if (t.fase === 'terug') { breng(spel, m, dt, ev, 'hout', HOUT_PER_BOOM); return; }
   }
   if (t.soort === 'mijn') {
@@ -200,8 +205,9 @@ function stapPersoon(spel, e, m, dt, ev) {
   if (t.soort === 'wrak') {
     const w = spel.wrak.find(x => x.id === t.wrak);
     if (t.fase === 'heen') { if (naast(0.8)) { t.fase = 'pak'; t.klok = 0; } else m.actie = 'loopt'; return; }
-    if (t.fase === 'pak') { m.actie = 'pakt'; t.klok += dt; if (t.klok > 0.9) { w.weg = true; t.fase = 'terug'; m.draagt = 'plank'; ev.push({ t: 'pakt', id: m.id, wat: 'wrak', wrak: w.id }); } return; }
-    if (t.fase === 'terug') { breng(spel, m, dt, ev, 'hout', 2); return; }
+    if (!w || (w.weg && t.fase !== 'terug')) { m.taak = null; return; }
+    if (t.fase === 'pak') { m.actie = 'pakt'; t.klok += dt; if (t.klok > 0.9) { w.weg = true; t.fase = 'terug'; m.draagt = w.stam ? 'stam' : 'plank'; ev.push({ t: 'pakt', id: m.id, wat: 'wrak', wrak: w.id }); } return; }
+    if (t.fase === 'terug') { breng(spel, m, dt, ev, 'hout', w.stam ? HOUT_PER_BOOM : 2); return; }
   }
   if (t.soort === 'bouw') {
     const g = spel.gebouwen.find(x => x.id === t.gebouw); if (!g || g.klaar) { m.taak = null; return; }

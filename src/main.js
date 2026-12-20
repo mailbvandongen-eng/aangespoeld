@@ -109,8 +109,9 @@ function zetWrak() {
   for (const wr of spel.wrak) {
     if (wr.weg) { if (wrakObj.has(wr.id)) { w.groep.remove(wrakObj.get(wr.id)); wrakObj.delete(wr.id); } continue; }
     if (wrakObj.has(wr.id)) continue;
-    const naam = ['resource-planks', 'log', 'resource-wood', 'barrel'][Math.abs(Math.round(wr.x * 3)) % 4];
-    const o = w.kloon(naam); o.scale.setScalar(naam === 'barrel' ? 2 : 2.6); o.position.set(wr.x, eiland.hoogte(wr.x, wr.z) - 0.03, wr.z); o.rotation.set(0, wr.draai, naam === 'barrel' ? Math.PI / 2 : 0); w.groep.add(o); wrakObj.set(wr.id, o);
+    if (wr.stam && vallend.some(v => v.id === +wr.id.slice(1) && !v.klaar)) continue; // eerst omvallen
+    const naam = wr.stam ? 'log_large' : ['resource-planks', 'log', 'resource-wood', 'barrel'][Math.abs(Math.round(wr.x * 3)) % 4];
+    const o = w.kloon(naam); o.scale.setScalar(wr.stam ? 3 : naam === 'barrel' ? 2 : 2.6); o.position.set(wr.x, eiland.hoogte(wr.x, wr.z) - 0.03, wr.z); o.rotation.set(0, wr.draai, naam === 'barrel' ? Math.PI / 2 : 0); w.groep.add(o); wrakObj.set(wr.id, o);
   }
 }
 // rommel van het schip langs de vloedlijn, in hoopjes, een deel nog in het water (Bob 21-12). Decor, niet op te rapen.
@@ -215,6 +216,7 @@ function bevestig(x, z) {
 
 // ---------- vallende bomen ----------
 const vallend = [], trillen = new Map();
+window.aang.vallend = vallend; // voor de tests
 function stapTrillen(dt) { for (const [id, t] of trillen) { const b = eiland.planten.bomen.find(x => x.id === id); const r = Math.max(0, t - dt); trillen.set(id, r); if (b && !spel.gekapt.includes(id)) beeld.zetBoom(id, Math.sin(r * 40) * 0.012 * (r / 0.35), b.draai); if (r <= 0) trillen.delete(id); } }
 function boomValt(ev) {
   const b = eiland.planten.bomen.find(x => x.id === ev.boom); if (!b) return;
@@ -225,11 +227,9 @@ function stapVallend(dt) {
   for (let i = vallend.length - 1; i >= 0; i--) {
     const v = vallend[i]; v.t += dt; beeld.zetBoom(v.id, Math.min(0.999, v.t / 1.3), v.richting);
     if (v.t > 1.3 && !v.klaar) {
-      v.klaar = true; beeld.verbergBoom(v.id); zetStronk(v.b);
-      const st = w.kloon('log_large'); st.scale.setScalar(3); const x = v.b.x + Math.cos(v.richting) * 2.5, z = v.b.z + Math.sin(v.richting) * 2.5; st.position.set(x, eiland.hoogte(x, z), z); st.rotation.y = -v.richting; w.groep.add(st); v.stam = st;
-      stof(v.b.x + Math.cos(v.richting) * 3, v.b.z + Math.sin(v.richting) * 3);
+      v.klaar = true; beeld.verbergBoom(v.id); zetStronk(v.b); zetWrak(); // de stam ligt er nu (of is al opgepakt)
+      stof(v.b.x + Math.cos(v.richting) * 3, v.b.z + Math.sin(v.richting) * 3); vallend.splice(i, 1);
     }
-    if (v.klaar && v.weg) { w.groep.remove(v.stam); vallend.splice(i, 1); }
   }
 }
 function zetStronk(b) { const o = w.kloon('stump_roundDetailed'); o.scale.setScalar(3); o.position.set(b.x, eiland.hoogte(b.x, b.z) - 0.05, b.z); o.rotation.y = b.draai; w.groep.add(o); }
@@ -285,7 +285,6 @@ function verwerk(ev) {
     case 'timmer': geluid.speel('hamer', { volume: 0.35, variatie: 0.12 }); break;
     case 'valt': boomValt(ev); break;
     case 'pakt': {
-      if (ev.boom) { const v = vallend.find(x => x.id === ev.boom); if (v) v.weg = true; }
       if (ev.wrak) zetWrak();
       if (ev.rots && (spel.gemijnd[ev.rots] || 0) >= STEEN_PER_ROTS) { beeld.verbergBoom(ev.rots); stof(...(r => [r.x, r.z])(eiland.rotsen.find(r => r.id === ev.rots))); }
       break;

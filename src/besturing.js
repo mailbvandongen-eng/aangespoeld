@@ -121,7 +121,7 @@ export class Besturing {
       if (r?.persoon) gelukt++; else fout = r?.fout;
     }
     this.wacht = null; this.sluitMenus();
-    if (gelukt) { this.a.zeg(wie[0] || s.mensen.find(m => m.taak)?.id, 'opdracht'); this.a.klik('bevestig'); this.a.bevestig(doel.b?.x ?? doel.r?.x ?? x, doel.b?.z ?? doel.r?.z ?? z); if (vrijwilliger) this.a.toonGekozen([]); }
+    if (gelukt) { this.a.zeg(wie[0] || s.mensen.find(m => m.taak)?.id, 'opdracht'); this.a.klik('bevestig'); this.a.bevestig(doel.b?.x ?? doel.r?.x ?? x, doel.b?.z ?? doel.r?.z ?? z); if (vrijwilliger) this.a.toonGekozen([]); else this.wis(); } // na een opdracht niet meer geselecteerd (Bob 21-12)
     else { this.a.klik('fout'); if (fout === 'bijl' || fout === 'houweel') this.tip(fout === 'bijl' ? 'Needs an axe' : 'Needs a pickaxe'); }
   }
   // ---------- ring menu around the selected person ----------
@@ -243,11 +243,20 @@ export class Besturing {
     // D-pad: move focus inside an open menu
     if (menu) {
       const knoppen = [...menu.querySelectorAll('button:not(.verborgen)')].filter(b => b.offsetParent !== null);
+      // net open: de eerste bruikbare knop staat meteen klaar (Bob 21-12)
+      if (this.focus < 0 || this.focus >= knoppen.length) this.focus = Math.max(0, knoppen.findIndex(b => !b.classList.contains('dicht')));
       if (nieuw(15) || nieuw(13)) this.focus = (this.focus + 1) % knoppen.length;
       if (nieuw(14) || nieuw(12)) this.focus = (this.focus - 1 + knoppen.length) % knoppen.length;
-      if (this.focus < 0 && (Math.abs(as(0)) > 0.5 || Math.abs(as(1)) > 0.5)) this.focus = 0;
+      // linkerstick: in het cirkelmenu wijs je de knop in die richting aan; in andere menu's stap je verder
+      const sx = as(0), sy = as(1), kracht = Math.hypot(sx, sy);
+      if (menu.id === 'ring' && kracht > 0.5) {
+        const mid = knoppen.map(b => b.getBoundingClientRect()).map(r => [r.left + r.width / 2, r.top + r.height / 2]);
+        const cx = mid.reduce((a, p) => a + p[0], 0) / mid.length, cy = mid.reduce((a, p) => a + p[1], 0) / mid.length;
+        let best = this.focus, bd = -2; mid.forEach(([x, y], i) => { const l = Math.hypot(x - cx, y - cy) || 1, d = ((x - cx) * sx + (y - cy) * sy) / (l * kracht); if (d > bd) { bd = d; best = i; } }); this.focus = best;
+      } else if (menu.id !== 'ring' && kracht > 0.6) { if (!this.stickVast) { this.stickVast = true; const stap = Math.abs(sx) > Math.abs(sy) ? Math.sign(sx) : Math.sign(sy); this.focus = (this.focus + stap + knoppen.length) % knoppen.length; } }
+      else if (kracht < 0.3) this.stickVast = false;
       knoppen.forEach((b, i) => b.classList.toggle('padFocus', i === this.focus));
-      if (nieuw(0) && knoppen[this.focus]) { knoppen[this.focus].click(); this.focus = -1; }
+      if (nieuw(0) && knoppen[this.focus]) { this.drukKnop(knoppen[this.focus]); this.focus = -1; }
       else if (nieuw(0) && this.plaats) this.bevestigPlaats();
     } else if (nieuw(0)) { if (this.plaats) { if (Math.hypot(this.plaats.x - c.x, this.plaats.z - c.z) < 0.5) this.bevestigPlaats(); else this.zetPlaats(c.x, c.z); } else this.tik(c.x, c.z); }
     if (this.plaats && !menu) this.zetPlaats(c.x, c.z);
@@ -258,6 +267,8 @@ export class Besturing {
     if (nieuw(9)) $('menuKnop').click();
     for (let i = 0; i < 17; i++) this.vorigPad[i] = knop(i);
   }
+  // een menuknop indrukken met de controller. Telt als 'vinger op de knop' (zie de spookklik-bescherming in openRing)
+  drukKnop(b) { b.dataset.druk = '1'; if (b.closest('#grondMenu')) this.grondDruk = true; b.click(); }
   openMenu() {
     if (!$('blad').classList.contains('verborgen')) return $('blad');
     if (!$('ring').classList.contains('verborgen')) return $('ring');

@@ -1,5 +1,11 @@
 # Aangespoeld — wijzigingen
 
+## 0.6.1 — 21 december 2026
+- Reparatie GameSir (Bob: "keuzes maken met GameSir werkt niet"): sinds 0.4.0 telde een menuknop alleen na een vinger op de knop (spookklik-bescherming); de controller drukte zonder vinger, dus elke keuze werd genegeerd. Nu drukKnop() voor de controller. Extra: linkerstick wijst in het cirkelmenu de knop in die richting aan; bij openen staat de eerste bruikbare knop klaar. Regressietests: stick + A kiest Move, D-pad + A doet iets, Y + A in het bouwmenu.
+- Na een opdracht is de persoon niet meer geselecteerd (Bob: "hij blijft geselecteerd, niet goed").
+- Gevallen stam is een echt voorwerp (spel.wrak, stam: true): de houthakker pakt hem op; wordt hij weggeroepen, dan haalt een ander de stam (4 hout). Bob zag stammen blijven liggen. Regressietests in tools/test.mjs.
+- Getest: tools/test.mjs (1300), tools/speel.cjs (groen), browserreeks kappen.
+
 ## 0.6.0 — 21 december 2026
 - Bob (schermafbeelding 's nachts, alles zwart): "je wil eigenlijk alleen wakker worden met actie ... niet roosteren, zuipen en slapen. Maak dit deel anders."
 - De nacht wordt overgeslagen: om 20:00 kort donker beeld (#nachtOver, zonder tekst), dan 6:00 de volgende dag. Klussen lopen door. Niemand gaat meer bij het vuur zitten. Schemer maximaal 42% donker, dageraad tot 7:30. Een dag (6-20 uur) duurt ~10 minuten (UUR_S 42). Een opgeslagen spel dat 's nachts staat, springt bij laden naar de ochtend.

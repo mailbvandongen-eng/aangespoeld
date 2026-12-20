@@ -55,6 +55,16 @@ const dag = s.dag; let nachten = 0, uurNa = -1; for (let i = 0; i < 14 * 42 * 20
 ok(s.dag === dag + 1 && nachten === 1, 'een dag duurt ongeveer 10 minuten, dan is het meteen weer ochtend');
 ok(uurNa === 6, 'na de nacht begint de dag om 6 uur');
 ok(donker(12) === 0 && donker(19) > 0 && donker(19) < 0.5 && donker(6.2) < 0.4, 'overdag licht, schemer, nooit zwart in het spel');
+// regressie (Bob 21-12): houthakker weggeroepen na het omvallen → de stam blijft liggen als voorwerp en een ander haalt het hout
+{ const s4 = nieuwSpel(e), b4 = e.planten.bomen.slice().sort((a, b) => Math.hypot(a.x - s4.kamp.x, a.z - s4.kamp.z) - Math.hypot(b.x - s4.kamp.x, b.z - s4.kamp.z))[0];
+  geefKapklus(s4, b4, 'henk'); let i = 0; while (!s4.gekapt.includes(b4.id) && i++ < 4000) stap(s4, e, 0.05);
+  stuur(s4, 'henk', s4.kamp.x, s4.kamp.z); const stam = s4.wrak.find(w => w.stam);
+  ok(stam && !stam.weg, 'gevallen stam blijft liggen als de houthakker wordt weggeroepen');
+  const voor = s4.voorraad.hout; ok(!!geefWrakklus(s4, stam, 'joost').persoon, 'een ander kan de stam ophalen');
+  for (let j = 0; j < 3000 && s4.voorraad.hout === voor; j++) stap(s4, e, 0.05); ok(s4.voorraad.hout === voor + HOUT_PER_BOOM && stam.weg, 'stam opgehaald: hout binnen, stam weg'); }
+{ const s5 = nieuwSpel(e), b5 = e.planten.bomen.slice().sort((a, b) => Math.hypot(a.x - s5.kamp.x, a.z - s5.kamp.z) - Math.hypot(b.x - s5.kamp.x, b.z - s5.kamp.z))[0];
+  geefKapklus(s5, b5, 'henk'); for (let j = 0; j < 6000 && s5.mensen.find(m => m.id === 'henk').taak; j++) stap(s5, e, 0.05);
+  ok(s5.wrak.filter(w => w.stam).every(w => w.weg) && s5.voorraad.hout === HOUT_PER_BOOM, 'houthakker maakt het af: stam weg, hout binnen'); }
 // regressie (Bob 21-12): niemand gaat 's avonds bij het vuur zitten, werk loopt door over de nacht heen
 { const s3 = nieuwSpel(e); s3.gebouwen.push({ id: 'g9', type: 'kampvuur', x: s3.kamp.x, z: s3.kamp.z, klaar: true, voortgang: 1 }); s3.uur = 19.9;
   const b3 = e.planten.bomen.slice().sort((a, b) => Math.hypot(a.x - s3.kamp.x, a.z - s3.kamp.z) - Math.hypot(b.x - s3.kamp.x, b.z - s3.kamp.z))[0]; geefKapklus(s3, b3, 'henk');

@@ -38,6 +38,7 @@ const ok = (v, wat) => { if (!v) { console.log('FOUT:', wat); process.exitCode =
   const boom = await p.evaluate(([x, z]) => window.aang.eiland.planten.bomen.slice().sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0], [henk.x, henk.z]);
   await kijk(boom.x, boom.z + 3, 22); await p.waitForTimeout(300); await tik(boom.x, boom.z);
   s = await spel(); ok(s.mensen.find(m => m.id === 'henk').taak?.soort === 'kap', 'Henk kapt de boom');
+  ok(await p.evaluate(() => window.aang.besturing.gekozen.length === 0), 'na de opdracht is Henk niet meer geselecteerd');
   // 3. niemand gekozen: wrakhout aantikken → de dichtstbijzijnde gaat
   await p.evaluate(() => window.aang.besturing.wis());
   const wr = s.wrak.filter(w => !s.kisten.some(k => Math.hypot(k.x - w.x, k.z - w.z) < 2.4)).sort((a, b) => Math.hypot(a.x - s.kamp.x, a.z - s.kamp.z) - Math.hypot(b.x - s.kamp.x, b.z - s.kamp.z))[0]; await kijk(wr.x, wr.z - 2, 22); await p.waitForTimeout(300); await tik(wr.x, wr.z);
@@ -71,6 +72,12 @@ const ok = (v, wat) => { if (!v) { console.log('FOUT:', wat); process.exitCode =
   await druk(5); ok(await p.evaluate(() => window.aang.besturing.gekozen.length === 1), 'RB: volgende persoon');
   await druk(1); await druk(2); ok(await zichtbaar('#ring'), 'X: cirkelmenu'); await foto('10-pad-ring');
   await druk(15); ok(await p.locator('#ring .padFocus').count() === 1, 'D-pad: knop in focus');
+  // regressie (Bob 21-12): een keuze maken met de controller moet ook echt iets doen
+  await pad({}, [-0.9, 0, 0, 0]); await p.waitForTimeout(500); ok(await p.locator('#ring button[data-k="loop"].padFocus').count() === 1, 'linkerstick naar links: Move aangewezen');
+  await pad(); await p.waitForTimeout(300); await druk(0); ok(await p.evaluate(() => window.aang.besturing.wacht === 'loop') && !(await zichtbaar('#ring')), 'A: Move gekozen met de controller');
+  await druk(1); await druk(2); await druk(13); await druk(13); await druk(0); ok(await p.evaluate(() => window.aang.besturing.wacht !== null || !document.querySelector('#blad').classList.contains('verborgen') || window.aang.spel.mensen.some(m => m.taak?.soort === 'vis')), 'D-pad + A: keuze uit het cirkelmenu doet iets');
+  await druk(1); await druk(1); await druk(3); ok(await zichtbaar('#blad'), 'Y: bouwmenu'); await druk(0); ok(!(await zichtbaar('#blad')) || await p.evaluate(() => !!window.aang.besturing.plaats), 'A in het bouwmenu: gebouw kiezen');
+  await druk(1); await druk(1);
   await druk(1); await pad({}, [0.8, 0, 0, 0]); await p.waitForTimeout(1500); await pad(); await foto('11-pad-cursor');
   // herladen
   await p.reload(); await p.waitForFunction(() => window.aang?.klaar, null, { timeout: 120000 }); s = await spel(); ok(s.gebouwen[0]?.klaar, 'bewaard na herladen');

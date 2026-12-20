@@ -1,6 +1,14 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '0.6.1', datum: '21 December 2026',
+    tekst: [
+      'The GameSir works in the menus again: point at a choice with the left stick or the D-pad and press A. The first choice is ready straight away.',
+      'After you give an order, that person is no longer selected. Your next tap will not send them somewhere else.',
+      'A felled tree stays as a log until someone carries it away. If the woodcutter gets another job, tap the log and someone else fetches the wood.',
+    ],
+  },
+  {
     versie: '0.6.0', datum: '21 December 2026',
     tekst: [
       'No more long dark nights by the fire. In the evening the light turns golden, then the night passes in a moment.',
