@@ -1,5 +1,11 @@
 # Aangespoeld — wijzigingen
 
+## 0.7.1 — 21 december 2026
+- Bob: vissen draaiden rond als een draaimolen; de vis hing naast de punt in plaats van aan de speer.
+- Eén vis per visser die vrij zwemt (rechtuit met bochten, rustpauze, spurt, blijft in de buurt en in het water, keert bij ondiep). Bij een raak zit de vis waar de speer landt; bij een mis schiet hij weg.
+- Vis aan de speer geregen (aanSpeer): platte zij naar de speer, midden op de as, stenen punt steekt erboven uit; ook bij het optillen.
+- Getest: tools/test.mjs (1307), tools/speel.cjs (groen), close-ups zwemmen en optillen.
+
 ## 0.7.0 — 21 december 2026
 - Bob: "vissen slaat nergens op ... laat ze actief jagen met een stok, gooien en een vis optillen die naar het hoofdkwartier wordt gebracht. Iemand moet dan de opdracht krijgen om de vis te roosteren."
 - Speervissen (regels.js): waden tot de knieën, loeren (vissenschimmen in het water), speer gooien (55% raak), ophalen, raak = vis aan de speer omhoog, mis = opnieuw; na 2 vissen naar het kamp als rauwe vis (voorraad.vis). Speer: Quaternius "Spear" (Poly Pizza, CC0). Geluiden Freesound CC0: zoef (Nightflame), spartelende vis (ramattahatta), sissen (Vital_Sounds).

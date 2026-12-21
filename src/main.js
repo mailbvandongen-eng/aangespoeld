@@ -322,14 +322,30 @@ const visBeeld = new Map(); // persoon → { visjes: [], speer, x, z }
 function visjes(id, x, z) {
   let v = visBeeld.get(id); if (!v) { v = { visjes: [] }; visBeeld.set(id, v); }
   v.x = x; v.z = z;
-  // drie schimmen van vissen net onder het wateroppervlak (de zee is niet doorzichtig)
-  while (v.visjes.length < 3) { const o = w.kloon('fish'); o.traverse(c => { if (c.isMesh) c.material = VISMAT; }); o.scale.set(2.2, 0.15, 2.2); o.renderOrder = 3; w.groep.add(o); v.visjes.push({ o, a: Math.random() * 6.28, r: 0.7 + Math.random() * 1.1, sn: 0.6 + Math.random() * 0.8 }); }
+  // één vis per visser (Bob 21-12: geen draaimolen), een schim net onder het wateroppervlak (de zee is niet doorzichtig)
+  if (!v.visjes.length) {
+    const o = w.kloon('fish'); o.traverse(c => { if (c.isMesh) c.material = VISMAT; }); o.scale.set(2.4, 0.15, 2.4); o.renderOrder = 3; w.groep.add(o);
+    const h = Math.random() * 6.28; v.visjes.push({ o, x: x + Math.cos(h) * 3.5, z: z + Math.sin(h) * 3.5, h: h + Math.PI, sn: 0.5, draai: 0, klok: 0, vlucht: 0 });
+  }
+}
+// een vis zwemt zoals een vis: rechtuit met kleine bochten, af en toe even stil of een spurt, en blijft in de buurt en in het water
+function stapVis(f, cx, cz, dt) {
+  f.klok -= dt;
+  if (f.klok <= 0) { f.klok = 0.6 + Math.random() * 1.6; f.draai = (Math.random() - 0.5) * 1.6; f.doelSn = Math.random() < 0.15 ? 0.05 : 0.35 + Math.random() * 0.6; }
+  const naar = Math.atan2(cz - f.z, cx - f.x), ver = Math.hypot(cx - f.x, cz - f.z);
+  let d = naar - f.h; d = Math.atan2(Math.sin(d), Math.cos(d));
+  f.h += (f.draai + (ver > 1.6 ? d * Math.min(2, ver - 1.6) : 0)) * dt;
+  let sn = f.vlucht > 0 ? 3.2 : (f.doelSn ?? 0.5); if (f.vlucht > 0) f.vlucht -= dt; f.sn += (sn - f.sn) * Math.min(1, dt * 3);
+  const nx = f.x + Math.cos(f.h) * f.sn * dt, nz = f.z + Math.sin(f.h) * f.sn * dt;
+  if (eiland.hoogte(nx, nz) > ZEE - 0.15) f.h += Math.PI * dt * 4; else { f.x = nx; f.z = nz; } // te ondiep: omdraaien
+  const kwispel = Math.sin(performance.now() / (f.sn > 1 ? 45 : 110)) * 0.18;
+  f.o.position.set(f.x, ZEE + 0.015, f.z); f.o.rotation.y = -f.h + kwispel;
 }
 function stapVisjes(dt) {
   for (const [id, v] of visBeeld) {
     const m = spel.mensen.find(p => p.id === id), bezig = m?.taak?.soort === 'vis' && m.taak.fase !== 'terug';
     if (!bezig) { for (const f of v.visjes) w.groep.remove(f.o); if (v.speer) w.groep.remove(v.speer); if (v.til) w.groep.remove(v.til.sp); visBeeld.delete(id); const fb = mensBeeld.get(id); if (fb?.hand) fb.hand.visible = true; continue; }
-    for (const f of v.visjes) { f.a += dt * f.sn; const x = v.x + Math.cos(f.a) * f.r, z = v.z + Math.sin(f.a) * f.r; f.o.position.set(x, ZEE + 0.015, z); f.o.rotation.y = -f.a; }
+    for (const f of v.visjes) stapVis(f, v.x, v.z, dt);
     if (v.vlucht) {
       const q = v.vlucht; q.t += dt; const p = Math.min(1, q.t / 0.45);
       const pos = new THREE.Vector3().lerpVectors(q.van, q.naar, p); pos.y += Math.sin(p * Math.PI) * 1.1;
@@ -340,17 +356,23 @@ function stapVisjes(dt) {
         v.vlucht = null; plonsje(q.naar.x, q.naar.z, q.raak ? 18 : 10); geluid.speel('plons', { volume: q.raak ? 0.6 : 0.4, variatie: 0.2 });
         // blijft schuin in het water staan; bij raak spartelt er een vis aan de punt
         v.speer.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-dir.x * 0.4, -1, -dir.z * 0.4).normalize()); v.speer.position.set(q.naar.x + dir.x * 0.5, ZEE + SPEER_M * 0.6, q.naar.z + dir.z * 0.5);
-        if (q.raak) { const vis = w.kloon('fish'), sc = v.speer.scale.y; vis.scale.setScalar(2.6 / sc); vis.position.set(0, 0.8 * SPEER_M / sc, 0); vis.rotation.z = Math.PI / 2; v.speer.add(vis); v.vis = vis; const weg = v.visjes.pop(); if (weg) w.groep.remove(weg.o); geluid.speel('spartel', { volume: 0.5 }); }
+        if (q.raak) { const vis = aanSpeer(v.speer); v.vis = vis; const weg = v.visjes.pop(); if (weg) w.groep.remove(weg.o); geluid.speel('spartel', { volume: 0.5 }); }
       }
     }
-    if (v.vis) v.vis.rotation.y = Math.sin(performance.now() / 70) * 0.5;
+    if (v.vis) v.vis.rotation.y = Math.sin(performance.now() / 70) * 0.35;
     if (v.til) {
       const q = v.til, fb = mensBeeld.get(id); q.t += dt; const k = m.kijk || 0, op = Math.min(1, q.t / 0.4);
       q.sp.position.set(m.x + Math.sin(k) * 0.35 + Math.cos(k) * 0.25, Math.max(eiland.hoogte(m.x, m.z), ZEE - 0.4) + 0.4 + op * 0.6, m.z + Math.cos(k) * 0.35 - Math.sin(k) * 0.25); q.sp.rotation.set(0, -k, Math.sin(q.t * 6) * 0.06);
-      q.vis.rotation.y = Math.sin(performance.now() / 60) * 0.6;
+      q.vis.rotation.y = Math.sin(performance.now() / 60) * 0.4;
       if (m.taak.fase !== 'optillen') { w.groep.remove(q.sp); v.til = null; if (fb?.hand) fb.hand.visible = true; }
     }
   }
+}
+// de vis aan de speer rijgen: de speer gaat dwars door de zij, het midden van de vis op de as, de stenen punt steekt erboven uit
+function aanSpeer(sp) {
+  const sc = sp.scale.y, vis = w.kloon('fish'), g = new THREE.Group(); vis.scale.setScalar(2.7 / sc); vis.rotation.x = -Math.PI / 2;
+  vis.position.z = 0.053 * 2.7 / sc; // het model staat op zijn buik: zo komt het midden op de speer
+  g.add(vis); g.position.y = 0.8 * SPEER_M / sc; sp.add(g); return g;
 }
 function plonsje(x, z, n) { for (let i = 0; i < n; i++) { const h = Math.random() * 6.28, s = Math.random() * 1.2; w.stof.zet({ x, y: ZEE + 0.05, z, vx: Math.cos(h) * s, vy: 1.5 + Math.random() * 2, vz: Math.sin(h) * s, zw: 9, maat: 0.15 + Math.random() * 0.2, groei: 0.5, vervaag: true, duur: 0.7, r: 0.92, g: 0.96, b: 1 }); } }
 function gooiSpeer(ev) {
@@ -359,6 +381,7 @@ function gooiSpeer(ev) {
   if (f.hand) f.hand.visible = false; geluid.speel('zoef', { volume: 0.7, variatie: 0.1 });
   speel(f, 'SwordSlash', { snel: 1.4 }); f.huidig?.setLoop(THREE.LoopOnce);
   if (v.speer) w.groep.remove(v.speer); v.speer = speer(); w.groep.add(v.speer); v.vis = null;
+  const vis = v.visjes[0]; if (vis) { if (ev.raak) { vis.x = ev.x; vis.z = ev.z; } else { vis.vlucht = 1.2; vis.h = Math.atan2(vis.z - ev.z, vis.x - ev.x); } }
   const k = m.kijk || 0, y = eiland.hoogte(m.x, m.z);
   v.vlucht = { t: 0, raak: ev.raak, van: new THREE.Vector3(m.x + Math.sin(k) * 0.3, Math.max(y, ZEE) + 1.6, m.z + Math.cos(k) * 0.3), naar: new THREE.Vector3(ev.x, ZEE - 0.1, ev.z) };
 }
@@ -369,7 +392,7 @@ function speerTerug(ev) {
     f.hand.visible = true;
     // gevangen: de vis aan de punt van de speer in de hand, en omhoog ermee (Victory)
     // gevangen: de speer met de vis aan de punt rechtop omhoog, goed zichtbaar (los van de hand)
-    if (ev.t === 'vangst') { f.hand.visible = false; const sp = speer(), sc = sp.scale.y, vis = w.kloon('fish'); vis.scale.setScalar(2.8 / sc); vis.position.set(0, 0.86 * SPEER_M / sc, 0); vis.rotation.z = Math.PI / 2; sp.add(vis); w.groep.add(sp); v.til = { sp, vis, t: 0 }; geluid.speel('spartel', { volume: 0.6 }); }
+    if (ev.t === 'vangst') { f.hand.visible = false; const sp = speer(), vis = aanSpeer(sp); w.groep.add(sp); v.til = { sp, vis, t: 0 }; geluid.speel('spartel', { volume: 0.6 }); }
   }
   plonsje(ev.x, ev.z, 8);
 }

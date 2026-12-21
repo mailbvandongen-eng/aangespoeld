@@ -1,6 +1,13 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '0.7.1', datum: '21 December 2026',
+    tekst: [
+      'One fish swims near each fisher, like a real fish: small turns, a short rest, a quick dart. No more merry-go-round.',
+      'A caught fish now sits on the spear, with the stone tip sticking out above it.',
+    ],
+  },
+  {
     versie: '0.7.0', datum: '21 December 2026',
     tekst: [
       'Spear fishing: the fisher wades into the shallows with a spear, waits for a fish, throws and hits or misses. A catch is lifted up high on the spear.',
