@@ -69,6 +69,14 @@ const ok = (v, wat) => { if (!v) { console.log('FOUT:', wat); process.exitCode =
   await p.evaluate(() => { const x = window.aang.spel; window.__bewaard = { ...x.voorraad }; x.voorraad.water = 0; x.voorraad.eten = 20; x.maal = 1; x.uur = 13; }); await wachtTot(() => window.aang.spel.mensen.some(m => m.dorst)); await beeldjes();
   ok(await p.locator('.gs.nood[data-g="water"]').count() === 1 && await p.locator('.gs.nood[data-g="eten"]').count() === 0, 'dorst: water wordt rood, eten niet'); await foto('09b-dorst');
   await p.evaluate(() => { window.aang.spel.voorraad.water = 30; }); await wachtTot(() => !window.aang.spel.mensen.some(m => m.dorst)); await beeldjes(); ok(await p.locator('.gs.nood').count() === 0, 'er is weer water: rood weg');
+  // het dorp (Bob 25-12): werkbank aantikken → gereedschap; hut op slot tot er een zagerij is; planken pas in de balk als ze er zijn
+  ok(await p.locator('#voorraad .gs[data-g="planken"].verborgen').count() === 1, 'nog geen planken in de balk');
+  const wb = await p.evaluate(() => { const a = window.aang, x = a.spel; Object.assign(x.voorraad, { hout: 60, steen: 20 }); const g = { id: 'wb', type: 'werkbank', x: x.kamp.x + 13, z: x.kamp.z - 7, straal: 1.6, klaar: true, voortgang: 1 }; x.gebouwen.push(g); for (const m of x.mensen) if (Math.hypot(m.x - g.x, m.z - g.z) < 5) { m.taak = null; m.x -= 7; } return g; });
+  await kijk(wb.x, wb.z, 14); await p.waitForTimeout(300); await tik(wb.x, wb.z); ok(await p.locator('.kaartje[data-wat]').count() === 3, 'werkbank: bijl, houweel en hamer'); await p.waitForTimeout(600);
+  await p.click('.kaartje[data-wat="houweel"]'); await beeldjes(); s = await spel(); ok(s.gebouwen.find(g => g.id === 'wb').rij?.[0] === 'houweel' && s.mensen.some(m => m.taak?.soort === 'maak') && !(await zichtbaar('#blad')), 'houweel besteld, iemand gaat hem maken');
+  await wachtTot(() => window.aang.spel.gebouwen.find(g => g.id === 'wb').rij.length === 0); s = await spel(); ok(s.mensen.some(m => m.houweel), 'houweel gemaakt en uitgedeeld');
+  await p.evaluate(() => window.aang.besturing.bouwMenu({ x: 0, z: 0 })); await p.waitForTimeout(600); ok(await p.locator('.kaartje[data-type="hut"].dicht .eerst').count() === 1 && await p.locator('.kaartje[data-type="zagerij"] .eerst').count() === 0, 'hut op slot, zagerij mag'); await p.click('.kaartje[data-type="hut"]'); ok(await p.locator('#tip').textContent() === 'First build a sawmill', 'uitleg waarom de hut nog niet kan'); await p.evaluate(() => window.aang.besturing.sluitMenus());
+  await p.evaluate(() => { window.aang.spel.gebouwen = window.aang.spel.gebouwen.filter(g => g.id !== 'wb'); });
   // iedereen werkt nu door; zet er een paar stil voor de volgende tests
   await p.evaluate(() => { for (const id of ['mei', 'sam', 'lisa']) window.aang.spel.mensen.find(m => m.id === id).taak = null; });
   // 6. de knop "wie doet niets?"

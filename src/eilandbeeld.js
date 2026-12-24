@@ -81,7 +81,7 @@ export class EilandBeeld {
       (lijst.get(naam) || lijst.set(naam, []).get(naam)).push({ m, id });
     };
     for (const b of this.e.planten.bomen) zet(b.soort, b, b.id);
-    for (const k of this.e.planten.klein) zet(k.soort, k, null);
+    this.e.planten.klein.forEach((k, i) => zet(k.soort, k, 'p' + i));
     for (const r of this.e.rotsen) zet('rots', r, r.id);
     this.plekken = new Map(); this.inst = [];
     // zware soorten in vakken van 25 meter: wat buiten beeld ligt hoeft de telefoon niet te tekenen (ook niet voor de schaduw).
@@ -119,5 +119,7 @@ export class EilandBeeld {
       it.im.setMatrixAt(it.i, m); it.im.instanceMatrix.needsUpdate = true;
     }
   }
+  // gras en struiken onder een gebouw weghalen
+  ruimOp(x, z, straal) { this.e.planten.klein.forEach((k, i) => { if (Math.hypot(k.x - x, k.z - z) < straal) this.zetBoom('p' + i, 1); }); }
   verbergBoom(id) { this.zetBoom(id, 1); }
 }

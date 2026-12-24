@@ -1,5 +1,16 @@
 # Aangespoeld — wijzigingen
 
+## 0.9.0 — 25 december 2026
+- Stap B uit PLAN.md (Bob 25-12: "Bouw het dorp").
+- Werkbank: gereedschap maken (bijl, houweel, hamer; wachtrij g.rij, meteen betaald). Hamer bouwt 1,3x zo snel. De hamer uit de scheepskist deed niets; die komt nu bij Joost.
+- Zagerij (60 hout, 16 steen, na werkbank): 4 hout → 2 planken per 10 s, hoogstens twee zagers, laat 24 hout over voor de bouw. Hout wordt gebracht naar wat het dichtst bij is: kampvuur of zagerij.
+- Hut (30 planken, 20 hout, 10 steen, na zagerij): 2 bedden, 25% sneller. Schuilplek: 4 bedden, 10% sneller. Bedden worden 's nachts verdeeld.
+- Bouwfases in plaats van uitrekken: vloer → geraamte met steiger → wanden en dak (clipping van onderen af), materiaal ernaast slinkt. Modellen Quaternius (CC0), tools/dorp.mjs. Zaaggeluid jameswrowles (Freesound, CC0).
+- Henk: wie binnen 10 m werkt, 15% sneller (kring zichtbaar als je hem kiest). Sam leert een vak na acht keer.
+- Mensen lopen om hutten en de zagerij heen. Niet bouwen op bomen of rotsen. Verlaten bouwplaatsen en bestellingen pakt iemand zonder werk op.
+- Bewust niet: smederij (zonder ijzer nutteloos, komt met de mijn in stap C); vakken voor Lisa en Mei (horen bij verkennen).
+- Getest: tools/test.mjs (1347), tools/speel.cjs, tools/balans.mjs (testspeler met één opdracht per 6 s: dorp klaar na 42 minuten, nooit tekort), beelden licht en donker. Niet getest: echte iPhone.
+
 ## 0.8.0 — 25 december 2026
 - Beoordeling op verzoek van Bob (24-12), akkoord op stap 1 en 2 (25-12). Vervolg uitgewerkt in PLAN.md.
 - Doorwerken: kap, mijn, vis, wrak gaan door naar de dichtstbijzijnde volgende plek (verder()). Eenmalige klussen (bouw, kist, rooster) onthouden het oude werk (taak.hierna). Roosteraar wacht zolang er iemand vist. Twee bouwers, ook als iedereen bezig is.

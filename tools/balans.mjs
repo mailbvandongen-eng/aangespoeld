@@ -1,0 +1,33 @@
+// Speelt een heel spel met een rustige testspeler (één opdracht per 6 s): hoe lang duurt de opbouw, loopt er iets vast?
+// node tools/balans.mjs
+import { maakEiland } from '../src/terrein.js'; import * as R from '../src/regels.js';
+const e = maakEiland(), s = R.nieuwSpel(e), k = s.kamp, dt = 0.05; let t = 0, nood = 0, opdrachten = 0;
+const d = (o) => Math.hypot(o.x - k.x, o.z - k.z), log = (x) => console.log((t / 60).toFixed(1).padStart(5) + ' min', x.padEnd(28), JSON.stringify(s.voorraad));
+const lijst = ['kampvuur', 'regenton', 'schuilplek', 'regenton', 'werkbank', 'houweel', 'bijl', 'zagerij', 'hamer', 'schuilplek', 'hut', 'bijl', 'hut', 'hut', 'hut'];
+const plek = (type) => { for (let r = 4; r < 45; r++) for (let a = 0; a < 40; a++) { const x = k.x + Math.cos(a / 40 * 6.283) * r, z = k.z + Math.sin(a / 40 * 6.283) * r; if (!R.magBouwen(s, e, type, x, z)) return [x, z]; } };
+const doet = (soort) => s.mensen.filter(m => m.taak?.soort === soort).length, vrij = (nodig) => s.mensen.find(m => !m.taak && (!nodig || m[nodig]));
+function opdracht() {
+  const m = vrij();
+  if (lijst.length) {
+    const w = lijst[0];
+    if (R.GEREEDSCHAP[w]) { const g = s.gebouwen.find(g => g.type === 'werkbank' && g.klaar); if (g && !R.magMaken(s, w)) { R.maakGereedschap(s, g, w); lijst.shift(); return 'gemaakt'; } }
+    else { const gereed = !R.GEBOUWEN[w].nodig || R.heeftKlaar(s, R.GEBOUWEN[w].nodig), p = gereed && R.kanBetalen(s, R.GEBOUWEN[w].kosten) && plek(w); if (gereed && R.kanBetalen(s, R.GEBOUWEN[w].kosten) && !p) log('GEEN PLEK voor ' + w); if (p) { R.bouw(s, e, w, ...p); lijst.shift(); log('begint ' + w); return 'bouw'; } }
+  }
+  const stil = s.gebouwen.find(g => !g.klaar && !s.mensen.some(m => m.taak?.gebouw === g.id)); if (stil) { log('LIGT STIL ' + stil.type + ' ' + stil.voortgang.toFixed(2)); return R.geefBouwklus(s, stil); }
+  const zg = s.gebouwen.find(g => g.type === 'zagerij' && g.klaar); if (zg && doet('zaag') < 1) return R.geefZaagklus(s, zg, 'sam'); // iemand van zijn werk halen, zoals een speler doet
+  if (!m) return;
+  const kist = s.kisten.filter(c => !c.open && !s.mensen.some(o => o.taak?.kist === c.id)).sort((a, b) => d(a) - d(b))[0]; if (kist) return R.geefHaalklus(s, kist, m.id);
+  if (doet('vis') < 1) return R.geefVisklus(s, e, k.x, k.z + 6);
+  if (R.heeftKampvuur(s) && doet('rooster') < 1) return R.geefRoosterklus(s);
+  if (vrij('houweel') && doet('mijn') < 1) { const r = e.rotsen.filter(r => (s.gemijnd[r.id] || 0) < R.STEEN_PER_ROTS).sort((a, b) => d(a) - d(b))[0]; if (r) return R.geefMijnklus(s, r, vrij('houweel').id); }
+  if (vrij('bijl')) { const b = e.planten.bomen.filter(b => !s.gekapt.includes(b.id) && !s.mensen.some(o => o.taak?.boom === b.id)).sort((a, b) => d(a) - d(b))[0]; return R.geefKapklus(s, b, vrij('bijl').id); }
+  const w = s.wrak.filter(w => !w.weg && !s.mensen.some(o => o.taak?.wrak === w.id)).sort((a, b) => d(a) - d(b))[0]; if (w) return R.geefWrakklus(s, w, m.id);
+}
+let volgende = 5, klaar = false;
+while (t < 7200 && !klaar) {
+  if (t >= volgende) { volgende = t + 6; if (opdracht()) opdrachten++; }
+  for (const v of R.stap(s, e, dt)) { if (v.t === 'klaar') log('klaar  ' + v.type); if (v.t === 'gemaakt') log('gemaakt ' + v.wat + ' voor ' + v.voor); if (v.t === 'geleerd') log('Sam leert ' + v.soort); if (v.t === 'nacht') log('--- dag ' + v.dag + ', in bed: ' + s.mensen.filter(m => m.slaap).length); }
+  if (s.mensen.some(m => m.honger || m.dorst)) nood += dt; t += dt;
+  klaar = !lijst.length && s.gebouwen.every(g => g.klaar);
+}
+log(klaar ? 'DORP KLAAR' : 'NIET AF, over: ' + lijst.join(',')); console.log('tekort', Math.round(nood / t * 100) + '% van de tijd;', opdrachten, 'opdrachten; steen op eiland over:', e.rotsen.length * R.STEEN_PER_ROTS - Object.values(s.gemijnd).reduce((a, b) => a + b, 0));

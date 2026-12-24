@@ -1,6 +1,6 @@
 // Tests voor het eiland en de spelregels (zonder browser): node tools/test.mjs
 import { maakEiland, ZEE, vrijePlek } from '../src/terrein.js';
-import { nieuwSpel, stap, geefKapklus, geefHaalklus, geefMijnklus, geefVisklus, geefWrakklus, bouw, magBouwen, heeftKampvuur, opslag, stuur, MENSEN, GEBOUWEN, KAP_SLAGEN, HOUT_PER_BOOM, donker, geefRoosterklus, tempo } from '../src/regels.js';
+import { nieuwSpel, stap, geefKapklus, geefHaalklus, geefMijnklus, geefVisklus, geefWrakklus, bouw, magBouwen, heeftKampvuur, opslag, stuur, MENSEN, GEBOUWEN, KAP_SLAGEN, HOUT_PER_BOOM, donker, geefRoosterklus, tempo, geefZaagklus, maakGereedschap, magMaken } from '../src/regels.js';
 let fout = 0, n = 0; const ok = (v, wat) => { n++; if (!v) { fout++; console.log('FOUT:', wat); } };
 
 const e = maakEiland(); const e2 = maakEiland();
@@ -142,5 +142,34 @@ ok(donker(12) === 0 && donker(19) > 0 && donker(19) < 0.5 && donker(6.2) < 0.4, 
   const o = nieuwSpel(e); delete o.maal; o.uur = 19; stap(o, e, 0.05); ok(!o.mensen.some(m => m.honger) && o.maal === 3, 'opgeslagen spel van vóór 0.8: niet in één keer drie maaltijden');
   // de roosteraar wacht op de vissers
   const h = vers(); h.gebouwen.push({ id: 'v', type: 'kampvuur', x: h.kamp.x, z: h.kamp.z, klaar: true, straal: 1.6 }); geefVisklus(h, e, h.kamp.x, h.kamp.z + 6, 'ali'); ok(geefRoosterklus(h, 'fatima').persoon, 'roosteren kan al als er iemand vist'); loop(h, 300); ok(h.voorraad.eten > 10 && wie(h, 'fatima').taak?.soort === 'rooster', 'Fatima blijft roosteren zolang Ali vist');
+}
+// ---------- het dorp (Bob 25-12) ----------
+{ const vers = () => { const x = nieuwSpel(e); x.maal = 9; return x; }, wie = (x, id) => x.mensen.find(m => m.id === id), loop = (x, sec, tot = () => false) => { const ev = []; for (let i = 0; i < sec * 20 && !tot(); i++) ev.push(...stap(x, e, 0.05)); return ev; };
+  const zet = (x, type, dx, dz) => { const g = { id: type + dx, type, x: x.kamp.x + dx, z: x.kamp.z + dz, straal: GEBOUWEN[type].straal, klaar: true, voortgang: 1 }; x.gebouwen.push(g); return g; };
+  // volgorde en plek
+  const a = vers(); Object.assign(a.voorraad, { hout: 500, steen: 90, planken: 90 }); const vlak = [a.kamp.x - 2, a.kamp.z - 1];
+  ok(magBouwen(a, e, 'zagerij', ...vlak) === 'nodig' && magBouwen(a, e, 'hut', ...vlak) === 'nodig', 'eerst een werkbank, dan een zagerij, dan hutten');
+  zet(a, 'werkbank', 40, 0); ok(magBouwen(a, e, 'zagerij', ...vlak) !== 'nodig', 'met een werkbank mag de zagerij');
+  const boom = e.planten.bomen.find(b => vrijePlek(e, b.x, b.z, 3)); ok(magBouwen(a, e, 'schuilplek', boom.x, boom.z) === 'bos', 'niet bovenop een boom bouwen'); a.gekapt = e.planten.bomen.map(b => b.id); ok(magBouwen(a, e, 'schuilplek', boom.x, boom.z) !== 'bos', 'na het kappen wel');
+  // gereedschap
+  const b = vers(); const bank = zet(b, 'werkbank', -5, -5); ok(maakGereedschap(b, bank, 'bijl').fout === 'geld', 'gereedschap kost hout en steen');
+  Object.assign(b.voorraad, { hout: 100, steen: 100 }); ok(maakGereedschap(b, bank, 'bijl', 'mei').persoon?.id === 'mei', 'Mei maakt een bijl'); maakGereedschap(b, bank, 'hamer'); loop(b, 90, () => !bank.rij.length);
+  ok(wie(b, 'mei').bijl && wie(b, 'joost').hamer && b.voorraad.hout === 93 && b.voorraad.steen === 96, 'bijl voor Mei, hamer voor de timmerman, eerlijk betaald'); ok(!wie(b, 'sam').bijl, 'de jongste krijgt geen bijl');
+  let n = 0; while (!maakGereedschap(b, bank, 'bijl').fout && n++ < 20); ok(n === 4 && magMaken(b, 'bijl') === 'genoeg', 'niet meer bijlen dan mensen'); stuur(b, 'mei', b.kamp.x, b.kamp.z); loop(b, 150); ok(b.mensen.filter(m => m.bijl).length === 7 && !bank.rij.length, 'bestellingen gaan door als iemand wegloopt');
+  // zagerij
+  const c = vers(), zg = zet(c, 'zagerij', -6, -6); c.voorraad.hout = 40; ok(geefZaagklus(c, zg, 'mei').persoon, 'Mei gaat zagen'); loop(c, 120); ok(c.voorraad.planken === 8 && c.voorraad.hout === 24 && wie(c, 'mei').taak?.soort === 'zaag', 'vier keer vier hout wordt acht planken; er blijft genoeg over voor een hut');
+  c.voorraad.hout = 40; loop(c, 3); stuur(c, 'mei', c.kamp.x, c.kamp.z); ok(c.voorraad.hout === 40 || c.voorraad.hout === 36 && c.voorraad.planken > 8, 'onderbroken: het hout is niet weg');
+  { const d = vers(), g = zet(d, 'zagerij', -20, -14), hk = wie(d, 'henk'); d.gebouwen.push({ id: 'v', type: 'kampvuur', x: d.kamp.x, z: d.kamp.z, klaar: true, straal: 1.6 }); const bm = e.planten.bomen.slice().sort((p, q) => Math.hypot(p.x - g.x, p.z - g.z) - Math.hypot(q.x - g.x, q.z - g.z)).find(b => Math.hypot(b.x - g.x, b.z - g.z) > 5); geefKapklus(d, bm, 'henk'); loop(d, 200, () => d.voorraad.hout > 0); ok(Math.hypot(hk.x - g.x, hk.z - g.z) < 5, 'hout gaat naar de zagerij als die dichterbij is'); }
+  // slapen
+  const f = vers(); zet(f, 'hut', -10, -8); zet(f, 'schuilplek', 9, -8); f.uur = 19.99; loop(f, 2); ok(f.mensen.filter(m => m.slaap === 'hut').length === 2 && f.mensen.filter(m => m.slaap === 'schuil').length === 4 && f.mensen.filter(m => !m.slaap).length === 2, 'zes bedden: twee in de hut, vier in de schuilplek');
+  ok(tempo(f.mensen.find(m => m.slaap === 'hut')) === 1.25 && tempo(f.mensen.find(m => !m.slaap)) === 1, 'uitgerust werkt sneller');
+  // om de hut heen lopen
+  const h = vers(), hut = zet(h, 'hut', 0, -12), lp = wie(h, 'mei'); lp.x = hut.x - 9; lp.z = hut.z + 0.1; stuur(h, 'mei', hut.x + 9, hut.z); let dicht = 9; for (let i = 0; i < 400; i++) { stap(h, e, 0.05); dicht = Math.min(dicht, Math.hypot(lp.x - hut.x, lp.z - hut.z)); } ok(dicht > 2.8 && !lp.taak, 'mensen lopen om een hut heen en komen aan (' + dicht.toFixed(1) + ' m)');
+  // Sam leert een vak
+  const s7 = vers(); geefVisklus(s7, e, s7.kamp.x, s7.kamp.z + 6, 'sam'); const ev = loop(s7, 1500, () => wie(s7, 'sam').vak); ok(wie(s7, 'sam').vak === 'vis' && ev.some(x => x.t === 'geleerd'), 'Sam leert vissen door het te doen');
+  // een bouwplaats zonder bouwers
+  const j = vers(); j.voorraad.hout = 30; const bp = bouw(j, e, 'kampvuur', j.kamp.x - 3, j.kamp.z - 6); for (const id of bp.bouwers) stuur(j, id, j.kamp.x + 8, j.kamp.z); loop(j, 60, () => heeftKampvuur(j)); ok(heeftKampvuur(j), 'een verlaten bouwplaats wordt afgemaakt door wie niets doet');
+  // oud spel met een hamer in de voorraad
+  const o = vers(); o.voorraad.hamer = 1; stap(o, e, 0.05); ok(wie(o, 'joost').hamer && !('hamer' in o.voorraad), 'oud spel: de hamer komt bij Joost terecht');
 }
 console.log(`${n - fout}/${n} goed`); if (fout) process.exit(1);

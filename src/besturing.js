@@ -4,7 +4,7 @@
 // Long press and drag → select a group. Idle button → next person with nothing to do.
 // GameSir: left stick cursor, right stick camera, LT/RT zoom, A act, B back, X ring menu, Y build, LB/RB previous/next person, D-pad menus.
 import { THREE } from './wereld.js';
-import { GEBOUWEN, persoon, geefKapklus, geefMijnklus, geefVisklus, geefWrakklus, geefHaalklus, geefBouwklus, geefRoosterklus, stuur, bouw, magBouwen, kanBetalen, STEEN_PER_ROTS } from './regels.js';
+import { GEBOUWEN, persoon, geefKapklus, geefMijnklus, geefVisklus, geefWrakklus, geefHaalklus, geefBouwklus, geefRoosterklus, geefZaagklus, maakGereedschap, magMaken, heeftKlaar, GEREEDSCHAP, stuur, bouw, magBouwen, kanBetalen, STEEN_PER_ROTS } from './regels.js';
 
 const $ = (id) => document.getElementById(id);
 const ICON = {
@@ -67,6 +67,7 @@ export class Besturing {
       this.kies([m.id]); return;
     }
     const doel = this.doelBij(x, z);
+    if (doel?.soort === 'werkbank' && !this.wacht) { this.werkbankMenu(doel.g); return; }
     if (this.wacht) { this.voerUit(this.wacht, doel, x, z); return; }
     if (this.gekozen.length) { this.voerUit(null, doel, x, z); return; }
     // nobody selected: tap a target → the closest idle person goes; tap the ground → Build here
@@ -88,6 +89,7 @@ export class Besturing {
     const s = this.spel, e = this.e;
     for (const g of s.gebouwen) if (!g.klaar && Math.hypot(g.x - x, g.z - z) < g.straal + 0.5) return { soort: 'bouw', g };
     for (const g of s.gebouwen) if (g.klaar && g.type === 'kampvuur' && Math.hypot(g.x - x, g.z - z) < 2.2) return { soort: 'vuur', g }; // vis roosteren
+    for (const g of s.gebouwen) if (g.klaar && (g.type === 'werkbank' || g.type === 'zagerij') && Math.hypot(g.x - x, g.z - z) < g.straal + (g.type === 'werkbank' ? 0.4 : 0)) return { soort: g.type, g };
     for (const k of s.kisten) if (!k.open && Math.hypot(k.x - x, k.z - z) < 1.8) return { soort: 'kist', k };
     for (const w of s.wrak) if (!w.weg && Math.hypot(w.x - x, w.z - z) < 1.4) return { soort: 'wrak', w };
     for (const r of e.rotsen) if ((s.gemijnd[r.id] || 0) < STEEN_PER_ROTS && Math.hypot(r.x - x, r.z - z) < 2.2) return { soort: 'rots', r };
@@ -100,7 +102,7 @@ export class Besturing {
   // Do something: soort = chosen from the ring menu (or null = whatever fits the target)
   voerUit(soort, doel, x, z, { vrijwilliger = false } = {}) {
     const s = this.spel, wie = vrijwilliger ? [null] : this.gekozen.slice();
-    if (!soort) soort = { boom: 'kap', rots: 'mijn', water: 'vis', wrak: 'wrak', kist: 'haal', bouw: 'bouw', grond: 'loop', vuur: 'rooster' }[doel.soort];
+    if (!soort) soort = { boom: 'kap', rots: 'mijn', water: 'vis', wrak: 'wrak', kist: 'haal', bouw: 'bouw', grond: 'loop', vuur: 'rooster', zagerij: 'zaag' }[doel.soort];
     // chosen 'chop' but tapped next to a tree: the nearest tree there
     if (soort === 'kap' && doel.soort !== 'boom') { const b = this.dichtsteBij(this.e.planten.bomen.filter(b => !s.gekapt.includes(b.id)), x, z, 8); if (b) doel = { soort: 'boom', b }; }
     if (soort === 'mijn' && doel.soort !== 'rots') { const r = this.dichtsteBij(this.e.rotsen.filter(r => (s.gemijnd[r.id] || 0) < STEEN_PER_ROTS), x, z, 12); if (r) doel = { soort: 'rots', r }; }
@@ -118,6 +120,7 @@ export class Besturing {
       else if (soort === 'haal' && doel.soort === 'kist') r = geefHaalklus(s, doel.k, id);
       else if (soort === 'bouw' && doel.soort === 'bouw') r = geefBouwklus(s, doel.g, id);
       else if (soort === 'rooster') r = geefRoosterklus(s, id);
+      else if (soort === 'zaag') r = geefZaagklus(s, doel.g, id);
       else if (soort === 'loop' || soort === 'kap' || soort === 'mijn') { if (!this.e.land(x, z)) { r = { fout: 'plek' }; } else { stuur(s, id, x, z, i); r = { persoon: s.mensen.find(m => m.id === id) }; } }
       else r = { fout: 'plek' };
       if (r?.persoon) gelukt++; else fout = r?.fout;
@@ -156,15 +159,28 @@ export class Besturing {
     this.sluitMenus(); this.bouwPlek = plek;
     const s = this.spel;
     const kaartjes = Object.entries(GEBOUWEN).map(([type, d]) => {
-      const kan = kanBetalen(s, d.kosten), al = type === 'kampvuur' && s.gebouwen.some(g => g.type === 'kampvuur');
-      return `<button class="kaartje ${kan && !al ? '' : 'dicht'}" data-type="${type}"><img class="beeld" src="${this.a.BEELD['g_' + type]}" alt=""><span class="naam">${d.naam}</span>${this.a.prijs(d.kosten)}</button>`;
+      const kan = kanBetalen(s, d.kosten), al = (type === 'kampvuur' && s.gebouwen.some(g => g.type === 'kampvuur')) || (d.nodig && !heeftKlaar(s, d.nodig));
+      return `<button class="kaartje ${kan && !al ? '' : 'dicht'}" data-type="${type}"><img class="beeld" src="${this.a.BEELD['g_' + type]}" alt=""><span class="naam">${d.naam}</span>${this.a.prijs(d.kosten)}${d.nodig && !heeftKlaar(s, d.nodig) ? `<span class="eerst">${ic('slot')}<img src="${this.a.BEELD['g_' + d.nodig]}" alt="${GEBOUWEN[d.nodig].naam}"></span>` : ''}</button>`;
     }).join('');
     this.a.openBlad(`<div class="raster">${kaartjes}</div>`);
     document.querySelectorAll('#bladInhoud .kaartje').forEach(el => el.addEventListener('click', () => {
       const type = el.dataset.type, d = GEBOUWEN[type];
       if (type === 'kampvuur' && s.gebouwen.some(g => g.type === 'kampvuur')) { this.a.klik('fout'); return; }
+      if (d.nodig && !heeftKlaar(s, d.nodig)) { this.a.klik('fout'); this.tip('First build a ' + GEBOUWEN[d.nodig].naam.toLowerCase()); return; }
       if (!kanBetalen(s, d.kosten)) { this.a.klik('fout'); this.a.zeg(this.gekozen[0] || s.mensen[0].id, 'meer'); this.a.tekort(d.kosten); return; }
       this.a.sluitBlad(); this.startPlaats(type, plek);
+    }));
+    this.focus = -1;
+  }
+  // ---------- the workbench: make a tool ----------
+  werkbankMenu(g) {
+    const s = this.spel, wie = this.gekozen[0] || null; this.sluitMenus(); this.a.klik('open');
+    const kaart = Object.entries(GEREEDSCHAP).map(([wat, d]) => `<button class="kaartje ${magMaken(s, wat) ? 'dicht' : ''}" data-wat="${wat}"><img class="beeld" src="${this.a.BEELD[wat]}" alt=""><span class="naam">${d.naam}</span>${this.a.prijs(d.kosten)}</button>`).join('');
+    this.a.openBlad(`<div class="rij">${this.a.hoeveel(g)}</div><div class="raster">${kaart}</div>`);
+    document.querySelectorAll('#bladInhoud .kaartje').forEach(el => el.addEventListener('click', () => {
+      const wat = el.dataset.wat, r = maakGereedschap(s, g, wat, wie);
+      if (r.fout) { this.a.klik('fout'); if (r.fout === 'geld') { this.a.zeg(s.mensen[0].id, 'meer'); this.a.tekort(GEREEDSCHAP[wat].kosten); } else this.tip('Everybody has one'); return; }
+      this.a.zeg(r.persoon?.id, 'opdracht'); this.a.klik('bevestig'); this.a.voorraadBij(); this.wis();
     }));
     this.focus = -1;
   }
@@ -184,7 +200,7 @@ export class Besturing {
   bevestigPlaats() {
     const p = this.plaats; if (!p) return;
     const fout = magBouwen(this.spel, this.e, p.type, p.x, p.z);
-    if (fout) { this.a.klik('fout'); if (fout === 'geld') this.a.zeg(this.spel.mensen[0].id, 'meer'); else this.tip('Not here'); return; }
+    if (fout) { this.a.klik('fout'); if (fout === 'geld') this.a.zeg(this.spel.mensen[0].id, 'meer'); else this.tip(fout === 'bos' ? 'Trees in the way' : 'Not here'); return; }
     const r = bouw(this.spel, this.e, p.type, p.x, p.z, this.gekozen.length ? this.gekozen : []);
     this.stopPlaats();
     if (r.gebouw) { this.a.nieuwGebouw(r.gebouw); this.a.zeg(r.bouwers[0], 'opdracht'); this.a.klik('bevestig'); this.a.toonGekozen(this.gekozen); }

@@ -4,7 +4,7 @@ import { EilandBeeld } from './eilandbeeld.js';
 import { Geluid } from './geluid.js';
 import { VERSIE, VERSIES } from './versies.js';
 import { maakEiland, ZEE, toeval } from './terrein.js';
-import { MENSEN, GEBOUWEN, nieuwSpel, stap, persoon, donker, opslag, STEEN_PER_ROTS, AVOND, VAK, tempo } from './regels.js';
+import { MENSEN, GEBOUWEN, nieuwSpel, stap, persoon, donker, opslag, STEEN_PER_ROTS, AVOND, VAK, GEREEDSCHAP, magMaken, HENK_STRAAL, tempo } from './regels.js';
 import { Besturing } from './besturing.js';
 
 const $ = (id) => document.getElementById(id);
@@ -29,6 +29,8 @@ const ic = (n) => `<svg class="ic" viewBox="0 0 24 24">${IC[n]}</svg>`;
 // ---------- plaatjes van de echte modellen ----------
 const BEELD = {};
 function maakPlaatjes() {
+  maakZagerij();
+  BEELD.planken = w.plaatje('resource-planks', { draai: [0.6, -0.5, 0], kader: 0.6 });
   BEELD.hout = w.plaatje('resource-wood', { draai: [0.6, -0.5, 0], kader: 0.6 });
   BEELD.eten = w.plaatje('fish', { draai: [0.5, -0.6, 0], kader: 0.6 });
   BEELD.water = w.plaatje('bottle', { draai: [0.25, -0.4, 0], kader: 0.6 });
@@ -167,19 +169,47 @@ function zetRommel() {
 function stapBoei() { if (!boei) return; const t = performance.now() / 1000; boei.position.y = boei.userData.y + Math.sin(t * 1.6) * 0.08; boei.rotation.set(Math.sin(t * 1.1) * 0.12, t * 0.05, Math.cos(t * 1.3) * 0.1); }
 // ---------- gebouwen: bouwen in fases ----------
 const gebouwObj = new Map();
-const SCHAAL_GEB = { kampvuur: 2.6, schuilplek: 5, werkbank: 4.4, regenton: 1.75 };
+const SCHAAL_GEB = { kampvuur: 2.6, schuilplek: 4.2, werkbank: 4.4, regenton: 1.75, zagerij: 4.4, hut: 4.4 };
+// gebouwen met een geraamte: hetzelfde grondvlak als het eindgebouw. hoog = hoogte in meters, vloer = hoogte van de fundering
+const GERAAMTE = { schuilplek: 'd_schuil_geraamte', zagerij: 'd_hut_geraamte', hut: 'd_hut_geraamte' };
+// de zagerij is een open loods met de zaagbok en stammen ervoor
+function maakZagerij() { const g = new THREE.Group(), l = w.kloon('d_loods'), b = w.kloon('d_zaagbok'); b.scale.setScalar(0.34); b.position.set(0.3, 0.02, 0.72); b.rotation.y = 1.57; g.add(l, b); w.mod.d_zagerij = { scene: g, animations: [] }; }
+// alleen tonen wat onder een bepaalde hoogte zit (eigen kopie van het materiaal, anders verdwijnen alle hutten half)
+function snij(o) { const vlak = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0); o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.clippingPlanes = [vlak]; m.material.clipShadows = true; m.castShadow = true; } }); return (y) => { vlak.constant = y; o.visible = y > o.parent.position.y; }; }
+const PAALMAT = new THREE.MeshStandardMaterial({ color: 0xb98a55, roughness: 0.9 });
+function maakSteiger(b, d, h) { // palen, liggers en een loopplank rondom
+  const g = new THREE.Group(), balk = (x, y, z, lx, ly, lz) => { const m = new THREE.Mesh(new THREE.BoxGeometry(lx, ly, lz), PAALMAT); m.position.set(x, y, z); m.castShadow = true; g.add(m); };
+  for (const z of [-d / 2, d / 2]) { for (let i = 0; i <= 3; i++) balk(-b / 2 + b * i / 3, h / 2, z, 0.11, h, 0.11); for (const y of [h * 0.42, h * 0.84]) { balk(0, y, z, b + 0.3, 0.08, 0.08); balk(0, y + 0.06, z + Math.sign(z) * 0.22, b + 0.2, 0.06, 0.45); } }
+  for (const x of [-b / 2, b / 2]) for (const y of [h * 0.42, h * 0.84]) balk(x, y, 0, 0.08, 0.08, d);
+  return g;
+}
 function zetGebouw(g) {
   const oud = gebouwObj.get(g.id); if (oud) w.groep.remove(oud.groep);
-  const d = GEBOUWEN[g.type], groep = new THREE.Group(); groep.position.set(g.x, eiland.hoogte(g.x, g.z), g.z); groep.rotation.y = g.draai || 0;
-  const model = w.kloon(d.model); model.scale.setScalar(SCHAAL_GEB[g.type]); groep.add(model);
-  const plek = w.kloon('resource-planks'); plek.scale.setScalar(2.4); plek.position.set(d.straal * 0.7, 0, d.straal * 0.4); groep.add(plek);
-  w.groep.add(groep); const o = { groep, model, plek, g }; gebouwObj.set(g.id, o); werkGebouwBij(o); return o;
+  const d = GEBOUWEN[g.type], groep = new THREE.Group(), s = SCHAAL_GEB[g.type]; groep.position.set(g.x, eiland.hoogte(g.x, g.z), g.z); groep.rotation.y = g.draai || 0;
+  if (GERAAMTE[g.type]) beeld.ruimOp(g.x, g.z, d.straal);
+  const model = w.kloon(d.model); model.scale.setScalar(s); groep.add(model); w.groep.add(groep);
+  const o = { groep, model, g }; gebouwObj.set(g.id, o);
+  if (!g.klaar) {
+    const b = new THREE.Box3().setFromObject(model), m = b.getSize(new THREE.Vector3()); o.hoog = m.y + 0.05; o.snijModel = snij(model);
+    if (GERAAMTE[g.type]) { o.geraamte = w.kloon(GERAAMTE[g.type]); o.geraamte.scale.setScalar(s * 0.998); groep.add(o.geraamte); o.snijGeraamte = snij(o.geraamte); o.steiger = maakSteiger((g.type === 'schuilplek' ? 0.86 : 1.46) * s + 0.9, 1.18 * s + 0.9, m.y * 0.9); groep.add(o.steiger); }
+    // materiaal op de bouwplaats: slinkt terwijl er gebouwd wordt
+    o.stapel = [['resource-planks', 0], ['resource-wood', 1], ...(d.kosten.steen ? [['resource-stone', 2]] : [])].map(([n, i]) => { const p = w.kloon(n); p.scale.setScalar(2.4); p.position.set(d.straal * 0.55 - i * 1.1, 0, d.straal + 0.2); p.rotation.y = i; groep.add(p); return p; });
+  }
+  werkGebouwBij(o); return o;
 }
+const stuk = (f, van, tot) => Math.max(0, Math.min(1, (f - van) / (tot - van)));
 function werkGebouwBij(o) {
-  const g = o.g, f = g.klaar ? 1 : g.voortgang;
-  // fase 1: alleen materiaal; daarna groeit het gebouw op
-  o.model.visible = f > 0.15; o.plek.visible = !g.klaar;
-  const s = SCHAAL_GEB[g.type]; o.model.scale.set(s, s * Math.max(0.05, Math.min(1, (f - 0.1) / 0.9)), s);
+  const g = o.g, f = g.klaar ? 1 : g.voortgang, y = o.groep.position.y;
+  if (g.klaar && o.snijModel) { zetGebouw(g); return; } // steiger weg, het echte gebouw staat
+  if (o.snijModel) {
+    if (o.geraamte) {
+      // fundering → geraamte met steiger → wanden en dak van onderen af
+      const vloer = o.hoog * 0.13, plaat = stuk(f, 0, 0.18); o.geraamte.position.y = -vloer * (1 - plaat); // de vloer komt als dichte plaat omhoog
+      o.snijGeraamte(y + vloer * Math.max(0.02, plaat) + (o.hoog - vloer) * stuk(f, 0.18, 0.5));
+      o.snijModel(f > 0.5 ? y + vloer + (o.hoog - vloer) * stuk(f, 0.5, 0.97) : y - 1); o.steiger.visible = f > 0.3;
+    } else o.snijModel(y + o.hoog * stuk(f, 0.08, 0.97));
+    o.stapel.forEach((p, i) => { p.visible = f < [0.95, 0.6, 0.35][i]; });
+  }
   if (g.klaar && g.type === 'kampvuur' && !o.vuur) { o.vuur = true; const k = w.kloon('campfire_logs'); k.scale.setScalar(2.8); o.groep.add(k); const l = new THREE.PointLight(0xffa040, 0, 18, 1.6); l.position.set(0, 1.4, 0); o.groep.add(l); o.licht = l; }
 }
 const kistObj = new Map();
@@ -197,14 +227,16 @@ let ringen = [];
 function toonGekozen(ids) {
   for (const r of ringen) w.groep.remove(r.mesh); ringen = [];
   for (const id of ids) { const mesh = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 32), new THREE.MeshBasicMaterial({ color: 0xffd76a, transparent: true, opacity: 0.9, depthWrite: false })); mesh.rotation.x = -Math.PI / 2; mesh.renderOrder = 5; w.groep.add(mesh); ringen.push({ id, mesh }); }
+  if (ids.length === 1 && ids[0] === 'henk') { // wie binnen deze kring werkt, werkt sneller
+    const mesh = new THREE.Mesh(new THREE.RingGeometry(HENK_STRAAL - 0.12, HENK_STRAAL, 64), new THREE.MeshBasicMaterial({ color: 0xffd76a, transparent: true, opacity: 0.55, depthWrite: false, depthTest: false })); mesh.rotation.x = -Math.PI / 2; mesh.renderOrder = 5; w.groep.add(mesh); ringen.push({ id: 'henk', mesh }); }
   const kaart = $('kaartje'); if (!ids.length) { kaart.classList.add('verborgen'); return; }
   const p = persoon(ids[0]), m = spel.mensen.find(x => x.id === ids[0]);
   kaart.querySelector('img').src = BEELD['p_' + ids[0]];
   kaart.querySelector('b').textContent = ids.length > 1 ? `${p.naam} + ${ids.length - 1}` : p.naam;
   kaart.querySelector('.tekst span').textContent = ids.length > 1 ? 'Group' : p.beroep;
-  kaart.querySelector('.gereedschap').innerHTML = (m.bijl ? `<img src="${BEELD.bijl}" alt="">` : '') + (m.houweel ? `<img src="${BEELD.houweel}" alt="">` : '');
+  kaart.querySelector('.gereedschap').innerHTML = (m.bijl ? `<img src="${BEELD.bijl}" alt="">` : '') + (m.houweel ? `<img src="${BEELD.houweel}" alt="">` : '') + (m.hamer ? `<img src="${BEELD.hamer}" alt="">` : '');
   // waar is hij goed in? het plaatje van dat werk met een gouden ster
-  const vak = ids.length === 1 && { vis: 'vis', bouw: 'hamer', rooster: 'g_kampvuur', mijn: 'houweel' }[VAK[p.id]];
+  const vak = ids.length === 1 && { vis: 'vis', bouw: 'hamer', rooster: 'g_kampvuur', mijn: 'houweel', zaag: 'planken', kap: 'bijl', wrak: 'hout' }[VAK[p.id] || m.vak];
   kaart.querySelector('.vak').innerHTML = vak ? `<img src="${BEELD[vak]}" alt="Good at this"><svg viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1z"/></svg>` : '';
   kaart.classList.remove('verborgen');
 }
@@ -221,6 +253,7 @@ function zeg(id, soort) {
 const klik = (naam) => geluid.speel('ui_' + naam, { volume: 0.5, variatie: 0.03 });
 function tekort(k) { for (const [g, v] of Object.entries(k)) if ((spel.voorraad[g] || 0) < v) { const el = document.querySelector(`#voorraad .gs[data-g="${g}"]`); if (el) { el.classList.remove('tekort'); void el.offsetWidth; el.classList.add('tekort'); } } }
 const prijsHtml = (k) => `<span class="prijsRij">${Object.entries(k).map(([g, v]) => `<span class="${(spel.voorraad[g] || 0) < v ? 'te' : ''}"><img src="${BEELD[g]}" alt="">${v}</span>`).join('')}</span>`;
+const hoeveelHtml = (g) => (g.rij || []).map(r => `<img src="${BEELD[r]}" alt="${GEREEDSCHAP[r].naam}">`).join('');
 function openBlad(html) { $('bladInhoud').innerHTML = html; toon('blad', true); bladOpen = performance.now(); }
 function sluitBlad() { toon('blad', false); }
 let bladOpen = 0;
@@ -285,7 +318,7 @@ function stapSpel(dt) {
     const y = eiland.hoogte(m.x, m.z);
     f.groep.position.x += (m.x - f.groep.position.x) * Math.min(1, dt * 12); f.groep.position.z += (m.z - f.groep.position.z) * Math.min(1, dt * 12); f.groep.position.y = y;
     if (m.kijk !== undefined) { let d = m.kijk - f.groep.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); f.groep.rotation.y += d * Math.min(1, dt * 10); }
-    const a = { loopt: ['Walk', 1.25], draagt: ['Walk_Carry', 1], hakt: [null, 1], pakt: ['PickUp', 1.3], zit: ['SitDown', 1], bouwt: ['Punch', 1], vist: ['Idle', 1], waadt: ['Walk', 0.75], loert: ['Idle', 0.6], gooit: [null, 1], tilt: ['Victory', 1], roostert: ['SitDown', 1] }[m.actie] || ['Idle', 1];
+    const a = { loopt: ['Walk', 1.25], draagt: ['Walk_Carry', 1], hakt: [null, 1], pakt: ['PickUp', 1.3], zit: ['SitDown', 1], bouwt: ['Punch', 1], zaagt: ['Punch', 1.4], vist: ['Idle', 1], waadt: ['Walk', 0.75], loert: ['Idle', 0.6], gooit: [null, 1], tilt: ['Victory', 1], roostert: ['SitDown', 1] }[m.actie] || ['Idle', 1];
     if (a[0]) speel(f, a[0], { snel: a[1] }); draag(m); zetGereedschap(m);
   }
   for (const r of ringen) { const m = spel.mensen.find(x => x.id === r.id); r.mesh.position.set(m.x, eiland.hoogte(m.x, m.z) + 0.06, m.z); }
@@ -297,12 +330,12 @@ function stapSpel(dt) {
 }
 // ---------- honger en dorst: een wolkje boven het hoofd (geen tekst) ----------
 const wolkMat = {};
-function wolkje(wat, nood) {
-  const k = wat + nood; if (wolkMat[k]) return wolkMat[k];
+function wolkje(wat, nood, ster) {
+  const k = wat + nood + !!ster; if (wolkMat[k]) return wolkMat[k];
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   g.fillStyle = nood ? '#ffe9e4' : '#ffffff'; g.strokeStyle = nood ? '#d8402c' : '#5d9c3c'; g.lineWidth = 8;
   g.beginPath(); g.moveTo(50, 104); g.lineTo(64, 126); g.lineTo(78, 104); g.fill(); g.stroke(); g.beginPath(); g.arc(64, 58, 50, 0, 6.3); g.fill(); g.stroke();
-  const im = new Image(); im.onload = () => { g.drawImage(im, 24, 18, 80, 80); t.needsUpdate = true; }; im.src = BEELD[wat];
+  const im = new Image(); im.onload = () => { g.drawImage(im, 24, 18, 80, 80); if (ster) { g.fillStyle = '#f2b632'; g.strokeStyle = '#7a5200'; g.lineWidth = 3; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 9 : 21; g.lineTo(96 + Math.cos(a) * r, 88 + Math.sin(a) * r); } g.closePath(); g.fill(); g.stroke(); } t.needsUpdate = true; }; im.src = BEELD[wat];
   return wolkMat[k] = new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, fog: false });
 }
 function stapNood(dt) {
@@ -315,7 +348,7 @@ function stapNood(dt) {
     const wat = heeft || f.hap?.wat;
     if (!wat) { if (f.wolk) f.wolk.visible = false; continue; }
     if (!f.wolk) { f.wolk = new THREE.Sprite(); f.wolk.renderOrder = 9; f.wolk.center.set(0.5, 0); f.groep.add(f.wolk); }
-    f.wolk.visible = true; f.wolk.material = wolkje(wat, !!heeft); const s = heeft ? 0.95 : 0.8 * Math.min(1, f.hap.t * 3); f.wolk.scale.set(s, s, 1); f.wolk.position.y = 2 + Math.sin(nu * 2.5 + m.x) * 0.05;
+    f.wolk.visible = true; f.wolk.material = wolkje(wat, !!heeft, !heeft && f.hap.ster); const s = heeft ? 0.95 : 0.8 * Math.min(1, f.hap.t * 3); f.wolk.scale.set(s, s, 1); f.wolk.position.y = 2 + Math.sin(nu * 2.5 + m.x) * 0.05;
   }
   // de voorraad kleurt oranje als er geen volle maaltijd meer is, en rood als er iemand tekortkomt
   for (const [g, nood] of [['eten', 'honger'], ['water', 'dorst']]) { const el = document.querySelector(`#voorraad .gs[data-g="${g}"]`), tekort = spel.mensen.some(m => m[nood]); el.classList.toggle('nood', tekort); el.classList.toggle('bijna', !tekort && (spel.voorraad[g] || 0) < spel.mensen.length); }
@@ -323,6 +356,11 @@ function stapNood(dt) {
 function verwerk(ev) {
   switch (ev.t) {
     case 'at': { const f = mensBeeld.get(ev.id); if (f) f.hap = { wat: ev.wat, t: ev.wat === 'eten' ? 1.6 : 2.4 }; werkVoorraadBij(); break; }
+    case 'gemaakt': { const f = mensBeeld.get(ev.voor); if (f) { f.hap = { wat: ev.wat, t: 3 }; } geluid.speel('munten', { volume: 0.35 }); zeg(ev.id, 'klaar'); if (besturing?.gekozen.length) toonGekozen(besturing.gekozen); break; }
+    case 'geleerd': { const f = mensBeeld.get(ev.id); if (f) f.hap = { wat: { vis: 'vis', bouw: 'hamer', rooster: 'g_kampvuur', zaag: 'planken', wrak: 'hout' }[ev.soort] || 'vis', ster: true, t: 5 }; geluid.speel('juich', { volume: 0.3 }); break; }
+    case 'zaaghout': werkVoorraadBij(); break;
+    case 'zaag': geluid.speel('zaag', { volume: 0.35, variatie: 0.08 }); for (let i = 0; i < 6; i++) w.stof.zet({ x: ev.x, y: eiland.hoogte(ev.x, ev.z) + 0.9, z: ev.z, vx: (Math.random() - 0.5) * 1.5, vy: 0.8 + Math.random(), vz: (Math.random() - 0.5) * 1.5, zw: 6, maat: 0.07, duur: 0.9, r: 0.93, g: 0.76, b: 0.48 }); break;
+    case 'planken': werkVoorraadBij(true); geluid.speel('kraak', { volume: 0.25, toon: 1.2 }); break;
     case 'water': werkVoorraadBij(true); plons3(ev.x, ev.z); break;
     case 'slag': geluid.speel('bijl', { volume: 0.4, variatie: 0.15 }); { const f = mensBeeld.get(ev.id); if (f) { const c = f.clips.SwordSlash; if (c) { const ac = f.acties.SwordSlash || (f.acties.SwordSlash = f.mixer.clipAction(c)); ac.reset(); ac.setLoop(THREE.LoopOnce); ac.clampWhenFinished = false; ac.timeScale = Math.max(1, c.duration / 0.85); if (f.huidig && f.huidig !== ac) ac.crossFadeFrom(f.huidig, 0.1, false); ac.play(); f.huidig = ac; } } trillen.set(ev.boom, 0.35); } { const b = eiland.planten.bomen.find(x => x.id === ev.boom); if (b) for (let i = 0; i < 4; i++) w.stof.zet({ x: b.x, y: eiland.hoogte(b.x, b.z) + 0.9, z: b.z, vx: (Math.random() - 0.5) * 2, vy: 1.5 + Math.random(), vz: (Math.random() - 0.5) * 2, zw: 8, maat: 0.08, duur: 0.8, r: 0.85, g: 0.65, b: 0.4 }); } break;
     case 'tik': geluid.speel('steen', { volume: 0.45, variatie: 0.15 }); for (let i = 0; i < 4; i++) w.stof.zet({ x: ev.x, y: eiland.hoogte(ev.x, ev.z) + 0.8, z: ev.z, vx: (Math.random() - 0.5) * 2, vy: 1.5 + Math.random(), vz: (Math.random() - 0.5) * 2, zw: 8, maat: 0.08, duur: 0.8, r: 0.6, g: 0.6, b: 0.6 }); break;
@@ -342,8 +380,10 @@ function verwerk(ev) {
     case 'gebracht': geluid.speel(ev.wat === 'steen' ? 'steen' : 'kraak', { volume: 0.4 }); werkVoorraadBij(true); werkHoutstapelBij(); break;
     case 'open': geluid.speel('kraak', { volume: 0.5, toon: 1.3 }); zetKisten(); break;
     case 'uitgepakt': geluid.speel('munten', { volume: 0.4 }); werkVoorraadBij(true); if (besturing?.gekozen.length) toonGekozen(besturing.gekozen); break;
-    case 'klaar': { const o = gebouwObj.get(ev.gebouw); if (o) { werkGebouwBij(o); stof(o.g.x, o.g.z); } zeg(ev.id, 'klaar'); geluid.speel('juich', { volume: 0.25 }); if (ev.type === 'kampvuur') zetStapelsOpnieuw(); break; }
-    case 'nacht': { const o = $('nachtOver'); o.classList.add('aan'); clearTimeout(nachtKlok); nachtKlok = setTimeout(() => o.classList.remove('aan'), 1100); break; }
+    case 'klaar': { werkVoorraadBij(); const o = gebouwObj.get(ev.gebouw); if (o) { werkGebouwBij(o); stof(o.g.x, o.g.z); } zeg(ev.id, 'klaar'); geluid.speel('juich', { volume: 0.25 }); if (ev.type === 'kampvuur') zetStapelsOpnieuw(); break; }
+    case 'nacht': { const o = $('nachtOver'); o.classList.add('aan'); clearTimeout(nachtKlok); nachtKlok = setTimeout(() => o.classList.remove('aan'), 1100);
+      // wie een bed had, laat dat 's ochtends even zien
+      for (const m of spel.mensen) { const f = mensBeeld.get(m.id); if (f && m.slaap) f.hap = { wat: m.slaap === 'hut' ? 'g_hut' : 'g_schuilplek', t: 4.5 }; } break; }
   }
 }
 // ---------- speervissen: visjes in het water, de worp, de vangst ----------
@@ -446,6 +486,8 @@ function stapRooster(dt) {
 }
 function werkVoorraadBij(plop) {
   { const el = document.querySelector('#voorraad .gs[data-g="eten"] .rauw'), n = spel.voorraad.vis || 0; if (el) { el.textContent = n; el.classList.toggle('verborgen', n < 1); } }
+  // planken pas in de balk als er een zagerij is
+  const plank = spel.voorraad.planken > 0 || spel.gebouwen.some(g => g.type === 'zagerij' && g.klaar); document.querySelector('#voorraad .gs[data-g="planken"]').classList.toggle('verborgen', !plank); $('voorraad').classList.toggle('vijf', plank);
   for (const el of document.querySelectorAll('#voorraad .gs')) {
     const g = el.dataset.g, b = el.querySelector('b'), oud = +b.dataset.n || 0, n = spel.voorraad[g] || 0;
     b.textContent = n; b.dataset.n = n; if (plop && n > oud) { el.classList.remove('plop'); void el.offsetWidth; el.classList.add('plop'); }
@@ -469,7 +511,7 @@ function bouwWereld() {
   w.zetKijk(spel.kamp.x, spel.kamp.z - 2, innerWidth < innerHeight ? 34 : 26, true);
   w.elkeFrame.add(stapSpel); w.hoogte = eiland.hoogte;
   if (besturing) { besturing.herstart(); return; }
-  besturing = new Besturing({ w, eiland, spel: () => spel, BEELD, zeg, klik, geluidStart: () => geluid.start(), bevestig, toonGekozen, openBlad, sluitBlad, prijs: prijsHtml, tekort, schaalVan: (t) => SCHAAL_GEB[t], nieuwGebouw: (g) => { zetGebouw(g); } });
+  besturing = new Besturing({ w, eiland, spel: () => spel, BEELD, zeg, klik, geluidStart: () => geluid.start(), bevestig, toonGekozen, openBlad, sluitBlad, prijs: prijsHtml, tekort, schaalVan: (t) => SCHAAL_GEB[t], voorraadBij: () => werkVoorraadBij(), hoeveel: hoeveelHtml, nieuwGebouw: (g) => { zetGebouw(g); } });
   window.aang.besturing = besturing;
   werkVoorraadBij(); zetLicht();
 }
@@ -684,6 +726,7 @@ const MAKERS = `<h2>Credits</h2>
 <p><b>Trees, rocks, clouds, axe:</b> KayKit Medieval Hexagon Pack and Adventurers by Kay Lousberg (CC0).</p>
 <p><b>Palms, flowers, bushes, grass:</b> Ultimate Stylized Nature Pack by Quaternius (CC0).</p>
 <p><b>Shark, bottle, barrel:</b> Pirate Kit by Quaternius (CC0).</p>
+<p><b>Huts, shelter, sawmill:</b> by Quaternius (CC0, via Poly Pizza) and his Pirate Kit (CC0).</p>
 <p><b>Tropical trees and palms:</b> by Quaternius (CC0, via Poly Pizza). <b>Fern, big leaf plant:</b> Stylized Nature MegaKit by Quaternius (CC0).</p>
 <p><b>Raft, backpack, jerry can, cans, first aid kit:</b> Survival Pack by Quaternius (CC0). <b>Spear:</b> by Quaternius (CC0, via Poly Pizza).</p>
 <p><b>Stumps, logs, mushrooms:</b> Nature Kit by Kenney (CC0).</p>
@@ -691,7 +734,7 @@ const MAKERS = `<h2>Credits</h2>
 <p><b>Ship, buoy:</b> Watercraft Kit by Kenney (CC0).</p>
 <p><b>Fire and smoke:</b> Particle Pack by Kenney (CC0). <b>Interface sounds:</b> Interface Sounds by Kenney (CC0).</p>
 <p><b>Voices:</b> "RTS commands 2" by Scribe, OpenGameArt (CC0).</p>
-<p><b>Sounds:</b> Freesound (CC0): ReflektWave (sea and gulls), ldezem (axe), craigsmith (falling), Kinoton (thunder), Atrius1 (splash), mglennsound (cheer), aidansamuel (hammer), magnuswaker (fall), Vital_Sounds (sizzling), ramattahatta (flapping fish), Nightflame (spear whoosh). Freesound (CC BY): juskiddink (rowing). Kenney RPG Audio and Impact Sounds (CC0).</p>
+<p><b>Sounds:</b> Freesound (CC0): ReflektWave (sea and gulls), ldezem (axe), craigsmith (falling), Kinoton (thunder), Atrius1 (splash), mglennsound (cheer), aidansamuel (hammer), magnuswaker (fall), Vital_Sounds (sizzling), ramattahatta (flapping fish), Nightflame (spear whoosh), jameswrowles (saw). Freesound (CC BY): juskiddink (rowing). Kenney RPG Audio and Impact Sounds (CC0).</p>
 <p><b>Icons:</b> Lucide (ISC). <b>Engine:</b> three.js, meshoptimizer (MIT).</p>`;
 // updates: kijk bij openen, bij terugkomen en elk halfuur. Nooit vanzelf herladen.
 const nieuwer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };

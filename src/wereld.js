@@ -123,6 +123,7 @@ export class Wereld {
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+    r.localClippingEnabled = true; // gebouwen in aanbouw: van onderen af zichtbaar
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     houder.appendChild(r.domElement);
     this.scene = new THREE.Scene();

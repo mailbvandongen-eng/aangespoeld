@@ -229,6 +229,7 @@ svg.ic { width: 58%; height: 58%; fill: none; stroke: currentColor; stroke-width
   #voorraad .gs b { font-size: 14px; letter-spacing: -0.3px; }
   #klok { padding: 0 10px 0 8px; gap: 4px; }
   #klok .dagWoord { display: none; }
+  #voorraad.vijf { gap: 3px; } #voorraad.vijf .gs { padding: 0 5px 0 0; } #voorraad.vijf .gs img { width: 22px; height: 22px; } #voorraad.vijf .gs b { font-size: 13px; }
 }
 #kaartje { position: fixed; left: calc(10px + var(--veilig-l)); right: calc(10px + var(--veilig-r)); bottom: calc(12px + var(--veilig-o)); z-index: 6; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 6px; border-radius: 20px; background: var(--kaart); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3); max-width: 420px; margin: 0 auto; }
 #kaartje img { width: 58px; height: 58px; flex: none; }
@@ -267,6 +268,8 @@ svg.ic { width: 58%; height: 58%; fill: none; stroke: currentColor; stroke-width
 #kaartje .gereedschap { display: flex; gap: 2px; }
 #kaartje .vak { position: relative; flex: none; } #kaartje .vak img { width: 40px; height: 40px; }
 #kaartje .vak svg { position: absolute; right: -4px; bottom: 0; width: 18px; height: 18px; fill: #f2b632; stroke: #7a5200; stroke-width: 1.5; }
+.kaartje .eerst { position: absolute; top: 4px; left: 5px; display: flex; align-items: center; gap: 2px; } .kaartje .eerst svg.ic { width: 17px; height: 17px; } .kaartje .eerst img { width: 30px; height: 30px; }
+#bladInhoud .rij { position: absolute; top: 14px; left: 18px; height: 40px; display: flex; gap: 2px; } #bladInhoud .rij img { width: 40px; height: 40px; }
 .gs.bijna { background: rgba(176, 104, 12, 0.85); } .gs.nood { background: rgba(170, 40, 28, 0.9); }
 #kaartje.schud { animation: schud .4s; }
 body.inIntro #besturing, #begin:not(.verborgen) ~ #besturing { display: none; }

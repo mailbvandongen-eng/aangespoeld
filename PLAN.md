@@ -1,6 +1,6 @@
 # Washed Ashore (map: aangespoeld) — plan
 
-Akkoord Bob 20-12-2026 (basis) en 25-12-2026 (stap A). Stappen B t/m F: **voorstel, pas bouwen na akkoord per stap**.
+Akkoord Bob 20-12-2026 (basis) en 25-12-2026 (stap A). Stap B akkoord 25-12-2026. Stappen C t/m F: **voorstel, pas bouwen na akkoord per stap**.
 
 ## De rode draad
 Elke stap lost een probleem op dat de vorige stap zichtbaar maakt. Zo is er altijd een reden om verder te gaan, zonder levels of opdrachttekst.
@@ -8,7 +8,7 @@ Elke stap lost een probleem op dat de vorige stap zichtbaar maakt. Zo is er alti
 | Stap | Probleem dat de speler voelt | Wat hem verder helpt |
 |---|---|---|
 | A. Overleven (0.8.0, klaar) | Honger en dorst; steeds opdrachten geven | Doorwerken, vissen en roosteren, regenton |
-| B. Dorp opbouwen | Acht mensen, maar twee zijn genoeg voor het eten: wat doen de anderen? | Werkbank → gereedschap → hut → zagerij → smederij |
+| B. Dorp opbouwen (0.9.0, klaar) | Acht mensen, maar twee zijn genoeg voor het eten: wat doen de anderen? | Werkbank → gereedschap → zagerij → hutten |
 | C. Verkennen | Hout en steen bij het strand raken op; ijzer ligt er niet | Mist, verkenner, mijn, bron, dieren, oud wrak |
 | D. Vast voedsel | Elke dag vissen kost veel handen | Akker, bessen, hok met varkens |
 | E. Boot | Het eiland is bekend; wat ligt daar in de verte? | Werf, boot, tweede eiland |
@@ -20,19 +20,14 @@ Elke stap lost een probleem op dat de vorige stap zichtbaar maakt. Zo is er alti
 - Regenton: 1 water per uur. Balans (nagerekend): 1 visser + 1 roosteraar + 2 tonnen houdt 8 mensen gezond; met 1 ton is na drie dagen het water op.
 - Vakmanschap: Ali vist, Joost bouwt, Fatima roostert, Kees delft.
 
-## B. Dorp opbouwen (eerstvolgende voorstel)
-1. **Werkbank krijgt een doel:** tik erop → gereedschap maken (bijl, houweel, hamer, speer) van hout en steen. Nu zijn er 4 bijlen en 1 houweel voor 8 mensen, dus dat is meteen nuttig.
-2. **Schuilplek en hut krijgen een doel:** slaapplaatsen. Wie een slaapplek heeft, begint de dag uitgerust en werkt sneller. Schuilplek 4 plekken, hut 2 plekken met meer effect.
-3. **Zagerij:** stam → planken. Betere gebouwen kosten planken, geen stammen.
-4. **Smederij:** pas bruikbaar met ijzer uit de mijn (stap C). Beter gereedschap = sneller werken.
-5. **Zichtbare bouwfases:** fundering → geraamte → dak, met bouwers eromheen. Geen gebouw dat als een ballon groeit.
-6. **Nog vier vakken:** Lisa (verpleegkundige) laat iedereen sneller herstellen, Mei (bioloog) vindt meer op verkenning, Henk (kapitein) geeft de mensen om zich heen vaart, Sam (student) leert een vak door te doen.
-
-Streeftijd: de hele stap ongeveer 45 minuten spelen.
+## B. Dorp opbouwen — 0.9.0 (klaar)
+Werkbank (gereedschap), zagerij (planken), schuilplek en hut (bedden), zichtbare bouwfases, Henk geeft vaart, Sam leert een vak. Zie CHANGELOG. Testspeler: 42 minuten.
 
 ## C. Verkennen
 - Mist over alles behalve het strand; trekt op waar mensen lopen. Opdracht "Explore" in het cirkelmenu.
 - Vondsten op vaste, logische plekken: bron (water zonder tonnen), mijningang (ijzer), dieren op de vlakte, wrakstukken aan de andere kant met iets zeldzaams, sporen van anderen (opmaat naar F).
+- **Waarom nu:** er zijn maar 16 rotsen (96 steen) op het eiland; na vier hutten is die voorraad bijna op.
+- Smederij komt hier (ijzer uit de mijn → beter gereedschap). Mei vindt meer op verkenning; Lisa verzorgt wie gewond terugkomt.
 
 ## D–F
 Uitwerken als B en C gespeeld zijn. Geen eindspel; steeds uitbreiden.

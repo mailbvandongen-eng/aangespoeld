@@ -1,6 +1,18 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '0.9.0', datum: '25 December 2026',
+    tekst: [
+      'Build a village: workbench, sawmill and huts. Each one opens the next.',
+      'You can see buildings go up: first the floor, then the frame with scaffolding, then the walls and the roof.',
+      'Tap the workbench to have an axe, a pickaxe or a hammer made.',
+      'Tap the sawmill to have someone saw logs into planks. Wood also goes to the sawmill if that is closer.',
+      'Shelters and huts have beds. Whoever slept in one works faster the next day.',
+      'People work faster close to Henk. Sam learns a trade by doing it.',
+      'People walk around the houses. You can no longer build on top of trees.',
+    ],
+  },
+  {
     versie: '0.8.0', datum: '25 December 2026',
     tekst: [
       'People keep working. Woodcutters, miners, fishers and driftwood collectors go on until you tell them something else. Builders go back to their old job when the building is done.',
