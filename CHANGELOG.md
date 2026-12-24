@@ -1,5 +1,15 @@
 # Aangespoeld — wijzigingen
 
+## 0.8.0 — 25 december 2026
+- Beoordeling op verzoek van Bob (24-12), akkoord op stap 1 en 2 (25-12). Vervolg uitgewerkt in PLAN.md.
+- Doorwerken: kap, mijn, vis, wrak gaan door naar de dichtstbijzijnde volgende plek (verder()). Eenmalige klussen (bouw, kist, rooster) onthouden het oude werk (taak.hierna). Roosteraar wacht zolang er iemand vist. Twee bouwers, ook als iedereen bezig is.
+- Lading gaat niet meer verloren bij een nieuwe opdracht (m.mee); dat was een bestaande fout, ook bij kisten.
+- Eten en drinken om 8, 13 en 18 uur; tekort = 25% trager per soort, nooit dood. Wolkje boven het hoofd, voorraad oranje (minder dan een maaltijd) of rood (tekort).
+- Regenton (8 hout, 1 water per uur): zonder waterbron zou het spel vastlopen.
+- Vakmanschap: Ali 85% raak (anders 55%), Joost 1,6x bouwen, Fatima 2x roosteren, Kees 1,6x delven; ster op het kaartje; zij gaan ook eerder als vrijwilliger.
+- Lichter: modellen van 37,3 naar 6,4 MB (ongebruikte weg: tools/lijst.mjs; plaatjes 512 px WebP: tools/textuur.mjs). Zware bomen in vakken van 25 m: ca. 1,1 in plaats van 1,7 miljoen driehoeken bij gewoon spelen.
+- Getest: tools/test.mjs (1327), tools/speel.cjs, balans vier dagen doorgerekend, beelden licht en donker. Niet getest: echte iPhone.
+
 ## 0.7.1 — 21 december 2026
 - Bob: vissen draaiden rond als een draaimolen; de vis hing naast de punt in plaats van aan de speer.
 - Eén vis per visser die vrij zwemt (rechtuit met bochten, rustpauze, spurt, blijft in de buurt en in het water, keert bij ondiep). Bij een raak zit de vis waar de speer landt; bij een mis schiet hij weg.

@@ -84,7 +84,12 @@ export class EilandBeeld {
     for (const k of this.e.planten.klein) zet(k.soort, k, null);
     for (const r of this.e.rotsen) zet('rots', r, r.id);
     this.plekken = new Map(); this.inst = [];
-    for (const [naam, items] of lijst) {
+    // zware soorten in vakken van 25 meter: wat buiten beeld ligt hoeft de telefoon niet te tekenen (ook niet voor de schaduw).
+    // Lichte soorten blijven één geheel: te veel losse tekenopdrachten is ook traag.
+    const vakken = [];
+    for (const [naam, items] of lijst) { let tri = 0; this.w.mod[naam].scene.traverse(o => { if (o.isMesh) tri += (o.geometry.index?.count || 0) / 3; }); if (tri * items.length < 25000) { vakken.push([naam, items]); continue; }
+      const v = new Map(); for (const it of items) { const k = Math.floor(it.m.elements[12] / 25) + "," + Math.floor(it.m.elements[14] / 25); (v.get(k) || v.set(k, []).get(k)).push(it); } for (const l of v.values()) vakken.push([naam, l]); }
+    for (const [naam, items] of vakken) {
       const bron = this.w.mod[naam].scene; bron.updateMatrixWorld(true);
       bron.traverse(o => {
         if (!o.isMesh) return;

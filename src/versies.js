@@ -1,6 +1,17 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '0.8.0', datum: '25 December 2026',
+    tekst: [
+      'People keep working. Woodcutters, miners, fishers and driftwood collectors go on until you tell them something else. Builders go back to their old job when the building is done.',
+      'Everybody eats and drinks three times a day. If there is not enough, you see it above their heads and they work slower. Nobody dies.',
+      'New building: a rain barrel. It slowly fills up with drinking water.',
+      'Four people are good at something: Ali fishes, Joost builds, Fatima roasts and Kees mines. Look for the star.',
+      'Someone who is called away keeps what they were carrying.',
+      'The game loads much faster.',
+    ],
+  },
+  {
     versie: '0.7.1', datum: '21 December 2026',
     tekst: [
       'One fish swims near each fisher, like a real fish: small turns, a short rest, a quick dart. No more merry-go-round.',

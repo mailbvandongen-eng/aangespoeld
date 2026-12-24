@@ -44,6 +44,9 @@ const ok = (v, wat) => { if (!v) { console.log('FOUT:', wat); process.exitCode =
   const wr = s.wrak.filter(w => !s.kisten.some(k => Math.hypot(k.x - w.x, k.z - w.z) < 2.4)).sort((a, b) => Math.hypot(a.x - s.kamp.x, a.z - s.kamp.z) - Math.hypot(b.x - s.kamp.x, b.z - s.kamp.z))[0]; await kijk(wr.x, wr.z - 2, 22); await p.waitForTimeout(300); await tik(wr.x, wr.z);
   s = await spel(); if (!s.mensen.some(m => m.taak?.soort === 'wrak')) { console.log('wrak', JSON.stringify(wr), JSON.stringify(s.mensen.map(m => [m.id, m.taak?.soort, m.x.toFixed(1), m.z.toFixed(1)])), await p.evaluate(() => JSON.stringify(window.aang.besturing.gekozen))); await foto('fout-wrak'); }
   ok(s.mensen.some(m => m.taak?.soort === 'wrak'), 'wrakhout: iemand raapt het op');
+  // doorwerken (Bob 25-12): na de eerste boom vanzelf door naar de volgende
+  await wachtTot(() => window.aang.spel.gekapt.length >= 1 && window.aang.spel.mensen.find(m => m.id === 'henk').taak?.fase === 'hakken' && !window.aang.spel.gekapt.includes(window.aang.spel.mensen.find(m => m.id === 'henk').taak.boom)); s = await spel();
+  ok(s.gekapt.length >= 1 && s.mensen.find(m => m.id === 'henk').taak?.soort === 'kap', 'Henk begint vanzelf aan de volgende boom');
   await wachtTot(() => window.aang.spel.voorraad.hout >= 6); s = await spel(); ok(s.voorraad.hout >= 6, 'hout bij het kamp: ' + s.voorraad.hout);
   // 4. groep kiezen: lang drukken en slepen
   await kijk(s.kamp.x, s.kamp.z, 30); await p.waitForTimeout(600);
@@ -62,6 +65,12 @@ const ok = (v, wat) => { if (!v) { console.log('FOUT:', wat); process.exitCode =
   await wachtTot(() => window.aang.spel.gebouwen[0]?.voortgang > 0.4); await foto('08-bouwen');
   await wachtTot(() => window.aang.spel.gebouwen[0]?.klaar); await p.waitForTimeout(500); await foto('09-kampvuur');
   s = await spel(); ok(s.gebouwen[0].klaar, 'kampvuur klaar');
+  // honger en dorst (Bob 25-12): voorraad rood, wolkje boven het hoofd; met water weer weg
+  await p.evaluate(() => { const x = window.aang.spel; window.__bewaard = { ...x.voorraad }; x.voorraad.water = 0; x.voorraad.eten = 20; x.maal = 1; x.uur = 13; }); await wachtTot(() => window.aang.spel.mensen.some(m => m.dorst)); await beeldjes();
+  ok(await p.locator('.gs.nood[data-g="water"]').count() === 1 && await p.locator('.gs.nood[data-g="eten"]').count() === 0, 'dorst: water wordt rood, eten niet'); await foto('09b-dorst');
+  await p.evaluate(() => { window.aang.spel.voorraad.water = 30; }); await wachtTot(() => !window.aang.spel.mensen.some(m => m.dorst)); await beeldjes(); ok(await p.locator('.gs.nood').count() === 0, 'er is weer water: rood weg');
+  // iedereen werkt nu door; zet er een paar stil voor de volgende tests
+  await p.evaluate(() => { for (const id of ['mei', 'sam', 'lisa']) window.aang.spel.mensen.find(m => m.id === id).taak = null; });
   // 6. de knop "wie doet niets?"
   await p.click('#nietsKnop'); await p.waitForTimeout(300); ok(await p.evaluate(() => window.aang.besturing.gekozen.length === 1), 'knop: volgende persoon zonder werk');
   // 7. GameSir (nep): cursor verschijnt, RB = volgende persoon, B = loslaten
