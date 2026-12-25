@@ -27,7 +27,7 @@ const ok = (v, wat) => { if (!v) { console.log('FOUT:', wat); process.exitCode =
   // 1. iemand aantikken: cirkelmenu
   const henk = s.mensen.find(m => m.id === 'henk'); await kijk(henk.x, henk.z - 2, 20); await p.waitForTimeout(300);
   await tik(henk.x, henk.z, await p.evaluate(([x, z]) => window.aang.eiland.hoogte(x, z) + 0.8, [henk.x, henk.z]));
-  ok(await zichtbaar('#ring') && await p.locator('#ring button').count() === 5, 'cirkelmenu met vijf opdrachten'); await foto('02-cirkelmenu');
+  ok(await zichtbaar('#ring') && await p.locator('#ring button').count() === 6, 'cirkelmenu met zes opdrachten'); await foto('02-cirkelmenu');
   ok(await p.locator('#ring button[data-k="mijn"].dicht').count() === 1 && await p.locator('#ring button[data-k="kap"]:not(.dicht)').count() === 1, 'Henk kan hakken, nog niet delven (geen houweel)');
   // 2. Chop uit het menu, dan een boom aantikken
   // regressie: een klik vlak na het openen (iOS-spookklik van dezelfde tik) doet niets
@@ -41,7 +41,7 @@ const ok = (v, wat) => { if (!v) { console.log('FOUT:', wat); process.exitCode =
   ok(await p.evaluate(() => window.aang.besturing.gekozen.length === 0), 'na de opdracht is Henk niet meer geselecteerd');
   // 3. niemand gekozen: wrakhout aantikken → de dichtstbijzijnde gaat
   await p.evaluate(() => window.aang.besturing.wis());
-  const wr = s.wrak.filter(w => !s.kisten.some(k => Math.hypot(k.x - w.x, k.z - w.z) < 2.4)).sort((a, b) => Math.hypot(a.x - s.kamp.x, a.z - s.kamp.z) - Math.hypot(b.x - s.kamp.x, b.z - s.kamp.z))[0]; await kijk(wr.x, wr.z - 2, 22); await p.waitForTimeout(300); await tik(wr.x, wr.z);
+  const wr = s.wrak.filter(w => w.rommel === undefined && !s.kisten.some(k => Math.hypot(k.x - w.x, k.z - w.z) < 2.4)).sort((a, b) => Math.hypot(a.x - s.kamp.x, a.z - s.kamp.z) - Math.hypot(b.x - s.kamp.x, b.z - s.kamp.z))[0]; await kijk(wr.x, wr.z - 2, 22); await p.waitForTimeout(300); await tik(wr.x, wr.z);
   s = await spel(); if (!s.mensen.some(m => m.taak?.soort === 'wrak')) { console.log('wrak', JSON.stringify(wr), JSON.stringify(s.mensen.map(m => [m.id, m.taak?.soort, m.x.toFixed(1), m.z.toFixed(1)])), await p.evaluate(() => JSON.stringify(window.aang.besturing.gekozen))); await foto('fout-wrak'); }
   ok(s.mensen.some(m => m.taak?.soort === 'wrak'), 'wrakhout: iemand raapt het op');
   // doorwerken (Bob 25-12): na de eerste boom vanzelf door naar de volgende
@@ -69,6 +69,15 @@ const ok = (v, wat) => { if (!v) { console.log('FOUT:', wat); process.exitCode =
   await p.evaluate(() => { const x = window.aang.spel; window.__bewaard = { ...x.voorraad }; x.voorraad.water = 0; x.voorraad.eten = 20; x.maal = 1; x.uur = 13; }); await wachtTot(() => window.aang.spel.mensen.some(m => m.dorst)); await beeldjes();
   ok(await p.locator('.gs.nood[data-g="water"]').count() === 1 && await p.locator('.gs.nood[data-g="eten"]').count() === 0, 'dorst: water wordt rood, eten niet'); await foto('09b-dorst');
   await p.evaluate(() => { window.aang.spel.voorraad.water = 30; }); await wachtTot(() => !window.aang.spel.mensen.some(m => m.dorst)); await beeldjes(); ok(await p.locator('.gs.nood').count() === 0, 'er is weer water: rood weg');
+  // regressie (Bob 25-12): een boom vlak naast het kampvuur: tik op de kruin → kappen, niet roosteren
+  { const t = await p.evaluate(() => { const a = window.aang, x = a.spel, v = x.gebouwen.find(g => g.type === 'kampvuur'), b = a.eiland.planten.bomen.filter(b => b.soort === 'boom' && !x.gekapt.includes(b.id)).sort((p, q) => Math.hypot(p.x - v.x, p.z - v.z) - Math.hypot(q.x - v.x, q.z - v.z))[0]; window.__vuur = [v.x, v.z]; v.x = b.x - 1.2; v.z = b.z - 1.5; x.gezien.fill(1); x.voorraad.vis = 3; for (const m of x.mensen) { m.taak = null; m.x = b.x + 9; m.z = b.z + 3; } a.w.zetKijk(b.x, b.z, 20, true); return { id: b.id, x: b.x, z: b.z, y: a.eiland.hoogte(b.x, b.z) + 3 * b.schaal }; });
+    await beeldjes(); await tik(t.x, t.z, t.y); s = await spel(); ok(s.mensen.some(m => m.taak?.boom === t.id), 'boom naast het vuur: tik op de kruin en iemand kapt hem');
+    await p.evaluate(() => { const x = window.aang.spel, v = x.gebouwen.find(g => g.type === 'kampvuur'); [v.x, v.z] = window.__vuur; x.voorraad.vis = 0; for (const m of x.mensen) { m.taak = null; m.x = x.kamp.x + Math.random() * 6; m.z = x.kamp.z; } }); }
+  // verkennen: tik in de mist → iemand gaat kijken en de mist trekt op; rommel oprapen
+  { await p.evaluate(() => { const a = window.aang; delete a.spel.gezien; const k = a.spel.kisten.findIndex(k => k.id === 'kwrak'); a.spel.kisten.splice(k, 1); a.spel.wrak = a.spel.wrak.filter(w => w.rommel === undefined); }); await wachtTot(() => window.aang.spel.gezien); const vak0 = await p.evaluate(() => window.aang.spel.gezien.reduce((p, q) => p + q, 0));
+    await kijk(-7, 24, 40); await tik(-7, 22); s = await spel(); ok(s.mensen.some(m => m.taak?.soort === 'verken'), 'tik in de mist: iemand gaat verkennen'); await foto('09c-mist');
+    await wachtTot((v) => window.aang.spel.gezien.reduce((p, q) => p + q, 0) > v + 12, vak0); ok(await p.evaluate(() => window.aang.spel.gezien.reduce((p, q) => p + q, 0)) > vak0 + 12, 'de mist trekt op waar iemand loopt');
+    await p.evaluate(() => { window.aang.spel.gezien.fill(1); }); await wachtTot(() => Object.keys(window.aang.spel.gevonden).length > 0 || true); await p.evaluate(() => { const m = window.aang.spel.mensen.find(m => m.id === 'mei'); m.taak = null; const x = window.aang.spel; x.gevonden = {}; }); }
   // het dorp (Bob 25-12): werkbank aantikken → gereedschap; hut op slot tot er een zagerij is; planken pas in de balk als ze er zijn
   ok(await p.locator('#voorraad .gs[data-g="planken"].verborgen').count() === 1, 'nog geen planken in de balk');
   const wb = await p.evaluate(() => { const a = window.aang, x = a.spel; Object.assign(x.voorraad, { hout: 60, steen: 20 }); const g = { id: 'wb', type: 'werkbank', x: x.kamp.x + 13, z: x.kamp.z - 7, straal: 1.6, klaar: true, voortgang: 1 }; x.gebouwen.push(g); for (const m of x.mensen) if (Math.hypot(m.x - g.x, m.z - g.z) < 5) { m.taak = null; m.x -= 7; } return g; });
@@ -91,7 +100,7 @@ const ok = (v, wat) => { if (!v) { console.log('FOUT:', wat); process.exitCode =
   await druk(1); await druk(2); ok(await zichtbaar('#ring'), 'X: cirkelmenu'); await foto('10-pad-ring');
   await druk(15); ok(await p.locator('#ring .padFocus').count() === 1, 'D-pad: knop in focus');
   // regressie (Bob 21-12): een keuze maken met de controller moet ook echt iets doen
-  await pad({}, [-0.9, 0, 0, 0]); await beeldjes(); await beeldjes(); ok(await p.locator('#ring button[data-k="loop"].padFocus').count() === 1, 'linkerstick naar links: Move aangewezen');
+  await pad({}, [-0.8, 0.45, 0, 0]); await beeldjes(); await beeldjes(); ok(await p.locator('#ring button[data-k="loop"].padFocus').count() === 1, 'linkerstick naar linksonder: Move aangewezen');
   await pad(); await beeldjes(); await druk(0); ok(await p.evaluate(() => window.aang.besturing.wacht === 'loop') && !(await zichtbaar('#ring')), 'A: Move gekozen met de controller');
   await druk(1); await druk(2); await druk(13); await druk(13); await druk(0); ok(await p.evaluate(() => window.aang.besturing.wacht !== null || !document.querySelector('#blad').classList.contains('verborgen') || window.aang.spel.mensen.some(m => m.taak?.soort === 'vis')), 'D-pad + A: keuze uit het cirkelmenu doet iets');
   await druk(1); await druk(1); await druk(3); ok(await zichtbaar('#blad'), 'Y: bouwmenu'); await druk(0); ok(!(await zichtbaar('#blad')) || await p.evaluate(() => !!window.aang.besturing.plaats), 'A in het bouwmenu: gebouw kiezen');

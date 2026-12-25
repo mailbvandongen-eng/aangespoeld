@@ -1,6 +1,6 @@
 # Washed Ashore (map: aangespoeld) — plan
 
-Akkoord Bob 20-12-2026 (basis) en 25-12-2026 (stap A). Stap B akkoord 25-12-2026. Stappen C t/m F: **voorstel, pas bouwen na akkoord per stap**.
+Akkoord Bob 20-12-2026 (basis) en 25-12-2026 (stap A). Stappen B en C akkoord 25-12-2026. Stappen D t/m F: **voorstel, pas bouwen na akkoord per stap**.
 
 ## De rode draad
 Elke stap lost een probleem op dat de vorige stap zichtbaar maakt. Zo is er altijd een reden om verder te gaan, zonder levels of opdrachttekst.
@@ -9,7 +9,7 @@ Elke stap lost een probleem op dat de vorige stap zichtbaar maakt. Zo is er alti
 |---|---|---|
 | A. Overleven (0.8.0, klaar) | Honger en dorst; steeds opdrachten geven | Doorwerken, vissen en roosteren, regenton |
 | B. Dorp opbouwen (0.9.0, klaar) | Acht mensen, maar twee zijn genoeg voor het eten: wat doen de anderen? | Werkbank → gereedschap → zagerij → hutten |
-| C. Verkennen | Hout en steen bij het strand raken op; ijzer ligt er niet | Mist, verkenner, mijn, bron, dieren, oud wrak |
+| C. Verkennen (0.10.0, klaar) | Hout en steen bij het strand raken op; ijzer ligt er niet | Mist, verkenner, mijn, bron, dieren, oud wrak |
 | D. Vast voedsel | Elke dag vissen kost veel handen | Akker, bessen, hok met varkens |
 | E. Boot | Het eiland is bekend; wat ligt daar in de verte? | Werf, boot, tweede eiland |
 | F. Stammen | We zijn niet alleen | Ruilen of ruzie, per stam anders (verzonnen stammen) |
@@ -23,14 +23,11 @@ Elke stap lost een probleem op dat de vorige stap zichtbaar maakt. Zo is er alti
 ## B. Dorp opbouwen — 0.9.0 (klaar)
 Werkbank (gereedschap), zagerij (planken), schuilplek en hut (bedden), zichtbare bouwfases, Henk geeft vaart, Sam leert een vak. Zie CHANGELOG. Testspeler: 42 minuten.
 
-## C. Verkennen
-- Mist over alles behalve het strand; trekt op waar mensen lopen. Opdracht "Explore" in het cirkelmenu.
-- Vondsten op vaste, logische plekken: bron (water zonder tonnen), mijningang (ijzer), dieren op de vlakte, wrakstukken aan de andere kant met iets zeldzaams, sporen van anderen (opmaat naar F).
-- **Waarom nu:** er zijn maar 16 rotsen (96 steen) op het eiland; na vier hutten is die voorraad bijna op.
-- Smederij komt hier (ijzer uit de mijn → beter gereedschap). Mei vindt meer op verkenning; Lisa verzorgt wie gewond terugkomt.
+## C. Verkennen — 0.10.0 (klaar)
+Mist, bron, mijn, wrak met kompas, sporen, herten, smidse, Lisa verzorgt gewonden. Zie CHANGELOG.
 
 ## D–F
-Uitwerken als B en C gespeeld zijn. Geen eindspel; steeds uitbreiden.
+Uitwerken als B en C gespeeld zijn. Aanknopingspunten die er al liggen: de sporen (F), het kompas en het opblaasvlot op het strand (E), het hert dat elke ochtend terugkomt (D: temmen in plaats van jagen). Geen eindspel; steeds uitbreiden.
 
 ## Later
 Eigen stemopnames (nu gratis stemmen), leider kiezen (nog niet, Bob 20-12).

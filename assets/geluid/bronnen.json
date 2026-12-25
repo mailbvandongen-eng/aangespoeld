@@ -133,5 +133,23 @@
   "duration": 19.5267,
   "username": "jameswrowles",
   "opmerking": "2,4 s vanaf 5,6 s"
+ },
+ "aambeeld": {
+  "id": 669696,
+  "url": "https://freesound.org/people/vestibule-door/sounds/669696/",
+  "name": "repetitive anvil hammering.wav",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "duration": 10.5444,
+  "username": "vestibule-door",
+  "opmerking": "één slag"
+ },
+ "water": {
+  "id": 384181,
+  "url": "https://freesound.org/people/XiiiSamples/sounds/384181/",
+  "name": "Filling bucket with water",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "duration": 22.1362,
+  "username": "XiiiSamples",
+  "opmerking": "begin, 2,2 s"
  }
 }

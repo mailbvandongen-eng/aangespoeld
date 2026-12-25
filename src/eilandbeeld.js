@@ -1,5 +1,6 @@
 // Het eiland in beeld: doorlopende grond (gras, zand, rots) met reliëf, en alle planten in één keer per soort getekend.
 import { THREE } from './wereld.js';
+import { MIST } from './mist.js';
 import { ZEE, STAP, helling, kiesModel } from './terrein.js';
 
 // Welk Kenney-model hoort bij welke plant, en hoe groot (1 eenheid = 1 meter)
@@ -86,7 +87,7 @@ export class EilandBeeld {
     this.plekken = new Map(); this.inst = [];
     // zware soorten in vakken van 25 meter: wat buiten beeld ligt hoeft de telefoon niet te tekenen (ook niet voor de schaduw).
     // Lichte soorten blijven één geheel: te veel losse tekenopdrachten is ook traag.
-    const vakken = [];
+    const vakken = []; this.vakken = [];
     for (const [naam, items] of lijst) { let tri = 0; this.w.mod[naam].scene.traverse(o => { if (o.isMesh) tri += (o.geometry.index?.count || 0) / 3; }); if (tri * items.length < 25000) { vakken.push([naam, items]); continue; }
       const v = new Map(); for (const it of items) { const k = Math.floor(it.m.elements[12] / 25) + "," + Math.floor(it.m.elements[14] / 25); (v.get(k) || v.set(k, []).get(k)).push(it); } for (const l of v.values()) vakken.push([naam, l]); }
     for (const [naam, items] of vakken) {
@@ -99,7 +100,7 @@ export class EilandBeeld {
         items.forEach((it, i) => { im.setMatrixAt(i, it.m.clone().multiply(o.matrixWorld));
           // elke plant een eigen tint: een levendiger bos
           const r = Math.abs(Math.sin(it.m.elements[12] * 12.9898 + it.m.elements[14] * 78.233) * 43758.5453) % 1; tint.setHSL(0.27 + (r - 0.5) * 0.08, 0.25, 0.42 + r * 0.16); tint.r = tint.g = tint.b = 1; tint.offsetHSL((r - 0.5) * 0.05, 0, (r - 0.5) * 0.18); im.setColorAt(i, tint); if (it.id) (this.plekken.get(it.id) || this.plekken.set(it.id, []).get(it.id)).push({ im, i, basis: it.m.clone(), lokaal: o.matrixWorld.clone() }); });
-        im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); this.groep.add(im); this.inst.push(im);
+        im.instanceMatrix.needsUpdate = true; im.userData.ids = items.map(it => it.id); im.computeBoundingSphere(); if (naam.startsWith('t_') || naam.startsWith('k_')) this.vakken.push(im); this.groep.add(im); this.inst.push(im);
       });
     }
   }
@@ -119,6 +120,10 @@ export class EilandBeeld {
       it.im.setMatrixAt(it.i, m); it.im.instanceMatrix.needsUpdate = true;
     }
   }
+  // welke boom of rots zit er op dit punt van het scherm (kruin of stam)? → { id, afstand }
+  raak(ray) { for (const h of ray.intersectObjects(this.inst.filter(i => i.visible), false)) { const id = h.object.userData.ids[h.instanceId]; if (id && !/^p/.test(id) && h.distance > MIST.uNabij.value * 0.95) return { id, afstand: h.distance }; } return null; }
+  // bomen die helemaal in de mist staan hoeven niet getekend te worden
+  zetZicht(isGezien) { for (const im of this.vakken) { const { center: c, radius: r } = im.boundingSphere; let zie = false; for (let x = c.x - r; x <= c.x + r && !zie; x += 3) for (let z = c.z - r; z <= c.z + r; z += 3) if (isGezien(x, z)) { zie = true; break; } im.visible = zie; } }
   // gras en struiken onder een gebouw weghalen
   ruimOp(x, z, straal) { this.e.planten.klein.forEach((k, i) => { if (Math.hypot(k.x - x, k.z - z) < straal) this.zetBoom('p' + i, 1); }); }
   verbergBoom(id) { this.zetBoom(id, 1); }

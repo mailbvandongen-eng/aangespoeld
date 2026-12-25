@@ -1,5 +1,17 @@
 # Aangespoeld — wijzigingen
 
+## 0.10.0 — 25 december 2026
+- Stap C uit PLAN.md (Bob 25-12: "Bouw het verkennen").
+- Mist (src/verkennen.js, src/mist.js): raster van 3 m; wat niet gezien is wordt een wolkendek (in elk materiaal en de zee). Mensen zien 6,5 m, Mei 9 m, met het kompas 1,4x. Opdracht Explore (cirkelmenu of tik in de mist) gaat door tot alles gezien is; om diep water heen (A*). Bomen in de mist worden niet getekend.
+- Vondsten, vast per eiland: bron (6 water per keer), mijn (1 ijzer + 2 steen per keer, onbeperkt), oud wrak (kist: kompas, 4 ijzer, 20 planken), sporen van anderen (nog zonder functie, opmaat naar de stammen), drie weides met herten. Plaatje linksonder bij een vondst; tik = camera erheen.
+- Jagen: hert vlucht bij een mis, een bok kan verwonden. Gewond = 40% trager; loopt zelf naar Lisa (of gebruikt verband uit de EHBO-doos) en gaat daarna weer aan het werk. Elke ochtend één hert erbij. Vlees wordt geroosterd zoals vis.
+- Smidse (20 planken, 20 steen, 6 ijzer): ijzeren bijl, houweel en hamer, 1,5x zo snel.
+- Rommel op het strand is op te rapen (Bob: "kan ik daar niets mee?"): water, eten, hout, planken, ijzer, verband; tot vier stuks per keer.
+- Reparatie (Bob: boom naast het kampvuur niet om te hakken): tikken kijkt nu naar wat er echt onder de vinger zit (kruin, gebouw) in plaats van het grondpunt erachter. Regressietest in tools/speel.cjs.
+- Reparatie: zwarte stronken en stamkanten (metaalglans zonder omgeving) voor alle modellen. Bomen vlak voor de camera lossen op.
+- Planken en ijzer op een tweede rij onder de voorraad.
+- Getest: tools/test.mjs (1374), tools/speel.cjs, tools/balans.mjs (hele spel 41 minuten), beelden licht en donker. Niet getest: echte iPhone.
+
 ## 0.9.0 — 25 december 2026
 - Stap B uit PLAN.md (Bob 25-12: "Bouw het dorp").
 - Werkbank: gereedschap maken (bijl, houweel, hamer; wachtrij g.rij, meteen betaald). Hamer bouwt 1,3x zo snel. De hamer uit de scheepskist deed niets; die komt nu bij Joost.

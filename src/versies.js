@@ -1,6 +1,18 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '0.10.0', datum: '25 December 2026',
+    tekst: [
+      'Exploring: most of the island lies in the mist. Send someone with Explore, or tap the mist. It clears where people walk.',
+      'There is a spring, a mine, an old wreck, deer, and traces of somebody else. Tap the picture at the bottom left to go and look.',
+      'The mine gives iron and stone. With iron you build a smithy, and there you make better tools.',
+      'Hunt deer for meat. Watch out for the buck with the antlers. Lisa takes care of the wounded.',
+      'Everything on the beach can be picked up and used: bottles, cans, boxes, barrels and planks.',
+      'Tap any part of a tree to chop it, also the top. Before, that did not work for trees next to the campfire.',
+      'Trees right in front of the camera fade away. Stumps and logs are no longer black.',
+    ],
+  },
+  {
     versie: '0.9.0', datum: '25 December 2026',
     tekst: [
       'Build a village: workbench, sawmill and huts. Each one opens the next.',

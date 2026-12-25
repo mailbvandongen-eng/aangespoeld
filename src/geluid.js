@@ -1,5 +1,5 @@
 // Echte opnames (Freesound, Kenney), afgespeeld met Web Audio. Bronnen in README en in het Makers-scherm.
-const NAMEN = ['zee', 'bijl', 'kraak', 'instort', 'plons', 'doek', 'vuur', 'donder', 'roei', 'juich', 'hamer', 'steen', 'val', 'munten', 'sis', 'spartel', 'zoef', 'zaag',
+const NAMEN = ['zee', 'bijl', 'kraak', 'instort', 'plons', 'doek', 'vuur', 'donder', 'roei', 'juich', 'hamer', 'steen', 'val', 'munten', 'sis', 'spartel', 'zoef', 'zaag', 'aambeeld', 'water',
   ...['klik', 'open', 'dicht', 'bevestig', 'fout', 'kies'].map(n => 'ui_' + n),
   ...['a', 'b', 'c'].flatMap(v => ['yes', 'ready', 'whatdo', 'command', 'commandsir', 'quickly', 'hurry', 'klaar', 'meer', 'stop'].map(z => `stem_${v}_${z}`))];
 export class Geluid {

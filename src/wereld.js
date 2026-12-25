@@ -1,6 +1,7 @@
 // De 3D-wereld: renderer, camera met vingerbediening, zee, lucht, licht, modellen laden, deeltjes en plaatjes voor knoppen.
 import * as THREE from '../lib/three.module.js';
 import { GLTFLoader, SkeletonUtils } from '../lib/three-addons.js';
+import { MIST, MIST_GLSL } from './mist.js';
 import { MeshoptDecoder } from '../lib/meshopt_decoder.mjs';
 
 export { THREE, SkeletonUtils };
@@ -88,6 +89,7 @@ const ZEE_FS = `
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float ruis(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+  ` + MIST_GLSL + `
   void main() {
     vec2 uv = (vWP.xz - uBereik.xy) / uBereik.zw;
     float m = (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) ? 0.0 : texture2D(uMasker, uv).r;
@@ -174,7 +176,7 @@ export class Wereld {
       uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTijd: { value: 0 }, uWinter: { value: 0 }, uMasker: { value: null }, uBereik: { value: new THREE.Vector4(-20, -20, 40, 40) }, uZon: { value: new THREE.Vector3(0, 1, 0) }, uLicht: { value: 1 } }]),
       vertexShader: ZEE_VS, fragmentShader: ZEE_FS,
     });
-    this.zeeMat.uniforms.uMasker.value = this.masker;
+    this.zeeMat.uniforms.uMasker.value = this.masker; Object.assign(this.zeeMat.uniforms, MIST);
     this.zee = new THREE.Mesh(geo, this.zeeMat); // zeehoogte net boven de randjes van de kusttegels (-0.1) en onder het strand
     this.zee.position.y = -0.13; this.zee.receiveShadow = false; this.scene.add(this.zee);
   }
@@ -210,7 +212,7 @@ export class Wereld {
     let klaar = 0;
     await Promise.all(MODELLEN.map(async (naam) => {
       const g = await l.loadAsync(`./assets/modellen/${naam}.glb`);
-      g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (naam.startsWith('k_') && naam !== 'k_bijl' && !o.material.map) o.material = this.atlasMat; } });
+      g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; for (const m of [].concat(o.material)) if (m.metalness > 0.2) { m.metalness = 0.05; m.roughness = Math.max(0.6, m.roughness); } /* metaal zonder omgeving wordt zwart */ if (naam.startsWith('k_') && naam !== 'k_bijl' && !o.material.map) o.material = this.atlasMat; } });
       this.mod[naam] = g; voortgang?.(++klaar / MODELLEN.length);
     }));
     // echte vlam- en rookplaatjes (Kenney Particle Pack, CC0)
@@ -232,10 +234,12 @@ export class Wereld {
     const h = k.hoek - (k.afstand - k.min) / (k.max - k.min) * 0.12; // ver weg iets meer van boven
     const y = k.y || 0; // de intro kijkt soms naar iets hoogs (de reling)
     c.position.set(k.x + Math.sin(k.draai) * Math.cos(h) * k.afstand, y + Math.sin(h) * k.afstand, k.z + Math.cos(k.draai) * Math.cos(h) * k.afstand);
-    c.lookAt(k.x, y, k.z);
+    c.lookAt(k.x, y, k.z); MIST.uNabij.value = k.afstand > 60 ? 0 : k.afstand * Math.max(0.46, 0.75 - k.afstand * 0.0085); // dichtbij meer, van veraf minder
     const zr = this.zonRichting || { x: -14, y: 26, z: 12 }; this.zon.target.position.set(k.x, 0, k.z); this.zon.position.set(k.x + zr.x * 1.6, zr.y * 1.6, k.z + zr.z * 1.6);
     this.lucht.position.set(c.position.x, 0, c.position.z);
   }
+  // straal vanuit de camera door een punt op het scherm
+  straal(px, py) { const r = this.renderer.domElement.getBoundingClientRect(); this.ray2 ||= new THREE.Raycaster(); this.ray2.setFromCamera(new THREE.Vector2((px - r.left) / r.width * 2 - 1, -(py - r.top) / r.height * 2 + 1), this.camera); return this.ray2; }
   naarGrond(px, py, y = 0) {
     const v = new THREE.Vector3((px / this.b) * 2 - 1, -(py / this.h) * 2 + 1, 0.5).unproject(this.camera);
     const d = v.sub(this.camera.position).normalize(), c = this.camera.position;

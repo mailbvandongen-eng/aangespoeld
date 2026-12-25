@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="src/stijl.css?v=0.9.0-2f73df05">
+<link rel="stylesheet" href="src/stijl.css?v=0.10.0-4880b35d">
 </head>
 <body>
 <div id="spel"></div>
@@ -23,12 +23,15 @@
   <div id="klok"><span class="ic"></span><b></b></div>
   <div id="voorraad">
     <span class="gs" data-g="hout"><img alt=""><b>0</b></span>
-    <span class="gs verborgen" data-g="planken"><img alt=""><b>0</b></span>
     <span class="gs" data-g="steen"><img alt=""><b>0</b></span>
     <span class="gs" data-g="eten"><img alt=""><b>0</b><i class="rauw verborgen">0</i></span>
     <span class="gs" data-g="water"><img alt=""><b>0</b></span>
+    <div id="voorraad2"><span class="gs verborgen" data-g="planken"><img alt=""><b>0</b></span><span class="gs verborgen" data-g="ijzer"><img alt=""><b>0</b></span></div>
   </div>
 </div>
+
+<!-- Iets gevonden bij het verkennen -->
+<button id="vondst" class="verborgen"></button>
 
 <!-- Wie is gekozen -->
 <div id="kaartje" class="verborgen">
@@ -84,8 +87,8 @@
 </div>
 
 <!-- versie -->
-<script type="importmap">{"imports":{"./src/besturing.js":"./src/besturing.js?v=0.9.0-2f73df05","./src/bosjes.js":"./src/bosjes.js?v=0.9.0-2f73df05","./src/eilandbeeld.js":"./src/eilandbeeld.js?v=0.9.0-2f73df05","./src/geluid.js":"./src/geluid.js?v=0.9.0-2f73df05","./src/main.js":"./src/main.js?v=0.9.0-2f73df05","./src/regels.js":"./src/regels.js?v=0.9.0-2f73df05","./src/terrein.js":"./src/terrein.js?v=0.9.0-2f73df05","./src/tropisch.js":"./src/tropisch.js?v=0.9.0-2f73df05","./src/versies.js":"./src/versies.js?v=0.9.0-2f73df05","./src/wereld.js":"./src/wereld.js?v=0.9.0-2f73df05","./lib/meshopt_decoder.mjs":"./lib/meshopt_decoder.mjs?v=0.9.0-2f73df05","./lib/three-addons.js":"./lib/three-addons.js?v=0.9.0-2f73df05","./lib/three.module.js":"./lib/three.module.js?v=0.9.0-2f73df05"}}</script>
-<script type="module" src="./src/main.js?v=0.9.0-2f73df05"></script>
+<script type="importmap">{"imports":{"./src/besturing.js":"./src/besturing.js?v=0.10.0-4880b35d","./src/bosjes.js":"./src/bosjes.js?v=0.10.0-4880b35d","./src/eilandbeeld.js":"./src/eilandbeeld.js?v=0.10.0-4880b35d","./src/geluid.js":"./src/geluid.js?v=0.10.0-4880b35d","./src/main.js":"./src/main.js?v=0.10.0-4880b35d","./src/mist.js":"./src/mist.js?v=0.10.0-4880b35d","./src/ontdekbeeld.js":"./src/ontdekbeeld.js?v=0.10.0-4880b35d","./src/regels.js":"./src/regels.js?v=0.10.0-4880b35d","./src/terrein.js":"./src/terrein.js?v=0.10.0-4880b35d","./src/tropisch.js":"./src/tropisch.js?v=0.10.0-4880b35d","./src/verkennen.js":"./src/verkennen.js?v=0.10.0-4880b35d","./src/versies.js":"./src/versies.js?v=0.10.0-4880b35d","./src/wereld.js":"./src/wereld.js?v=0.10.0-4880b35d","./lib/meshopt_decoder.mjs":"./lib/meshopt_decoder.mjs?v=0.10.0-4880b35d","./lib/three-addons.js":"./lib/three-addons.js?v=0.10.0-4880b35d","./lib/three.module.js":"./lib/three.module.js?v=0.10.0-4880b35d"}}</script>
+<script type="module" src="./src/main.js?v=0.10.0-4880b35d"></script>
 <!-- /versie -->
 </body>
 </html>
