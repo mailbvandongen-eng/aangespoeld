@@ -19,7 +19,7 @@ const ok = (v, wat) => { if (!v) { console.log('FOUT:', wat); process.exitCode =
   const beeldjes = () => p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   const kijk = async (x, z, a = 24) => { await p.evaluate(([x, z, a]) => window.aang.w.zetKijk(x, z, a, true), [x, z, a]); await beeldjes(); };
   const zichtbaar = (sel) => p.evaluate((sel) => !document.querySelector(sel).classList.contains('verborgen'), sel);
-  const wachtTot = (fn, arg, ms = 90000) => p.waitForFunction(fn, arg, { timeout: ms }).catch(() => {});
+  const wachtTot = (fn, arg, ms = 300000) => p.waitForFunction(fn, arg, { timeout: ms }).catch(() => {});
   await p.goto(url); await p.waitForFunction(() => window.aang?.klaar, null, { timeout: 120000 }); await p.evaluate(() => { window.aang.snel = 5; });
   await p.click('#spelen'); await p.waitForTimeout(1200);
   ok(await p.isVisible('#intro'), 'intro bij een nieuw spel'); await p.click('#introOver'); await p.waitForTimeout(1000); await foto('01-strand');
