@@ -23,7 +23,7 @@ Live: https://bobvindt.nl/aangespoeld/ (bron: GitHub Pages).
 ## Testen
 | Wat | Hoe |
 |---|---|
-| Eiland en regels (1374 controles) | `node tools/test.mjs` |
+| Eiland en regels (1381 controles) | `node tools/test.mjs` |
 | Lokale server | `python3 -m http.server 8794 --bind 127.0.0.1` |
 | Echte route in de browser | `node tools/speel.cjs [uitmap]` (standaard /root/aang-test/speel) |
 

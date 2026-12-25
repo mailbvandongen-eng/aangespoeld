@@ -1,6 +1,7 @@
 // Game rules without graphics: the survivors, their jobs, the stockpile, buildings and time. Also runs in node (tools/test.mjs).
 import { toeval, vrijePlek, ZEE } from './terrein.js';
-import { kaart, gezien, zie, beginZicht, onbekend, vrijeLijn, zoekPad } from './verkennen.js';
+import { zetHindernissen, zetStap, vrijDoel, kijkKlem, klaarMetLopen, planRoute, lijnVrij, padVersie, duwUitElkaar, inIets, MARGE_DIER } from './botsing.js';
+import { kaart, gezien, zie, beginZicht, onbekend } from './verkennen.js';
 
 // The survivors. Each has a trade (later: skills that matter) and one of three voices.
 export const MENSEN = [
@@ -158,7 +159,7 @@ export const persoon = (id) => MENSEN.find(m => m.id === id);
 export const heeftKampvuur = (spel) => spel.gebouwen.some(g => g.type === 'kampvuur' && g.klaar);
 // Wood goes to the campfire or the sawmill, whichever is closer (so a sawmill near the forest saves a lot of walking)
 function leverPlek(spel, m, wat) {
-  const o = opslag(spel); let best = { x: o.x + 2.6, z: o.z - 1.2 };
+  const o = opslag(spel); let best = { x: o.x + 1.6, z: o.z - 1.9 };
   const type = { hout: 'zagerij', ijzer: 'smidse' }[wat];
   if (type) for (const g of spel.gebouwen) if (g.klaar && g.type === type) { const a = Math.atan2(m.z - g.z, m.x - g.x), p = { x: g.x + Math.cos(a) * (g.straal + 0.4), z: g.z + Math.sin(a) * (g.straal + 0.4) }; if (Math.hypot(p.x - m.x, p.z - m.z) < Math.hypot(best.x - m.x, best.z - m.z)) best = p; }
   return best;
@@ -351,18 +352,20 @@ function stapDieren(spel, e, dt) {
     if (d.dood) continue; d.klok -= dt;
     if (d.klok <= 0) { // graze, look up, or wander a bit around the meadow
       const k = kans(spel); if (d.actie === 'vlucht' || k < 0.45) { d.actie = 'graast'; d.klok = 4 + kans(spel) * 6; } else if (k < 0.6) { d.actie = 'kijkt'; d.klok = 2 + kans(spel) * 2; }
-      else { const a = kans(spel) * 6.28, r = 2 + kans(spel) * 6; d.doelX = d.thuisX + Math.cos(a) * r; d.doelZ = d.thuisZ + Math.sin(a) * r; d.actie = 'loopt'; d.klok = 8; }
+      else { // a free spot they can walk to in a straight line; a few tries, so a house on the meadow does not pin them down
+        d.actie = 'graast'; d.klok = 1; for (let i = 0; i < 8 && d.actie !== 'loopt'; i++) { const a = kans(spel) * 6.28, r = 2 + kans(spel) * 7, x = d.thuisX + Math.cos(a) * r, z = d.thuisZ + Math.sin(a) * r; if (e.land(x, z) && !inIets(x, z, MARGE_DIER) && lijnVrij(e, d.x, d.z, x, z, MARGE_DIER)) Object.assign(d, { doelX: x, doelZ: z, actie: 'loopt', klok: 8 }); }
+      }
+      if (inIets(d.x, d.z, 0.7)) { const p = vrijDoel({ x: d.thuisX, z: d.thuisZ + 9 }, d.x, d.z, 1.4); d.doelX = p.x; d.doelZ = p.z; d.actie = 'loopt'; d.klok = 4; } // somebody built a house on top of it
     }
     const snel = d.actie === 'vlucht' ? 6.5 : d.actie === 'loopt' ? 1.1 : 0; if (!snel) continue;
     const dx = d.doelX - d.x, dz = d.doelZ - d.z, l = Math.hypot(dx, dz); if (l < 0.4) { d.klok = 0; continue; }
-    const nx = d.x + dx / l * snel * dt, nz = d.z + dz / l * snel * dt; if (!e.land(nx, nz)) { d.klok = 0; continue; } d.x = nx; d.z = nz; d.kijk = Math.atan2(dx, dz);
+    const { x: nx, z: nz } = zetStap(d, d.doelX, d.doelZ, snel * dt, MARGE_DIER), weg = Math.hypot(nx - d.x, nz - d.z); if (!e.land(nx, nz) || (weg < snel * dt * 0.2 && d.actie === 'loopt')) { d.klok = 0; continue; } if (weg > 0.001) d.kijk = Math.atan2(nx - d.x, nz - d.z); d.x = nx; d.z = nz;
   }
 }
-let hindernis = [], grond = null, telZicht = 0; // finished huts and sawmills: walk around them, not through the walls
+let grond = null, telZicht = 0;
 export function stap(spel, eiland, dt) {
   const ev = [];
-  werkBij(spel, eiland); grond = eiland; const vd = kaart(eiland).vondsten;
-  hindernis = [...spel.gebouwen.filter(g => g.klaar && (g.type === 'hut' || g.type === 'zagerij' || g.type === 'smidse')), vd.mijn, vd.wrak];
+  werkBij(spel, eiland); grond = eiland; zetHindernissen(spel, eiland, opslag(spel), STEEN_PER_ROTS);
   if (telZicht++ % 6 === 0) stapZicht(spel, eiland, ev);
   stapDieren(spel, eiland, dt);
   if (spel.voorraad.hamer) { delete spel.voorraad.hamer; geefGereedschap(spel, 'hamer'); } // older saves kept the hammer in the stockpile
@@ -377,29 +380,20 @@ export function stap(spel, eiland, dt) {
   for (const g of spel.gebouwen) if (!g.klaar && !spel.mensen.some(m => m.taak?.soort === 'bouw' && m.taak.gebouw === g.id)) { const vrij = spel.mensen.find(m => !m.taak); if (vrij) geefBouwklus(spel, g, vrij.id); }
   const henk = spel.mensen.find(m => m.id === 'henk');
   for (const m of spel.mensen) stapPersoon(spel, eiland, m, dt * tempo(m) * (m !== henk && henk && Math.hypot(m.x - henk.x, m.z - henk.z) < HENK_STRAAL ? HENK_SNEL : 1), ev);
+  duwUitElkaar([...spel.mensen.filter(m => !m.binnen && (m.actie === 'staat' || m.actie === 'loopt' || m.actie === 'draagt')), ...spel.dieren.filter(d => !d.dood)], dt);
   return ev;
 }
 function loopNaar(m, x, z, snel, dt) {
-  const dx = x - m.x, dz = z - m.z, l = Math.hypot(dx, dz);
-  if (l < 0.25) { delete m.pad; delete m.padNaar; return true; }
-  // far away with deep water in between: walk around it
-  if (l > 6 && grond) {
-    const sleutel = Math.round(x) + ',' + Math.round(z);
-    if (m.padNaar !== sleutel) { m.padNaar = sleutel; m.pad = vrijeLijn(grond, m.x, m.z, x, z) ? null : zoekPad(grond, m.x, m.z, x, z); }
-  }
-  if (m.pad?.length) { const p = m.pad[0]; if (Math.hypot(p.x - m.x, p.z - m.z) < 1.2) m.pad.shift(); else if (l > 3) { const pad = m.pad, naar = m.padNaar; naarPunt(m, p.x, p.z, snel, dt); m.pad = pad; m.padNaar = naar; return false; } }
-  naarPunt(m, x, z, snel, dt); return false;
-}
-function naarPunt(m, x, z, snel, dt) {
-  const dx = x - m.x, dz = z - m.z, l = Math.hypot(dx, dz) || 1;
-  const v = Math.min(l, snel * dt); let nx = m.x + dx / l * v, nz = m.z + dz / l * v;
-  for (const g of hindernis) {
-    const R = g.straal * 0.86, ox = nx - g.x, oz = nz - g.z, d = Math.hypot(ox, oz);
-    if (d >= R || Math.hypot(x - g.x, z - g.z) < R) continue; // not in the way, or that is where they need to be
-    // slide along the outside, towards the side where the target is
-    const a = Math.atan2(oz, ox), kant = ox * (z - g.z) - oz * (x - g.x) >= 0 ? 1 : -1, b = a + kant * v / R; nx = g.x + Math.cos(b) * R; nz = g.z + Math.sin(b) * R;
-  }
-  m.kijk = Math.atan2(nx - m.x, nz - m.z); m.x = nx; m.z = nz;
+  ({ x, z } = vrijDoel(m, x, z)); // a target inside something solid: stand next to it
+  const l = Math.hypot(x - m.x, z - m.z);
+  if (l < 0.25) { delete m.pad; delete m.padNaar; delete m.padTijd; klaarMetLopen(m); return true; }
+  // plan a route around everything; again when something was built, or the target moved
+  const sleutel = Math.round(x * 2) + ',' + Math.round(z * 2) + ',' + padVersie();
+  if (m.padNaar !== sleutel && !(m.pad && m.padTijd > 0)) { m.padNaar = sleutel; m.padTijd = 0.4; m.pad = l < 0.6 || lijnVrij(grond, m.x, m.z, x, z) ? null : planRoute(grond, m.x, m.z, x, z); }
+  m.padTijd -= dt; kijkKlem(m, dt);
+  while (m.pad?.length > 1 && Math.hypot(m.pad[0].x - m.x, m.pad[0].z - m.z) < 0.3) m.pad.shift();
+  const px = m.pad?.length > 1 ? m.pad[0].x : x, pz = m.pad?.length > 1 ? m.pad[0].z : z;
+  const n = zetStap(m, px, pz, snel * dt); if (Math.hypot(n.x - m.x, n.z - m.z) > 0.001) m.kijk = Math.atan2(n.x - m.x, n.z - m.z); m.x = n.x; m.z = n.z; return false;
 }
 function pakUit(spel, kist, m, ev) {
   for (const [k, v] of Object.entries(kist.inhoud)) {
@@ -426,7 +420,7 @@ function breng(spel, m, dt, ev, pak) { // walk to the store and drop it there
 function stapPersoon(spel, e, m, dt, ev) {
   const t = m.taak; m.actie = 'staat'; m.binnen = false;
   if (!t) { if (m.mee?.length) m.taak = { soort: 'lever' }; return; }
-  if (t.soort === 'lever') { const o = opslag(spel); if (loopNaar(m, o.x + 2.6, o.z - 1.2, LOOP, dt)) { leverMee(spel, m, ev); m.taak = null; } else m.actie = 'loopt'; return; }
+  if (t.soort === 'lever') { const o = opslag(spel); if (loopNaar(m, o.x + 1.6, o.z - 1.9, LOOP, dt)) { leverMee(spel, m, ev); m.taak = null; } else m.actie = 'loopt'; return; }
   if (t.soort === 'loop') { if (loopNaar(m, t.x, t.z, LOOP, dt)) { m.taak = null; ev.push({ t: 'aangekomen', id: m.id }); } else m.actie = 'loopt'; return; }
   // stand next to the target
   const naast = (afstand) => { if (t.px === undefined) { const a = Math.atan2(m.z - t.z, m.x - t.x); t.px = t.x + Math.cos(a) * afstand; t.pz = t.z + Math.sin(a) * afstand; } return loopNaar(m, t.px, t.pz, LOOP, dt); };
@@ -458,7 +452,7 @@ function stapPersoon(spel, e, m, dt, ev) {
       m.actie = 'gooit'; t.klok += dt; if (t.klok < 0.5) return;
       if (t.raak) { d.dood = true; d.actie = 'dood'; t.fase = 'ophalen'; t.klok = 0; ev.push({ t: 'geveld', id: m.id, dier: d.id }); return; }
       // missed: a doe runs, a buck may turn around
-      if (d.soort === 'bok' && kans(spel) < 0.55) { d.actie = 'stoot'; d.klok = 1.6; d.kijk = Math.atan2(m.x - d.x, m.z - d.z); d.x = m.x - Math.sin(d.kijk) * 1.6; d.z = m.z - Math.cos(d.kijk) * 1.6; t.fase = 'sluip'; ev.push({ t: 'stoot', id: m.id, dier: d.id }); verwond(spel, m, ev); return; }
+      if (d.soort === 'bok' && kans(spel) < 0.55) { d.actie = 'stoot'; d.klok = 1.6; d.kijk = Math.atan2(m.x - d.x, m.z - d.z); d.x = m.x - Math.sin(d.kijk) * 1.6; d.z = m.z - Math.cos(d.kijk) * 1.6; Object.assign(d, vrijDoel(m, d.x, d.z, MARGE_DIER)); t.fase = 'sluip'; ev.push({ t: 'stoot', id: m.id, dier: d.id }); verwond(spel, m, ev); return; }
       const a = Math.atan2(d.z - m.z, d.x - m.x) + (kans(spel) - 0.5); d.doelX = d.x + Math.cos(a) * 14; d.doelZ = d.z + Math.sin(a) * 14; if (Math.hypot(d.doelX - d.thuisX, d.doelZ - d.thuisZ) > 26) { d.doelX = d.thuisX; d.doelZ = d.thuisZ; } d.actie = 'vlucht'; d.klok = 3; t.fase = 'sluip'; return;
     }
     if (t.fase === 'ophalen') { if (!loopNaar(m, d.x + 0.9, d.z + 0.3, LOOP, dt)) { m.actie = 'loopt'; return; } m.kijk = Math.atan2(d.x - m.x, d.z - m.z); m.actie = 'pakt'; t.klok += dt; if (t.klok > 1.4) { t.fase = 'terug'; m.draagt = 'vlees'; ev.push({ t: 'geslacht', id: m.id, dier: d.id }); } return; }
@@ -562,7 +556,7 @@ function stapPersoon(spel, e, m, dt, ev) {
     if (t.fase === 'open') { m.kijk = Math.atan2(kist.x - m.x, kist.z - m.z); m.actie = 'pakt'; t.klok += dt; if (t.klok > 1.2) { kist.open = true; t.fase = 'terug'; m.draagt = 'kist'; ev.push({ t: 'open', kist: kist.id, id: m.id }); } return; }
     if (t.fase === 'terug') {
       const o = opslag(spel);
-      if (loopNaar(m, o.x - 2.4, o.z - 1, DRAAG, dt)) {
+      if (loopNaar(m, o.x - 1.6, o.z - 1.9, DRAAG, dt)) {
         m.draagt = null; pakUit(spel, kist, m, ev); leverMee(spel, m, ev); klaarMet(spel, e, m);
       } else m.actie = 'draagt';
     }

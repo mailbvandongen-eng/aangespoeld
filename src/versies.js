@@ -1,6 +1,13 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '0.10.1', datum: '25 December 2026',
+    tekst: [
+      'Everything is solid now. People and deer walk around houses, trees, rocks, crates, wood piles, the mine and the wreck, and around each other.',
+      'People plan their way first, so they do not get stuck behind something.',
+    ],
+  },
+  {
     versie: '0.10.0', datum: '25 December 2026',
     tekst: [
       'Exploring: most of the island lies in the mist. Send someone with Explore, or tap the mist. It clears where people walk.',

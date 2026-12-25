@@ -1,5 +1,6 @@
 // Tests voor het eiland en de spelregels (zonder browser): node tools/test.mjs
 import { maakEiland, ZEE, vrijePlek } from '../src/terrein.js';
+import { inIets } from '../src/botsing.js';
 import { kaart, gezien, deelGezien } from '../src/verkennen.js';
 import { nieuwSpel, stap, geefKapklus, geefHaalklus, geefMijnklus, geefVisklus, geefWrakklus, bouw, magBouwen, heeftKampvuur, opslag, stuur, MENSEN, GEBOUWEN, KAP_SLAGEN, HOUT_PER_BOOM, donker, geefRoosterklus, tempo, geefZaagklus, maakGereedschap, magMaken, geefVerkenklus, geefWaterklus, geefErtsklus, geefJaagklus } from '../src/regels.js';
 let fout = 0, n = 0; const ok = (v, wat) => { n++; if (!v) { fout++; console.log('FOUT:', wat); } };
@@ -202,5 +203,19 @@ ok(donker(12) === 0 && donker(19) > 0 && donker(19) < 0.5 && donker(6.2) < 0.4, 
   const r = vers(), stuk = r.wrak.filter(w => w.rommel !== undefined); ok(stuk.length > 25 && stuk.every(w => e.land(w.x, w.z)), 'rommel op het strand om op te rapen: ' + stuk.length); geefWrakklus(r, stuk[0], 'lisa'); const som = () => Object.values(r.voorraad).reduce((p, q) => p + q, 0), v0 = som(); loop(r, 900, () => !wie(r, 'lisa').taak); const over = r.wrak.filter(w => !w.weg).length; ok(over < 6 && som() > v0 + 40, over + ' over, +' + (som() - v0) + '; één opdracht: Lisa ruimt het strand op en alles levert iets op');
   // oud spel
   const o = vers(); o.gekapt = [e.planten.bomen.slice().sort((p, q) => p.z - q.z)[40].id]; for (const k of ['gezien', 'gevonden', 'dieren']) delete o[k]; o.wrak = o.wrak.filter(w => w.rommel === undefined); o.kisten = o.kisten.filter(k => k.id !== 'kwrak'); stap(o, e, 0.05); const gb = e.planten.bomen.find(b => b.id === o.gekapt[0]); ok(gezien(o, e, gb.x, gb.z) && o.dieren.length === 9 && o.kisten.some(k => k.id === 'kwrak'), 'oud spel: waar je al was blijft zichtbaar, de rest komt erbij');
+}
+// ---------- alles is hard (Bob 25-12: "de herten lopen door de huizen heen") ----------
+{ const x = nieuwSpel(e); x.maal = 9; x.gezien.fill(1); const k = x.kamp, zet = (type, dx, dz) => x.gebouwen.push({ id: type + dx, type, x: k.x + dx, z: k.z + dz, straal: GEBOUWEN[type].straal, klaar: true, voortgang: 1 });
+  zet('kampvuur', 0, -2); zet('hut', -8, -9); zet('hut', 2, -10); zet('schuilplek', 9, -9); zet('werkbank', -4, -3); zet('regenton', 5, -4); zet('zagerij', -17, -9); zet('smidse', 14, -16);
+  const w = x.dieren[0]; zet('hut', w.thuisX - k.x, w.thuisZ - k.z); // een huis midden op de weide
+  x.gekapt = e.planten.bomen.filter(b => x.gebouwen.some(g => Math.hypot(g.x - b.x, g.z - b.z) < g.straal + 0.3)).map(b => b.id); x.voorraad.hout = 60; x.voorraad.steen = 30; stap(x, e, 0.05);
+  // tien rondjes kriskras door het dorp en het bos
+  let door = 0, dier = 0, n2 = 0, aan = 0, elkaar = 0; const doelen = [[-8, -15], [2, -16], [9, -15], [-17, -16], [14, -22], [-22, -3], [18, -4], [-30, -30], [24, -40], [0, 0]];
+  for (const [dx, dz] of doelen) { x.mensen.forEach((m, i) => stuur(x, m.id, k.x + dx, k.z + dz, i)); let i = 0; for (; i < 2400 && x.mensen.some(m => m.taak); i++) { stap(x, e, 0.05); x.maal = 9; n2++; for (const m of x.mensen) if (inIets(m.x, m.z, 0)) door++; if (n2 > 400) for (const d of x.dieren) if (inIets(d.x, d.z, 0)) dier++; } if (i < 2400) aan++; for (let j = 0; j < 40; j++) stap(x, e, 0.05); for (const a of x.mensen) for (const b of x.mensen) if (a !== b && Math.hypot(a.x - b.x, a.z - b.z) < 0.45) elkaar++; }
+  ok(door / n2 / 8 < 0.005, 'mensen lopen nergens doorheen: ' + (door / n2 / 8 * 100).toFixed(2) + '%'); ok(aan === doelen.length, 'en komen toch overal aan: ' + aan + ' van ' + doelen.length); ok(elkaar === 0, 'niemand staat in een ander');
+  ok(dier === 0, 'herten lopen niet door huizen, bomen of rotsen, ook niet als er een huis op hun weide staat');
+  { const p0 = x.dieren.slice(0, 3).map(d => [d.x, d.z]); let ver = [0, 0, 0]; for (let i = 0; i < 2400; i++) { stap(x, e, 0.05); x.maal = 9; x.dieren.slice(0, 3).forEach((d, j) => { ver[j] = Math.max(ver[j], Math.hypot(d.x - p0[j][0], d.z - p0[j][1])); }); } ok(ver.every(v => v > 2), 'herten bij het huis blijven rondlopen: ' + ver.map(v => v.toFixed(1))); }
+  const h = x.mensen[0], hut = x.gebouwen.find(g => g.type === 'hut'); stuur(x, 'henk', hut.x, hut.z); for (let i = 0; i < 1200 && h.taak; i++) stap(x, e, 0.05); ok(!h.taak && !inIets(h.x, h.z, 0.1), 'naar het midden van een hut gestuurd: hij stopt ervoor');
+  h.x = hut.x; h.z = hut.z; stuur(x, 'henk', k.x, k.z); for (let i = 0; i < 200; i++) stap(x, e, 0.05); ok(!inIets(h.x, h.z, 0), 'stond hij er al in, dan loopt hij eruit');
 }
 console.log(`${n - fout}/${n} goed`); if (fout) process.exit(1);

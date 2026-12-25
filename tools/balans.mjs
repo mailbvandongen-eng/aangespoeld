@@ -1,6 +1,6 @@
 // Speelt een heel spel met een rustige testspeler (één opdracht per 6 s): hoe lang duurt de opbouw, loopt er iets vast?
 // node tools/balans.mjs
-import { maakEiland } from '../src/terrein.js'; import * as R from '../src/regels.js'; import { gezien, deelGezien } from '../src/verkennen.js';
+import { maakEiland } from '../src/terrein.js'; import * as R from '../src/regels.js'; import { inIets } from '../src/botsing.js'; import { gezien, deelGezien } from '../src/verkennen.js';
 const e = maakEiland(), s = R.nieuwSpel(e), k = s.kamp, dt = 0.05; let alles = false, t = 0, nood = 0, opdrachten = 0;
 const d = (o) => Math.hypot(o.x - k.x, o.z - k.z), log = (x) => console.log((t / 60).toFixed(1).padStart(5) + ' min', x.padEnd(28), JSON.stringify(s.voorraad));
 const lijst = ['kampvuur', 'regenton', 'schuilplek', 'regenton', 'werkbank', 'houweel', 'bijl', 'zagerij', 'hamer', 'schuilplek', 'hut', 'bijl', 'hut', 'smidse', 'ijzerbijl', 'hut', 'ijzerhouweel', 'hut'];
@@ -25,11 +25,15 @@ function opdracht() {
   if (vrij('bijl')) { const b = e.planten.bomen.filter(b => gezien(s, e, b.x, b.z) && !s.gekapt.includes(b.id) && !s.mensen.some(o => o.taak?.boom === b.id)).sort((a, b) => d(a) - d(b))[0]; return R.geefKapklus(s, b, vrij('bijl').id); }
   const w = s.wrak.filter(w => !w.weg && gezien(s, e, w.x, w.z) && !s.mensen.some(o => o.taak?.wrak === w.id)).sort((a, b) => d(a) - d(b))[0]; if (w) return R.geefWrakklus(s, w, m.id);
 }
-let volgende = 5, klaar = false;
+let volgende = 5, klaar = false; const door = { mens: 0, dier: 0, spook: 0, klem: 0, tikken: 0 }, stil = {}, waar = {};
 while (t < 7200 && !klaar) {
   if (t >= volgende) { volgende = t + 6; if (opdracht()) opdrachten++; }
   for (const v of R.stap(s, e, dt)) { if (v.t === 'klaar') log('klaar  ' + v.type); if (v.t === 'gemaakt') log('gemaakt ' + v.wat + ' voor ' + v.voor); if (v.t === 'geleerd') log('Sam leert ' + v.soort); if (v.t === 'gevonden') log('GEVONDEN ' + v.wat + ' (' + Math.round(deelGezien(s, e) * 100) + '% gezien)'); if (v.t === 'nacht') log('--- dag ' + v.dag + ', in bed: ' + s.mensen.filter(m => m.slaap).length); }
+  // loopt er iemand ergens doorheen, of zit er iemand klem?
+  door.tikken++; for (const m of s.mensen) { if (!m.binnen && inIets(m.x, m.z, 0)) { door.mens++; const k = m.id + ' ' + (m.taak?.soort || '-') + ' ' + (m.taak?.fase || ''); waar[k] = (waar[k] || 0) + 1; } if (m.spook > 0) door.spook++; const q = (stil[m.id] ||= { x: m.x, z: m.z, t: 0 }); if (Math.hypot(q.x - m.x, q.z - m.z) > 0.6 || !['loopt', 'draagt', 'waadt'].includes(m.actie)) stil[m.id] = { x: m.x, z: m.z, t: 0 }; else if ((q.t += dt) > 8) { door.klem++; q.t = 0; console.log('  KLEM', m.id, JSON.stringify(m.taak), m.x.toFixed(1), m.z.toFixed(1)); } }
+  for (const d of s.dieren) if (!d.dood && inIets(d.x, d.z, 0)) door.dier++;
   if (s.mensen.some(m => m.honger || m.dorst)) nood += dt; t += dt;
   klaar = !lijst.length && s.gebouwen.every(g => g.klaar);
 }
 log(klaar ? 'DORP KLAAR' : 'NIET AF, over: ' + lijst.join(',')); console.log('tekort', Math.round(nood / t * 100) + '% van de tijd;', opdrachten, 'opdrachten; steen op eiland over:', e.rotsen.length * R.STEEN_PER_ROTS - Object.values(s.gemijnd).reduce((a, b) => a + b, 0));
+const pct = (a, b) => (a / b * 100).toFixed(2) + '%'; console.log('ergens doorheen: mensen', pct(door.mens, door.tikken * 8), 'herten', pct(door.dier, door.tikken * 9), '| even los van kleine dingen', pct(door.spook, door.tikken * 8), '| klem:', door.klem, waar);

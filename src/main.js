@@ -7,6 +7,7 @@ import { maakEiland, ZEE, toeval } from './terrein.js';
 import { MENSEN, GEBOUWEN, nieuwSpel, stap, persoon, donker, opslag, STEEN_PER_ROTS, AVOND, VAK, GEREEDSCHAP, magMaken, HENK_STRAAL, ROMMEL, werkBij, tempo } from './regels.js';
 import { Besturing } from './besturing.js';
 import { kaart, gezien, CEL } from './verkennen.js';
+import { vlotPlek } from './botsing.js';
 import { Mist } from './mist.js';
 import { OntdekBeeld } from './ontdekbeeld.js';
 
@@ -157,7 +158,7 @@ function zetRommel() {
   for (const o of rommelObj) w.groep.remove(o); rommelObj.length = 0;
   const s = eiland.strand, waterlijn = (x) => { let z = s.z + 8; while (eiland.hoogte(x, z) < ZEE + 0.02 && z > s.z - 20) z -= 0.25; return z; };
   // het opblaasvlot van het schip: half op het strand, half in het water
-  { const x = s.x + 9, z = waterlijn(x) - 0.5, o = w.kloon('z_vlot'); const d = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()); o.scale.multiplyScalar(2.8 / Math.max(d.x, d.y, d.z)); o.rotation.set(0.05, 0.4, 0.06); o.position.set(x, eiland.hoogte(x, z) - 0.03, z); mat(o); w.groep.add(o); rommelObj.push(o); }
+  { const { x, z } = vlotPlek(eiland), o = w.kloon('z_vlot'); const d = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()); o.scale.multiplyScalar(2.8 / Math.max(d.x, d.y, d.z)); o.rotation.set(0.05, 0.4, 0.06); o.position.set(x, eiland.hoogte(x, z) - 0.03, z); mat(o); w.groep.add(o); rommelObj.push(o); }
   // de reddingsboei dobbert rechtop in zee
   boei = w.kloon('buoy'); boei.scale.setScalar(0.75); const bx = s.x - 7, bz = waterlijn(bx) + 7; boei.position.set(bx, ZEE - 0.25, bz); boei.userData.y = ZEE - 0.25;
   boei.traverse(c => { if (c.isMesh) c.castShadow = true; }); w.groep.add(boei); rommelObj.push(boei);

@@ -1,5 +1,12 @@
 # Aangespoeld — wijzigingen
 
+## 0.10.1 — 25 december 2026
+- Bob: "Maak alles hard want de herten lopen door de huizen heen."
+- src/botsing.js: alles heeft een vaste vorm, gemeten aan de echte modellen (rechthoek voor gebouwen, ook in aanbouw; cirkel voor bomen, rotsen, kisten, vuur, bron, wrak, sporen, vlot). Ook houtstapels en steenstapels. Mensen en herten gaan voor elkaar opzij.
+- Mensen plannen vooraf een route om alles heen (A* op 1 m, rechtgetrokken) en plannen opnieuw als er iets bijkomt. Alleen uitwijken zonder plan bleek in de proef 66 keer vast te lopen; nu 0 keer.
+- Vangnet: staat iemand toch stil, dan mag hij heel even tussen kleine dingen door (0,1% van de tijd).
+- Getest: tools/test.mjs (1381), tools/balans.mjs meet nu elke tik of iemand ergens doorheen loopt (mensen 0,06%, herten 0) of klem zit (0), tools/speel.cjs, beelden.
+
 ## 0.10.0 — 25 december 2026
 - Stap C uit PLAN.md (Bob 25-12: "Bouw het verkennen").
 - Mist (src/verkennen.js, src/mist.js): raster van 3 m; wat niet gezien is wordt een wolkendek (in elk materiaal en de zee). Mensen zien 6,5 m, Mei 9 m, met het kompas 1,4x. Opdracht Explore (cirkelmenu of tik in de mist) gaat door tot alles gezien is; om diep water heen (A*). Bomen in de mist worden niet getekend.
