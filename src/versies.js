@@ -1,6 +1,16 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '0.11.0', datum: '26 December 2026',
+    tekst: [
+      'Fields: corn, pumpkins and carrots. Search the old ruins for seeds first. One farmer sows, waters and harvests all your fields.',
+      'Animals: build a pen, tap a deer and choose Tame. A doe gives milk every day, and now and then a fawn is born.',
+      'With a few fields you need fewer people for food than with fishing.',
+      'Somebody who was roasting and helps to build goes back to the fire afterwards.',
+      'Tree stumps disappear when you build on top of them.',
+    ],
+  },
+  {
     versie: '0.10.1', datum: '25 December 2026',
     tekst: [
       'Everything is solid now. People and deer walk around houses, trees, rocks, crates, wood piles, the mine and the wreck, and around each other.',

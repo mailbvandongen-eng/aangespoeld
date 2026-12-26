@@ -3,7 +3,7 @@
 import { maakEiland } from '../src/terrein.js'; import * as R from '../src/regels.js'; import { inIets } from '../src/botsing.js'; import { gezien, deelGezien } from '../src/verkennen.js';
 const e = maakEiland(), s = R.nieuwSpel(e), k = s.kamp, dt = 0.05; let alles = false, t = 0, nood = 0, opdrachten = 0;
 const d = (o) => Math.hypot(o.x - k.x, o.z - k.z), log = (x) => console.log((t / 60).toFixed(1).padStart(5) + ' min', x.padEnd(28), JSON.stringify(s.voorraad));
-const lijst = ['kampvuur', 'regenton', 'schuilplek', 'regenton', 'werkbank', 'houweel', 'bijl', 'zagerij', 'hamer', 'schuilplek', 'hut', 'bijl', 'hut', 'smidse', 'ijzerbijl', 'hut', 'ijzerhouweel', 'hut'];
+const lijst = ['kampvuur', 'regenton', 'schuilplek', 'regenton', 'werkbank', 'houweel', 'bijl', 'zagerij', 'hamer', 'schuilplek', 'akker', 'akker', 'hut', 'hok', 'bijl', 'hut', 'smidse', 'ijzerbijl', 'hut', 'ijzerhouweel', 'hut'];
 const plek = (type) => { for (let r = 4; r < 45; r++) for (let a = 0; a < 40; a++) { const x = k.x + Math.cos(a / 40 * 6.283) * r, z = k.z + Math.sin(a / 40 * 6.283) * r; if (!R.magBouwen(s, e, type, x, z)) return [x, z]; } };
 const doet = (soort) => s.mensen.filter(m => m.taak?.soort === soort).length, vrij = (nodig) => s.mensen.find(m => !m.taak && (!nodig || m[nodig]));
 function opdracht() {
@@ -11,15 +11,21 @@ function opdracht() {
   if (lijst.length) {
     const w = lijst[0];
     if (R.GEREEDSCHAP[w]) { const g = s.gebouwen.find(g => g.type === (R.GEREEDSCHAP[w].bij || 'werkbank') && g.klaar); if (g && !R.magMaken(s, w)) { R.maakGereedschap(s, g, w); lijst.shift(); return 'gemaakt'; } }
-    else { const gereed = !R.GEBOUWEN[w].nodig || R.heeftKlaar(s, R.GEBOUWEN[w].nodig), p = gereed && R.kanBetalen(s, R.GEBOUWEN[w].kosten) && plek(w); if (gereed && R.kanBetalen(s, R.GEBOUWEN[w].kosten) && !p) log('GEEN PLEK voor ' + w); if (p) { R.bouw(s, e, w, ...p); lijst.shift(); log('begint ' + w); return 'bouw'; } }
+    else { const gereed = !R.GEBOUWEN[w].nodig || R.heeftKlaar(s, R.GEBOUWEN[w].nodig), p = gereed && R.kanBetalen(s, R.GEBOUWEN[w].kosten) && plek(w); if (gereed && (!R.GEBOUWEN[w].zaad || s.zaad) && R.kanBetalen(s, R.GEBOUWEN[w].kosten) && !p) log('GEEN PLEK voor ' + w); if (p) { R.bouw(s, e, w, ...p); lijst.shift(); log('begint ' + w); return 'bouw'; } }
   }
+  if (s.gevonden.sporen && !s.zaad && doet('zaad') < 1 && s.gebouwen.some(g => g.type === 'werkbank')) return R.geefZaadklus(s, e, 'sam');
+  if (R.heeftKampvuur(s) && (s.voorraad.vis || 0) > 6 && doet('rooster') < 1) return R.geefRoosterklus(s, 'fatima');
   const stil = s.gebouwen.find(g => !g.klaar && !s.mensen.some(m => m.taak?.gebouw === g.id)); if (stil) { log('LIGT STIL ' + stil.type + ' ' + stil.voortgang.toFixed(2)); return R.geefBouwklus(s, stil); }
   const zg = s.gebouwen.find(g => g.type === 'zagerij' && g.klaar); if (zg && doet('zaag') < 1) return R.geefZaagklus(s, zg, 'sam'); // iemand van zijn werk halen, zoals een speler doet
   if (!m) return;
   const kist = s.kisten.filter(c => !c.open && gezien(s, e, c.x, c.z) && !s.mensen.some(o => o.taak?.kist === c.id)).sort((a, b) => d(a) - d(b))[0]; if (kist) return R.geefHaalklus(s, kist, m.id);
   if (doet('verken') < 1 && !alles) { const r = R.geefVerkenklus(s, e, null, null, 'mei'); if (r.persoon) return r; alles = true; }
   if (s.gevonden.mijn && doet('erts') < 1 && s.mensen.some(o => o.houweel)) return R.geefErtsklus(s, e, s.mensen.find(o => o.houweel).id);
-  if (doet('vis') < 1) return R.geefVisklus(s, e, k.x, k.z + 6);
+  if (s.gevonden.sporen && !s.zaad && doet('zaad') < 1) return R.geefZaadklus(s, e);
+  const ak = s.gebouwen.find(g => g.type === 'akker' && g.klaar), hk = s.gebouwen.find(g => g.type === 'hok' && g.klaar); if (ak && doet('akker') < 1) return R.geefAkkerklus(s, ak, alles ? 'mei' : 'sam');
+  if (hk && R.inHok(s, hk).length < 2 && doet('tem') < 1) { const d = s.dieren.find(d => d.soort === 'hert' && !d.dood && !d.tam && gezien(s, e, d.x, d.z)); if (d) return R.geefTemklus(s, d, 'lisa'); }
+  if (hk && R.inHok(s, hk).length >= 2 && doet('herder') < 1 && doet('tem') < 1) return R.geefHerderklus(s, hk, 'lisa');
+  if (doet('vis') < 1 && !(ak && s.voorraad.eten > 40)) return R.geefVisklus(s, e, k.x, k.z + 6);
   if (R.heeftKampvuur(s) && doet('rooster') < 1) return R.geefRoosterklus(s);
   if (vrij('houweel') && doet('mijn') < 1) { const r = e.rotsen.filter(r => gezien(s, e, r.x, r.z) && (s.gemijnd[r.id] || 0) < R.STEEN_PER_ROTS).sort((a, b) => d(a) - d(b))[0]; if (r) return R.geefMijnklus(s, r, vrij('houweel').id); }
   if (vrij('bijl')) { const b = e.planten.bomen.filter(b => gezien(s, e, b.x, b.z) && !s.gekapt.includes(b.id) && !s.mensen.some(o => o.taak?.boom === b.id)).sort((a, b) => d(a) - d(b))[0]; return R.geefKapklus(s, b, vrij('bijl').id); }
@@ -30,7 +36,7 @@ while (t < 7200 && !klaar) {
   if (t >= volgende) { volgende = t + 6; if (opdracht()) opdrachten++; }
   for (const v of R.stap(s, e, dt)) { if (v.t === 'klaar') log('klaar  ' + v.type); if (v.t === 'gemaakt') log('gemaakt ' + v.wat + ' voor ' + v.voor); if (v.t === 'geleerd') log('Sam leert ' + v.soort); if (v.t === 'gevonden') log('GEVONDEN ' + v.wat + ' (' + Math.round(deelGezien(s, e) * 100) + '% gezien)'); if (v.t === 'nacht') log('--- dag ' + v.dag + ', in bed: ' + s.mensen.filter(m => m.slaap).length); }
   // loopt er iemand ergens doorheen, of zit er iemand klem?
-  door.tikken++; for (const m of s.mensen) { if (!m.binnen && inIets(m.x, m.z, 0)) { door.mens++; const k = m.id + ' ' + (m.taak?.soort || '-') + ' ' + (m.taak?.fase || ''); waar[k] = (waar[k] || 0) + 1; } if (m.spook > 0) door.spook++; const q = (stil[m.id] ||= { x: m.x, z: m.z, t: 0 }); if (Math.hypot(q.x - m.x, q.z - m.z) > 0.6 || !['loopt', 'draagt', 'waadt'].includes(m.actie)) stil[m.id] = { x: m.x, z: m.z, t: 0 }; else if ((q.t += dt) > 8) { door.klem++; q.t = 0; console.log('  KLEM', m.id, JSON.stringify(m.taak), m.x.toFixed(1), m.z.toFixed(1)); } }
+  door.tikken++; for (const m of s.mensen) { if (!m.binnen && inIets(m.x, m.z, 0, m)) { door.mens++; const k = m.id + ' ' + (m.taak?.soort || '-') + ' ' + (m.taak?.fase || ''); waar[k] = (waar[k] || 0) + 1; } if (m.spook > 0) door.spook++; const q = (stil[m.id] ||= { x: m.x, z: m.z, t: 0 }); if (Math.hypot(q.x - m.x, q.z - m.z) > 0.6 || !['loopt', 'draagt', 'waadt'].includes(m.actie)) stil[m.id] = { x: m.x, z: m.z, t: 0 }; else if ((q.t += dt) > 8) { door.klem++; q.t = 0; console.log('  KLEM', m.id, JSON.stringify(m.taak), m.x.toFixed(1), m.z.toFixed(1)); } }
   for (const d of s.dieren) if (!d.dood && inIets(d.x, d.z, 0)) door.dier++;
   if (s.mensen.some(m => m.honger || m.dorst)) nood += dt; t += dt;
   klaar = !lijst.length && s.gebouwen.every(g => g.klaar);

@@ -2,7 +2,7 @@
 import { maakEiland, ZEE, vrijePlek } from '../src/terrein.js';
 import { inIets } from '../src/botsing.js';
 import { kaart, gezien, deelGezien } from '../src/verkennen.js';
-import { nieuwSpel, stap, geefKapklus, geefHaalklus, geefMijnklus, geefVisklus, geefWrakklus, bouw, magBouwen, heeftKampvuur, opslag, stuur, MENSEN, GEBOUWEN, KAP_SLAGEN, HOUT_PER_BOOM, donker, geefRoosterklus, tempo, geefZaagklus, maakGereedschap, magMaken, geefVerkenklus, geefWaterklus, geefErtsklus, geefJaagklus } from '../src/regels.js';
+import { nieuwSpel, stap, geefKapklus, geefHaalklus, geefMijnklus, geefVisklus, geefWrakklus, bouw, magBouwen, heeftKampvuur, opslag, stuur, MENSEN, GEBOUWEN, KAP_SLAGEN, HOUT_PER_BOOM, donker, geefRoosterklus, tempo, geefZaagklus, maakGereedschap, magMaken, geefVerkenklus, geefWaterklus, geefErtsklus, geefJaagklus, geefZaadklus, geefAkkerklus, geefTemklus, geefHerderklus, inHok, vrijHok } from '../src/regels.js';
 let fout = 0, n = 0; const ok = (v, wat) => { n++; if (!v) { fout++; console.log('FOUT:', wat); } };
 
 const e = maakEiland(); const e2 = maakEiland();
@@ -125,6 +125,8 @@ ok(donker(12) === 0 && donker(19) > 0 && donker(19) < 0.5 && donker(6.2) < 0.4, 
   const c = vers(); c.voorraad.hout = 40; const bomen = bij(c, e.planten.bomen); c.mensen.forEach((m, i) => { m.bijl = true; geefKapklus(c, bomen[i], m.id); });
   const g = bouw(c, e, 'kampvuur', c.kamp.x - 3, c.kamp.z - 6); ok(g.bouwers?.length === 2, 'iedereen bezig: toch twee bouwers'); loop(c, 60, () => heeftKampvuur(c));
   ok(heeftKampvuur(c) && g.bouwers.every(id => wie(c, id).taak?.soort === 'kap'), 'na het bouwen terug naar het kappen');
+  // regressie (26-12): de roosteraar helpt bouwen en gaat daarna terug naar het vuur
+  { const x = vers(); x.gebouwen.push({ id: 'v', type: 'kampvuur', x: x.kamp.x, z: x.kamp.z, klaar: true, straal: 1.6 }); Object.assign(x.voorraad, { hout: 40, vis: 30 }); geefRoosterklus(x, 'fatima'); loop(x, 10); const g2 = bouw(x, e, 'regenton', x.kamp.x - 5, x.kamp.z - 5, ['fatima']).gebouw; loop(x, 90, () => g2?.klaar); loop(x, 3); ok(g2?.klaar && wie(x, 'fatima').taak?.soort === 'rooster', 'Fatima bouwt mee en gaat daarna weer roosteren'); }
   // vakmanschap
   const bouwtijd = (id) => { const x = vers(); x.voorraad.hout = 20; const h = bouw(x, e, 'schuilplek', x.kamp.x - 3, x.kamp.z - 7, [id]).gebouw; wie(x, id).x = h.x + 2.5; wie(x, id).z = h.z; let t = 0; while (!h.klaar && t < 200) { stap(x, e, 0.05); t += 0.05; } return t; };
   ok(bouwtijd('joost') < bouwtijd('henk') * 0.75, 'Joost bouwt duidelijk sneller');
@@ -217,5 +219,25 @@ ok(donker(12) === 0 && donker(19) > 0 && donker(19) < 0.5 && donker(6.2) < 0.4, 
   { const p0 = x.dieren.slice(0, 3).map(d => [d.x, d.z]); let ver = [0, 0, 0]; for (let i = 0; i < 2400; i++) { stap(x, e, 0.05); x.maal = 9; x.dieren.slice(0, 3).forEach((d, j) => { ver[j] = Math.max(ver[j], Math.hypot(d.x - p0[j][0], d.z - p0[j][1])); }); } ok(ver.every(v => v > 2), 'herten bij het huis blijven rondlopen: ' + ver.map(v => v.toFixed(1))); }
   const h = x.mensen[0], hut = x.gebouwen.find(g => g.type === 'hut'); stuur(x, 'henk', hut.x, hut.z); for (let i = 0; i < 1200 && h.taak; i++) stap(x, e, 0.05); ok(!h.taak && !inIets(h.x, h.z, 0.1), 'naar het midden van een hut gestuurd: hij stopt ervoor');
   h.x = hut.x; h.z = hut.z; stuur(x, 'henk', k.x, k.z); for (let i = 0; i < 200; i++) stap(x, e, 0.05); ok(!inIets(h.x, h.z, 0), 'stond hij er al in, dan loopt hij eruit');
+}
+// ---------- akkers en dieren (Bob 26-12) ----------
+{ const vers = () => { const x = nieuwSpel(e); x.maal = 9; x.gezien.fill(1); return x; }, wie = (x, id) => x.mensen.find(m => m.id === id), loop = (x, sec, tot = () => false) => { const ev = []; for (let i = 0; i < sec * 20 && !tot(); i++) { ev.push(...stap(x, e, 0.05)); x.maal = 9; } return ev; };
+  const zet = (x, type, px, pz, id = type) => { const g = { id, type, x: px, z: pz, straal: GEBOUWEN[type].straal, klaar: true, voortgang: 1 }; x.gebouwen.push(g); return g; };
+  const plekVoor = (x, type) => { for (let r = 5; r < 60; r += 1) for (let a = 0; a < 40; a++) { const px = x.kamp.x + Math.cos(a / 40 * 6.283) * r, pz = x.kamp.z + Math.sin(a / 40 * 6.283) * r; if (!magBouwen(x, e, type, px, pz)) return [px, pz]; } };
+  // zaad uit de oude tuin
+  const a = vers(); zet(a, 'werkbank', a.kamp.x + 60, a.kamp.z); Object.assign(a.voorraad, { hout: 200, planken: 200, water: 60 }); ok(magBouwen(a, e, 'akker', a.kamp.x, a.kamp.z) === 'zaad', 'geen akker zonder zaad'); geefZaadklus(a, e, 'mei'); loop(a, 200, () => a.zaad); ok(a.zaad && geefZaadklus(a, e).fout === 'leeg', 'Mei vindt zaad bij de oude ruïne, één keer');
+  a.gekapt = e.planten.bomen.map(b => b.id); const p1 = plekVoor(a, 'akker'); ok(!!p1, 'er is een vlakke plek voor een akker'); const f = zet(a, 'akker', ...p1);
+  const w0 = a.voorraad.water, e0 = a.voorraad.eten; geefAkkerklus(a, f, 'mei'); loop(a, 200, () => f.gewas); ok(f.gewas && a.voorraad.water === w0 - 2, 'gezaaid, kost twee water'); a.uur = 7; loop(a, 330, () => f.gewas && !f.gewas.nat); ok(f.gewas && f.gewas.groei >= 0.5, 'halverwege wil het gewas weer water'); a.uur = 7; loop(a, 400, () => a.voorraad.eten > e0); ok(a.voorraad.eten === e0 + 14 && a.voorraad.water === w0 - 4 && wie(a, 'mei').taak?.soort === 'akker', 'geoogst: veertien eten, en Mei begint opnieuw');
+  // regressie (26-12): de boer loopt langs de rijen, niet na elke rij om de akker heen
+  { const b = vers(); b.voorraad.water = 60; b.gekapt = a.gekapt; const g = zet(b, 'akker', ...p1); wie(b, 'mei').x = g.x - 5; wie(b, 'mei').z = g.z; geefAkkerklus(b, g, 'mei'); let t = 0, buiten = 0, in_ = false; while (!g.gewas && t < 200) { stap(b, e, 0.05); t += 0.05; const m = wie(b, 'mei'), bin = Math.abs(m.x - g.x) < 2.9 && Math.abs(m.z - g.z) < 2.4; if (bin) in_ = true; else if (in_) buiten++; } ok(g.gewas && t < 45 && buiten === 0, 'een akker inzaaien duurt ' + t.toFixed(0) + ' s, zonder omlopen'); }
+  { const b = vers(); b.zaad = true; b.voorraad.water = 9; const g = zet(b, 'akker', ...p1); geefAkkerklus(b, g, 'mei'); loop(b, 60); ok(!g.gewas && b.voorraad.water === 9, 'mensen drinken eerst: met weinig water wordt er niet gezaaid'); }
+  { const b = vers(); b.voorraad.water = 90; const g = zet(b, 'akker', ...p1); loop(b, 100); ok(!g.gewas, 'zonder boer gebeurt er niets'); g.gewas = { groei: 0.2, nat: true }; b.uur = 19.99; loop(b, 1); ok(g.gewas.groei > 0.39, 'gewassen groeien ’s nachts door'); }
+  // dieren
+  const c = vers(); c.gekapt = a.gekapt; zet(c, 'zagerij', c.kamp.x + 60, c.kamp.z); Object.assign(c.voorraad, { hout: 200, planken: 200, eten: 40 }); ok(geefTemklus(c, c.dieren[0], 'lisa').fout === 'hok', 'temmen kan pas met een hok'); const p2 = plekVoor(c, 'hok'); ok(!!p2, 'er is plek voor een hok'); const h = zet(c, 'hok', ...p2);
+  ok(geefTemklus(c, c.dieren.find(d => d.soort === 'bok'), 'lisa').fout === 'weg', 'een bok laat zich niet temmen');
+  const hert = c.dieren[0]; ok(geefTemklus(c, hert, 'lisa').persoon && c.voorraad.eten === 38, 'temmen kost twee eten'); loop(c, 400, () => hert.tam); ok(hert.tam === h.id, 'Lisa lokt een hert naar het hok'); loop(c, 60); ok(Math.abs(hert.x - h.x) < 3.6 && Math.abs(hert.z - h.z) < 2.5, 'en het blijft binnen het hek'); ok(geefJaagklus(c, hert, 'ali').fout === 'weg', 'een tam hert wordt niet gejaagd');
+  geefTemklus(c, c.dieren[1], 'lisa'); loop(c, 400, () => c.dieren[1].tam); geefHerderklus(c, h, 'lisa'); const e1 = c.voorraad.eten; c.uur = 19.99; loop(c, 120, () => c.voorraad.eten > e1); ok(c.voorraad.eten === e1 + 8, 'elke dag melk: twee herten geven acht eten'); const e2 = c.voorraad.eten; loop(c, 60); ok(c.voorraad.eten === e2, 'maar één keer per dag');
+  for (let i = 0; i < 14; i++) { c.uur = 19.99; loop(c, 1); } const l = inHok(c, h); ok(l.length === 5 && new Set(l.map(d => d.id)).size === 5, 'er komen kalfjes, tot het hok vol is: ' + l.length); ok(!vrijHok(c), 'een vol hok is vol');
+  { const b = vers(); b.gekapt = a.gekapt; zet(b, 'hok', ...p2); const d = b.dieren[0]; geefTemklus(b, d, 'henk'); loop(b, 400, () => d.volgt); stuur(b, 'henk', b.kamp.x, b.kamp.z); loop(b, 2); ok(!d.volgt && !d.tam, 'weggeroepen tijdens het lokken: het hert is weer vrij'); }
 }
 console.log(`${n - fout}/${n} goed`); if (fout) process.exit(1);

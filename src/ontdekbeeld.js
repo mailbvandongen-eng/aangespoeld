@@ -28,6 +28,7 @@ export class OntdekBeeld {
   stap(spel, dt) {
     for (const d of spel.dieren) {
       const f = this.dier(d); if (d.weg && !d.dood) d.weg = false; f.groep.visible = !d.weg && gezien(spel, this.e, d.x, d.z); if (!f.groep.visible) { f.groep.position.set(d.x, this.e.hoogte(d.x, d.z), d.z); continue; }
+      if (d.jong !== undefined) f.groep.scale.setScalar(0.5 + 0.5 * d.jong); // een kalfje groeit
       const p = f.groep.position, t = Math.min(1, dt * 9); p.x += (d.x - p.x) * t; p.z += (d.z - p.z) * t; p.y = this.e.hoogte(p.x, p.z);
       let a = d.kijk - f.groep.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); f.groep.rotation.y += a * Math.min(1, dt * 5);
       const [naam, snel] = { graast: ['Eating', 1], kijkt: ['Idle', 1], loopt: ['Walk', 1], vlucht: ['Gallop', 1.1], stoot: ['Attack_Headbutt', 1.1], dood: ['Death', 1.2] }[d.actie] || ['Idle', 1];

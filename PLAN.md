@@ -1,6 +1,6 @@
 # Washed Ashore (map: aangespoeld) — plan
 
-Akkoord Bob 20-12-2026 (basis) en 25-12-2026 (stap A). Stappen B en C akkoord 25-12-2026. Stappen D t/m F: **voorstel, pas bouwen na akkoord per stap**.
+Akkoord Bob 20-12-2026 (basis) en 25-12-2026 (stap A). Stappen B en C akkoord 25-12-2026, D akkoord 26-12-2026. Stappen E en F: **voorstel, pas bouwen na akkoord per stap**.
 
 ## De rode draad
 Elke stap lost een probleem op dat de vorige stap zichtbaar maakt. Zo is er altijd een reden om verder te gaan, zonder levels of opdrachttekst.
@@ -10,7 +10,7 @@ Elke stap lost een probleem op dat de vorige stap zichtbaar maakt. Zo is er alti
 | A. Overleven (0.8.0, klaar) | Honger en dorst; steeds opdrachten geven | Doorwerken, vissen en roosteren, regenton |
 | B. Dorp opbouwen (0.9.0, klaar) | Acht mensen, maar twee zijn genoeg voor het eten: wat doen de anderen? | Werkbank → gereedschap → zagerij → hutten |
 | C. Verkennen (0.10.0, klaar) | Hout en steen bij het strand raken op; ijzer ligt er niet | Mist, verkenner, mijn, bron, dieren, oud wrak |
-| D. Vast voedsel | Elke dag vissen kost veel handen | Akker, bessen, hok met varkens |
+| D. Vast voedsel (0.11.0, klaar) | Elke dag vissen kost veel handen | Zaad, akkers, hok met tamme herten |
 | E. Boot | Het eiland is bekend; wat ligt daar in de verte? | Werf, boot, tweede eiland |
 | F. Stammen | We zijn niet alleen | Ruilen of ruzie, per stam anders (verzonnen stammen) |
 
@@ -26,8 +26,8 @@ Werkbank (gereedschap), zagerij (planken), schuilplek en hut (bedden), zichtbare
 ## C. Verkennen — 0.10.0 (klaar)
 Mist, bron, mijn, wrak met kompas, sporen, herten, smidse, Lisa verzorgt gewonden. Zie CHANGELOG.
 
-## D–F
-Uitwerken als B en C gespeeld zijn. Aanknopingspunten die er al liggen: de sporen (F), het kompas en het opblaasvlot op het strand (E), het hert dat elke ochtend terugkomt (D: temmen in plaats van jagen). Geen eindspel; steeds uitbreiden.
+## E–F
+Uitwerken als B en C gespeeld zijn. Aanknopingspunten die er al liggen: de sporen (F), het kompas en het opblaasvlot op het strand (E). Geen eindspel; steeds uitbreiden.
 
 ## Later
 Eigen stemopnames (nu gratis stemmen), leider kiezen (nog niet, Bob 20-12).

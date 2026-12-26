@@ -2,7 +2,7 @@
 // Vormen: cirkel { x, z, r } of rechthoek { x, z, hx, hz } (halve maten in meters, uit de echte modellen gemeten).
 import { kaart } from './verkennen.js';
 import { ZEE } from './terrein.js';
-const VORM = { hut: { hx: 3.2, hz: 2.6 }, schuilplek: { hx: 1.8, hz: 2.5 }, zagerij: { hx: 3.2, hz: 3.65, dz: 1.05 }, smidse: { hx: 2.95, hz: 2.9, dz: 0.3 }, werkbank: { hx: 0.75, hz: 0.7 }, regenton: { r: 0.6 }, kampvuur: { r: 0.6 } };
+const VORM = { hut: { hx: 3.2, hz: 2.6 }, schuilplek: { hx: 1.8, hz: 2.5 }, zagerij: { hx: 3.2, hz: 3.65, dz: 1.05 }, smidse: { hx: 2.95, hz: 2.9, dz: 0.3 }, werkbank: { hx: 0.75, hz: 0.7 }, regenton: { r: 0.6 }, kampvuur: { r: 0.6 }, akker: { hx: 2.7, hz: 2.2, wie: 'akker' }, hok: { hx: 4.5, hz: 3 } };
 const BOOM = { den: 0.6, boom: 0.6, palm: 0.35, groep: 0.3, rond: 0.35, scherm: 0.35 }, VAK = 4, vast = new WeakMap(), sleutel = (x, z) => Math.floor(x / VAK) * 1000 + Math.floor(z / VAK);
 export function vlotPlek(e) { const x = e.strand.x + 9; let z = e.strand.z + 8; while (e.hoogte(x, z) < ZEE + 0.02 && z > e.strand.z - 20) z -= 0.25; return { x, z: z - 0.5 }; }
 function vasteDingen(e) { // wat op het eiland staat: één keer uitrekenen
@@ -19,7 +19,7 @@ let nu = { groot: [], klein: new Map(), gekapt: new Set(), aantal: -1, spel: nul
 export function zetHindernissen(spel, e, opslag, steenPerRots) { // elke tik van het spel
   const v = vasteDingen(e); if (nu.spel !== spel || nu.aantal !== spel.gekapt.length) { nu.spel = spel; nu.aantal = spel.gekapt.length; nu.gekapt = new Set(spel.gekapt); }
   nu.klein = v.klein; nu.gemijnd = spel.gemijnd; nu.steen = steenPerRots;
-  nu.groot = v.groot.slice(); for (const g of spel.gebouwen) { const f = VORM[g.type]; if (f) nu.groot.push(f.r ? { x: g.x, z: g.z, r: f.r } : { x: g.x, z: g.z + (f.dz || 0), hx: f.hx, hz: f.hz }); }
+  nu.groot = v.groot.slice(); for (const g of spel.gebouwen) { const f = VORM[g.type]; if (f) nu.groot.push(f.r ? { x: g.x, z: g.z, r: f.r } : { x: g.x, z: g.z + (f.dz || 0), hx: f.hx, hz: f.hz, wie: f.wie }); }
   for (const k of spel.kisten) nu.groot.push({ x: k.x, z: k.z, r: 0.5 });
   // de stapels hout en steen naast de opslag
   const n = Math.min(12, Math.floor((spel.voorraad.hout || 0) / 4)), s = Math.min(8, Math.floor((spel.voorraad.steen || 0) / 4));
@@ -27,7 +27,7 @@ export function zetHindernissen(spel, e, opslag, steenPerRots) { // elke tik van
   if (s) nu.groot.push({ x: opslag.x - 3.2 - Math.min(s - 1, 2) * 0.65, z: opslag.z - 1.2 + Math.floor((s - 1) / 3) * 0.45, hx: 0.4 + Math.min(s - 1, 2) * 0.65, hz: 0.4 + Math.floor((s - 1) / 3) * 0.45 });
 }
 function* rond(x, z, m) { // alles in de buurt (m.spook: heel even door kleine dingen heen, als iemand echt klem zit)
-  if (!(m?.spook > 0 && m.klem >= 4)) yield* nu.groot;
+  if (!(m?.spook > 0 && m.klem >= 4)) for (const o of nu.groot) if (!o.wie || o.wie !== m?.taak?.soort) yield o; // de boer mag wél de akker op
   if (m?.spook > 0) return;
   for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of nu.klein.get(sleutel(x + a * VAK, z + b * VAK)) || []) if (o.boom !== undefined ? !nu.gekapt.has(o.boom) : (nu.gemijnd[o.rots] || 0) < nu.steen) yield o;
 }
@@ -40,7 +40,7 @@ function rand(o, x, z, mg, vx, vz) {
   return hx - Math.abs(dx) < hz - Math.abs(dz) ? { x: o.x + (dx >= 0 ? hx : -hx), z } : { x, z: o.z + (dz >= 0 ? hz : -hz) };
 }
 export const MARGE = 0.3, MARGE_DIER = 1.05;
-export function inIets(x, z, mg = 0) { for (const o of rond(x, z)) if (raakt(o, x, z, mg)) return true; return false; }
+export function inIets(x, z, mg = 0, m = null) { for (const o of rond(x, z, m && { taak: m.taak })) if (raakt(o, x, z, mg)) return true; return false; }
 // Een doel dat in iets hards ligt: ga ernaast staan
 export function vrijDoel(m, x, z, mg = MARGE) { for (let i = 0; i < 3; i++) { let ok = true; for (const o of rond(x, z, m)) if (raakt(o, x, z, mg)) { ({ x, z } = o.r ? rand(o, o.x, o.z, mg, m.x, m.z) : rand(o, x, z, mg, m.x, m.z)); ok = false; } if (ok) break; } return { x, z }; }
 // Eén stap van v meter richting (x, z), langs alles wat hard is
@@ -95,10 +95,10 @@ function werkRaster(e) {
   return r;
 }
 export const padVersie = () => R?.versie || 0;
-export function lijnVrij(e, x, z, x2, z2, mg = MARGE) { // kun je hier in een rechte lijn lopen?
-  const l = Math.hypot(x2 - x, z2 - z), n = Math.ceil(l / 0.35); for (let i = 1; i < n; i++) { const px = x + (x2 - x) * i / n, pz = z + (z2 - z) * i / n; if (e.hoogte(px, pz) < ZEE - 0.45 || inIets(px, pz, mg - 0.02)) return false; } return true;
+export function lijnVrij(e, x, z, x2, z2, mg = MARGE, m = null) { // kun je hier in een rechte lijn lopen?
+  const l = Math.hypot(x2 - x, z2 - z), n = Math.ceil(l / 0.35); for (let i = 1; i < n; i++) { const px = x + (x2 - x) * i / n, pz = z + (z2 - z) * i / n; if (e.hoogte(px, pz) < ZEE - 0.45 || inIets(px, pz, mg - 0.02, m)) return false; } return true;
 }
-export function planRoute(e, x, z, x2, z2) {
+export function planRoute(e, x, z, x2, z2, m = null) {
   const r = werkRaster(e), { nx, nz, dicht, boom, g, uit, stempel } = r, vrij = (px, pz) => { const ci = Math.round(px - e.x0), cj = Math.round(pz - e.z0); let b = -1, bd = 1e9; for (let s = 0; s <= 9; s++) { for (let a = -s; a <= s; a++) for (let c = -s; c <= s; c++) { if (Math.max(Math.abs(a), Math.abs(c)) !== s) continue; const i = ci + a, j = cj + c; if (i < 0 || j < 0 || i >= nx || j >= nz || dicht[j * nx + i]) continue; const d = Math.hypot(e.x0 + i - px, e.z0 + j - pz) + boom[j * nx + i]; if (d < bd) { bd = d; b = j * nx + i; } } if (b >= 0 && bd < s) break; } return b; };
   const van = vrij(x, z), naar = vrij(x2, z2); if (van < 0 || naar < 0 || van === naar) return null;
   const nxa = naar % nx, nza = Math.floor(naar / nx), h = (i) => { const a = Math.abs(i % nx - nxa), b = Math.abs(Math.floor(i / nx) - nza); return Math.max(a, b) + 0.414 * Math.min(a, b); };
@@ -112,5 +112,5 @@ export function planRoute(e, x, z, x2, z2) {
   if (!klaar) return null;
   const p = [{ x: x2, z: z2 }]; for (let i = naar; i !== van; i = uit[i]) p.push({ x: e.x0 + i % nx, z: e.z0 + Math.floor(i / nx) }); p.reverse();
   // rechttrekken: zo ver mogelijk vooruit in een rechte lijn
-  const uitk = []; let a = { x, z }, n = 0; while (n < p.length) { let v = n; for (let k = Math.min(p.length - 1, n + 40); k > n; k--) if (lijnVrij(e, a.x, a.z, p[k].x, p[k].z)) { v = k; break; } uitk.push(p[v]); a = p[v]; n = v + 1; } return uitk;
+  const uitk = []; let a = { x, z }, n = 0; while (n < p.length) { let v = n; for (let k = Math.min(p.length - 1, n + 40); k > n; k--) if (lijnVrij(e, a.x, a.z, p[k].x, p[k].z, MARGE, m)) { v = k; break; } uitk.push(p[v]); a = p[v]; n = v + 1; } return uitk;
 }

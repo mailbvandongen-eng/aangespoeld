@@ -1,5 +1,15 @@
 # Aangespoeld — wijzigingen
 
+## 0.11.0 — 26 december 2026
+- Stap D uit PLAN.md (Bob 26-12: "Bouw de akkers en dieren").
+- Zaad: de sporen (oude ruïne) hebben nu een functie; doorzoeken geeft zaad en opent de akker.
+- Akker (10 hout, na werkbank en zaad): zaaien, halverwege water geven, oogsten (14 eten). 2 water per keer, maar alleen als er genoeg drinkwater overblijft. Eén boer verzorgt alle akkers (taak 'akker'). Drie gewassen die zichtbaar groeien (src/akkerbeeld.js). Wolkje boven de akker als er geen boer is.
+- Hok (20 planken, 10 hout, na zagerij): hert aantikken → Tame of Hunt (kleine ring). Temmen kost 2 eten; het hert loopt achter je aan. Hoogstens 5 per hok, elke dag 4 eten en 2 water per volwassen hinde, kalfjes. Bokken zijn niet te temmen.
+- Vaklui: Mei ook akkers, Lisa ook dieren (VAK2).
+- Balans: vissen kost twee mensen; drie akkers één boer, met meer opbrengst.
+- Reparaties: roosteraar die helpt bouwen gaat terug naar het vuur (rauwe vis stapelde zich op); stronken onder gebouwen verdwijnen; bouwmenu past met negen bouwwerken op de telefoon; hertenplaatjes.
+- Getest: tools/test.mjs (1404), tools/balans.mjs (45 minuten, nooit tekort), tools/speel.cjs, beelden licht en donker. Niet getest: echte iPhone.
+
 ## 0.10.1 — 25 december 2026
 - Bob: "Maak alles hard want de herten lopen door de huizen heen."
 - src/botsing.js: alles heeft een vaste vorm, gemeten aan de echte modellen (rechthoek voor gebouwen, ook in aanbouw; cirkel voor bomen, rotsen, kisten, vuur, bron, wrak, sporen, vlot). Ook houtstapels en steenstapels. Mensen en herten gaan voor elkaar opzij.

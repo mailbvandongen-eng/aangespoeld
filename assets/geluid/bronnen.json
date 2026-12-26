@@ -151,5 +151,23 @@
   "duration": 22.1362,
   "username": "XiiiSamples",
   "opmerking": "begin, 2,2 s"
+ },
+ "schep": {
+  "id": 675977,
+  "url": "https://freesound.org/people/craigsmith/sounds/675977/",
+  "name": "S04-30 Digging with shovel; poking ground.wav",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "duration": 5.69723,
+  "username": "craigsmith",
+  "opmerking": "één steek, 0,75 s vanaf 3,95 s"
+ },
+ "melk": {
+  "id": 565964,
+  "url": "https://freesound.org/people/melle_teich/sounds/565964/",
+  "name": "Milking an animal",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "duration": 12.7594,
+  "username": "melle_teich",
+  "opmerking": "4,2 s vanaf 4 s"
  }
 }
