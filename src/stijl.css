@@ -280,3 +280,9 @@ body.inIntro #besturing, #begin:not(.verborgen) ~ #besturing { display: none; }
 
 /* bouwmenu met veel bouwwerken: vier naast elkaar op de telefoon, alles in één keer in beeld (26-12) */
 @media (max-width: 440px) { #bladInhoud .raster { grid-template-columns: repeat(4, 1fr); gap: 7px; } #bladInhoud .raster:has(> :nth-child(-n+3):last-child) { grid-template-columns: repeat(3, 1fr); } #bladInhoud .kaartje { padding: 4px 2px 6px; } #bladInhoud .kaartje img.beeld { width: 60px; height: 60px; } #bladInhoud .kaartje .naam { font-size: 12px; } #bladInhoud .kaartje .prijsRij { flex-wrap: wrap; justify-content: center; gap: 2px 4px; font-size: 12px; } #bladInhoud .kaartje .prijsRij img { width: 17px; height: 17px; } }
+
+/* ruilen met de andere eilanden */
+.ruilKop { display: flex; align-items: center; gap: 10px; margin-right: 54px; } .ruilKop img { width: 64px; height: 64px; } .harten { display: flex; flex-wrap: wrap; gap: 2px; } .harten svg { width: 20px; height: 20px; }
+#bladInhoud svg path { stroke-linecap: round; stroke-linejoin: round; } .harten svg, .ruil .prijsRij svg { fill: none; stroke: var(--zacht); stroke-width: 2; } .harten svg.vol, .ruil .prijsRij svg.vol { fill: #e0453a; stroke: #a32a22; } .ruil .prijsRij svg { width: 34px; height: 34px; }
+.ruilLijst { display: grid; gap: 8px; margin-top: 10px; } @media (min-width: 620px) { .ruilLijst { grid-template-columns: 1fr 1fr; } }
+.ruil { display: grid; grid-template-columns: 1fr 34px 1fr; align-items: center; min-height: 58px; border-radius: 16px; border: 2px solid var(--rand); background: var(--vak); color: var(--tekst); font-size: 18px; font-weight: 800; } .ruil .prijsRij { justify-content: center; } .ruil .prijsRij img { width: 38px; height: 38px; } .ruil .pijl { width: 28px; height: 28px; fill: none; stroke: var(--zacht); stroke-width: 2.6; } .ruil.op { opacity: 0.35; } .ruil:active { transform: scale(0.98); }

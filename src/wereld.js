@@ -275,7 +275,7 @@ export class Wereld {
       if (!sleep && Math.hypot(v.x - v.x0, v.y - v.y0) > 9) { sleep = true; clearTimeout(vakKlok); }
       if (sleep) {
         const g0 = this.naarGrond(vorig.x, vorig.y), g1 = this.naarGrond(v.x, v.y);
-        const dx = g0.x - g1.x, dz = g0.z - g1.z; this.kijk.x += dx; this.kijk.z += dz; this.grens();
+        const dx = g0.x - g1.x, dz = g0.z - g1.z; this.volg = null; this.kijk.x += dx; this.kijk.z += dz; this.grens();
         vaart = { x: dx * 60, z: dz * 60 };
       }
     });
@@ -291,12 +291,13 @@ export class Wereld {
     el.addEventListener('pointerup', los); el.addEventListener('pointercancel', los);
     el.addEventListener('wheel', e => { e.preventDefault(); this.kijk.afstand = Math.max(this.kijk.min, Math.min(this.kijk.max, this.kijk.afstand * (1 + Math.sign(e.deltaY) * 0.1))); }, { passive: false });
   }
-  grens() { const g = this.kijk.grens, k = this.kijk; const l = Math.hypot(k.x - (k.mx || 0), k.z - (k.mz || 0)); if (l > g) { k.x = (k.mx || 0) + (k.x - (k.mx || 0)) * g / l; k.z = (k.mz || 0) + (k.z - (k.mz || 0)) * g / l; } }
+  grens() { if (this.kijk.breed) { const k = this.kijk; k.x = Math.max(-k.breed, Math.min(k.breed, k.x)); k.z = Math.max(-75, Math.min(95, k.z)); return; } const g = this.kijk.grens, k = this.kijk; const l = Math.hypot(k.x - (k.mx || 0), k.z - (k.mz || 0)); if (l > g) { k.x = (k.mx || 0) + (k.x - (k.mx || 0)) * g / l; k.z = (k.mz || 0) + (k.z - (k.mz || 0)) * g / l; } }
 
   // ---------- elke frame ----------
   frame() {
     const dt = Math.min(0.05, this.klok.getDelta()); this.tijd += dt;
     if (this.vaart) { this.kijk.x += this.vaart.x * dt; this.kijk.z += this.vaart.z * dt; this.vaart.x *= Math.pow(0.02, dt); this.vaart.z *= Math.pow(0.02, dt); this.grens(); if (Math.hypot(this.vaart.x, this.vaart.z) < 0.05) this.vaart = null; }
+    if (this.volg) { const p = this.volg(); if (!p) this.volg = null; else { const f = 1 - Math.pow(0.05, dt); this.kijk.x += (p.x - this.kijk.x) * f; this.kijk.z += (p.z - this.kijk.z) * f; } }
     if (this.doelKijk) {
       const d = this.doelKijk, f = 1 - Math.pow(0.03, dt);
       this.kijk.x += (d.x - this.kijk.x) * f; this.kijk.z += (d.z - this.kijk.z) * f; this.kijk.afstand += (d.afstand - this.kijk.afstand) * f;

@@ -169,5 +169,21 @@
   "duration": 12.7594,
   "username": "melle_teich",
   "opmerking": "4,2 s vanaf 4 s"
+ },
+ "hoorn": {
+  "id": 473601,
+  "url": "https://freesound.org/people/CZghost/sounds/473601/",
+  "name": "war_horn.wav",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "duration": 10.8948,
+  "username": "CZghost"
+ },
+ "bel": {
+  "id": 563016,
+  "url": "https://freesound.org/people/florianreichelt/sounds/563016/",
+  "name": "triple bell.mp3",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "duration": 11.413,
+  "username": "florianreichelt"
  }
 }

@@ -2,7 +2,9 @@
 // Vormen: cirkel { x, z, r } of rechthoek { x, z, hx, hz } (halve maten in meters, uit de echte modellen gemeten).
 import { kaart } from './verkennen.js';
 import { ZEE } from './terrein.js';
-const VORM = { hut: { hx: 3.2, hz: 2.6 }, schuilplek: { hx: 1.8, hz: 2.5 }, zagerij: { hx: 3.2, hz: 3.65, dz: 1.05 }, smidse: { hx: 2.95, hz: 2.9, dz: 0.3 }, werkbank: { hx: 0.75, hz: 0.7 }, regenton: { r: 0.6 }, kampvuur: { r: 0.6 }, akker: { hx: 2.7, hz: 2.2, wie: 'akker' }, hok: { hx: 4.5, hz: 3 } };
+import { dorp } from './stammen.js';
+const VORM = { hut: { hx: 3.2, hz: 2.6 }, schuilplek: { hx: 1.8, hz: 2.5 }, zagerij: { hx: 3.2, hz: 3.65, dz: 1.05 }, smidse: { hx: 2.95, hz: 2.9, dz: 0.3 }, werkbank: { hx: 0.75, hz: 0.7 }, regenton: { r: 0.6 }, kampvuur: { r: 0.6 }, akker: { hx: 2.7, hz: 2.2, wie: 'akker' }, hok: { hx: 4.5, hz: 3 }, toren: { r: 1.5 } };
+const HUISMAAT = { k_markt: { hx: 4.4, hz: 3.2 }, k_huisA: { hx: 2.1, hz: 2.1 }, k_huisB: { hx: 2.1, hz: 2.4 }, k_put: { r: 1.1 }, k_tent: { hx: 2.3, hz: 2.3 } };
 const BOOM = { den: 0.6, boom: 0.6, palm: 0.35, groep: 0.3, rond: 0.35, scherm: 0.35 }, VAK = 4, vast = new WeakMap(), sleutel = (x, z) => Math.floor(x / VAK) * 1000 + Math.floor(z / VAK);
 export function vlotPlek(e) { const x = e.strand.x + 9; let z = e.strand.z + 8; while (e.hoogte(x, z) < ZEE + 0.02 && z > e.strand.z - 20) z -= 0.25; return { x, z: z - 0.5 }; }
 function vasteDingen(e) { // wat op het eiland staat: één keer uitrekenen
@@ -13,6 +15,7 @@ function vasteDingen(e) { // wat op het eiland staat: één keer uitrekenen
   const wx = Math.sin(0.9) * 3, wz = Math.cos(0.9) * 3, vl = vlotPlek(e);
   const groot = [{ x: v.mijn.x, z: v.mijn.z - 0.3, hx: 4.1, hz: 5 }, { x: v.bron.x, z: v.bron.z, r: 1.95 }, ...[-1, 0, 1].map(i => ({ x: v.wrak.x + wx * i, z: v.wrak.z + wz * i, r: 2.4 })),
     { x: v.sporen.x, z: v.sporen.z - 2.6, r: 1 }, ...[[-3.3, -0.6], [3.2, -0.9], [2.4, 2.4], [0, 0.8]].map(([a, b]) => ({ x: v.sporen.x + a, z: v.sporen.z + b, r: 0.5 })), { x: vl.x, z: vl.z, r: 1.1 }];
+  if (e.eilanden) for (const id of ['oost', 'west']) { const d = dorp(e, id); for (const h of d.huizen) groot.push({ x: h.x, z: h.z, ...HUISMAAT[h.model] }); for (const m of d.mensen) groot.push({ x: m.x, z: m.z, r: 0.35 }); if (id === 'west') for (const [x, z, r] of [[-4.3, 1, 0.8], [4, -0.5, 0.9], [1.6, -1.6, 0.6], [0, 1, 0.6], [-8, 2.4, 0.8], [8.4, 0.5, 0.5]]) groot.push({ x: d.x + x, z: d.z + z, r }); }
   const d = { klein, groot }; vast.set(e, d); return d;
 }
 let nu = { groot: [], klein: new Map(), gekapt: new Set(), aantal: -1, spel: null, gemijnd: {} };
@@ -112,5 +115,5 @@ export function planRoute(e, x, z, x2, z2, m = null) {
   if (!klaar) return null;
   const p = [{ x: x2, z: z2 }]; for (let i = naar; i !== van; i = uit[i]) p.push({ x: e.x0 + i % nx, z: e.z0 + Math.floor(i / nx) }); p.reverse();
   // rechttrekken: zo ver mogelijk vooruit in een rechte lijn
-  const uitk = []; let a = { x, z }, n = 0; while (n < p.length) { let v = n; for (let k = Math.min(p.length - 1, n + 40); k > n; k--) if (lijnVrij(e, a.x, a.z, p[k].x, p[k].z, MARGE, m)) { v = k; break; } uitk.push(p[v]); a = p[v]; n = v + 1; } return uitk;
+  const uitk = []; let a = { x, z }, n = 0; while (n < p.length) { let v = n; for (const st of [60, 42, 30, 21, 15, 10, 7, 5, 3, 2, 1]) { const k = Math.min(p.length - 1, n + st); if (k > n && lijnVrij(e, a.x, a.z, p[k].x, p[k].z, MARGE, m)) { v = k; break; } } uitk.push(p[v]); a = p[v]; n = v + 1; } return uitk;
 }

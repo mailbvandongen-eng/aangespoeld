@@ -95,6 +95,27 @@ export function maakEiland(zaad = 2026, { breed = 150, diep = 120 } = {}) {
   e.planten.klein = e.planten.klein.filter(k => !e.rotsen.some(r => Math.hypot(r.x - k.x, r.z - k.z) < 2));
   return e;
 }
+// ---------- de hele wereld (Bob 26-12): ons eiland in het midden, de Gardeners in het oosten, de Wreckers in het westen ----------
+// Eén raster voor alles, zodat mist, routes, bomen en bouwen overal hetzelfde werken. Ons eiland blijft precies zoals het was (zelfde nummers en plekken).
+export const VER = 100; // voorbij x = ±100 begint een ander eiland
+export const eilandVan = (x) => x < -VER ? 'west' : x > VER ? 'oost' : 'thuis';
+export function maakWereld() {
+  const thuis = maakEiland(), opt = { breed: 96, diep: 86 }, delen = [['thuis', thuis, 0, 0], ['oost', maakEiland(77, opt), 175, 5], ['west', maakEiland(848, opt), -175, 5]];
+  const x0 = thuis.x0 - 150, z0 = thuis.z0, nx = 489, nz = thuis.nz, h = new Float32Array(nx * nz).fill(ZEE - 3), bos = new Float32Array(nx * nz), kust = new Float32Array(nx * nz).fill(-1);
+  const e = { zaad: thuis.zaad, nx, nz, x0, z0, h, bos, kust, breed: thuis.breed, diep: thuis.diep, strand: thuis.strand, planten: { bomen: [], klein: [] }, rotsen: [], eilanden: {}, delen: [] };
+  delen.forEach(([id, d, dx, dz], n) => {
+    const i0 = Math.round(d.x0 + dx - x0), j0 = Math.round(d.z0 + dz - z0); e.delen.push({ id, i0, j0, nx: d.nx, nz: d.nz });
+    for (let j = 0; j < d.nz; j++) for (let i = 0; i < d.nx; i++) { const a = (j + j0) * nx + i + i0, b = j * d.nx + i; h[a] = d.h[b]; bos[a] = d.bos[b]; kust[a] = d.kust[b]; }
+    for (const b of d.planten.bomen) e.planten.bomen.push(n ? { ...b, id: b.id + n * 10000, x: b.x + dx, z: b.z + dz } : b);
+    for (const k of d.planten.klein) e.planten.klein.push(n ? { ...k, x: k.x + dx, z: k.z + dz } : k);
+    for (const r of d.rotsen) e.rotsen.push(n ? { ...r, id: 'r' + (n * 100 + +r.id.slice(1)), x: r.x + dx, z: r.z + dz } : r);
+    e.eilanden[id] = { id, x: dx, z: dz, strand: { x: d.strand.x + dx, z: d.strand.z + dz, kampX: d.strand.kampX + dx, kampZ: d.strand.kampZ + dz } };
+  });
+  e.hoogte = (x, z) => hoogteOp(e, x, z); e.land = (x, z) => hoogteOp(e, x, z) > ZEE + 0.08;
+  // aanlegplek voor een boot: recht voor het strand, waar het diep genoeg is
+  for (const i of Object.values(e.eilanden)) { let z = i.strand.z; while (e.hoogte(i.strand.x, z) > ZEE - 1 && z < i.strand.z + 30) z += 0.5; i.haven = { x: i.strand.x, z: z + 1.5 }; }
+  return e;
+}
 export function hoogteOp(e, x, z) {
   const fx = (x - e.x0) / STAP, fz = (z - e.z0) / STAP;
   const i = Math.max(0, Math.min(e.nx - 2, Math.floor(fx))), j = Math.max(0, Math.min(e.nz - 2, Math.floor(fz)));

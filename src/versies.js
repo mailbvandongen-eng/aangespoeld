@@ -1,6 +1,16 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '0.12.0', datum: '26 December 2026',
+    tekst: [
+      'A boat: build a dock by the sea. You need the compass from the old wreck. Tap the boat and choose East, West or Home. Up to four people can sail.',
+      'Two new islands to explore, with their own trees and rocks.',
+      'East live the Gardeners. Trade with them and make friends. After a while somebody wants to live with you, if there is a free bed.',
+      'West live the Wreckers. They come to steal from your camp. You hear a horn: tap a thief to chase him away. A watchtower helps. Three gifts make peace.',
+      'Nobody dies. A thief who is caught drops everything.',
+    ],
+  },
+  {
     versie: '0.11.0', datum: '26 December 2026',
     tekst: [
       'Fields: corn, pumpkins and carrots. Search the old ruins for seeds first. One farmer sows, waters and harvests all your fields.',

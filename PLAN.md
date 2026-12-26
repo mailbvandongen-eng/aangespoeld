@@ -1,6 +1,6 @@
 # Washed Ashore (map: aangespoeld) — plan
 
-Akkoord Bob 20-12-2026 (basis) en 25-12-2026 (stap A). Stappen B en C akkoord 25-12-2026, D akkoord 26-12-2026. Stappen E en F: **voorstel, pas bouwen na akkoord per stap**.
+Akkoord Bob 20-12-2026 (basis) en 25-12-2026 (stap A). Stappen B en C akkoord 25-12-2026, D, E en F akkoord 26-12-2026. Alles hieronder is gebouwd; nieuwe stappen eerst voorleggen.
 
 ## De rode draad
 Elke stap lost een probleem op dat de vorige stap zichtbaar maakt. Zo is er altijd een reden om verder te gaan, zonder levels of opdrachttekst.
@@ -11,8 +11,8 @@ Elke stap lost een probleem op dat de vorige stap zichtbaar maakt. Zo is er alti
 | B. Dorp opbouwen (0.9.0, klaar) | Acht mensen, maar twee zijn genoeg voor het eten: wat doen de anderen? | Werkbank → gereedschap → zagerij → hutten |
 | C. Verkennen (0.10.0, klaar) | Hout en steen bij het strand raken op; ijzer ligt er niet | Mist, verkenner, mijn, bron, dieren, oud wrak |
 | D. Vast voedsel (0.11.0, klaar) | Elke dag vissen kost veel handen | Zaad, akkers, hok met tamme herten |
-| E. Boot | Het eiland is bekend; wat ligt daar in de verte? | Werf, boot, tweede eiland |
-| F. Stammen | We zijn niet alleen | Ruilen of ruzie, per stam anders (verzonnen stammen) |
+| E. Boot (0.12.0, klaar) | Het eiland is bekend; wat ligt daar in de verte? | Werf, boot, tweede eiland |
+| F. Stammen (0.12.0, klaar) | We zijn niet alleen | Ruilen of ruzie, per stam anders (verzonnen stammen) |
 
 ## A. Overleven — 0.8.0 (klaar)
 - Kappen, delven, vissen en wrakhout rapen gaan door tot je iets anders zegt. Bouwers, kistenhalers en roosteraars gaan daarna terug naar hun oude werk. Wie wordt weggeroepen houdt zijn lading.
@@ -26,8 +26,13 @@ Werkbank (gereedschap), zagerij (planken), schuilplek en hut (bedden), zichtbare
 ## C. Verkennen — 0.10.0 (klaar)
 Mist, bron, mijn, wrak met kompas, sporen, herten, smidse, Lisa verzorgt gewonden. Zie CHANGELOG.
 
-## E–F
-Uitwerken als B en C gespeeld zijn. Aanknopingspunten die er al liggen: de sporen (F), het kompas en het opblaasvlot op het strand (E). Geen eindspel; steeds uitbreiden.
+## Het verhaal
+Het oude wrak: lang geleden verging hier al een schip. De nazaten leven nog op de andere eilanden, in twee groepen. De Gardeners hadden de tuin bij de oude ruïne; de Wreckers leven van wat ze pakken. Geen echte volken, niemand gaat dood, geen eindspel.
+
+## Ideeën voor daarna (nog geen akkoord)
+- Meer te doen op de andere eilanden: eigen vondsten, een tweede nederzetting.
+- De Wreckers en de Gardeners die met elkaar te maken hebben (vrede tussen hen stichten).
+- Seizoenen en weer.
 
 ## Later
 Eigen stemopnames (nu gratis stemmen), leider kiezen (nog niet, Bob 20-12).

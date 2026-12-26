@@ -1,5 +1,14 @@
 # Aangespoeld — wijzigingen
 
+## 0.12.0 — 26 december 2026
+- Stap E en F uit PLAN.md (Bob 26-12: "Ja bouw alles").
+- Wereld (maakWereld in terrein.js): drie eilanden in één raster (489 x 161 m). Ons eiland is exact gelijk gebleven (zelfde boomnummers en vondsten); opgeslagen spellen worden omgezet (pasGezienAan).
+- Boot (src/zee.js): steiger aan zee (40 planken, 20 hout, 8 ijzer, na smidse en kompas), route over diep water, vier mensen, camera vaart mee. Mensen werken alleen op het eiland waar ze zijn; spullen gaan daar naar het strand of een kampvuur en tellen voor iedereen.
+- Stammen (src/stammen.js), verzonnen: nazaten van het oude schip. Gardeners (oost): vier ruilen, hartjes, Noor (5 hartjes) en Otis (9) komen erbij als er een vrij bed is. Wreckers (west): overval vanaf twee dagen na de boot en dan om de drie dagen, 2 tot 4 dieven, hoogstens 10 stuks per dief; verjagen (soms een wond), uitkijktoren (15 planken, 10 steen), vrede na drie geschenken, daarna ruilen en Rook erbij.
+- Niets kopiëren van bestaande volken; geen doden.
+- Sneller: gewassen, gras en bomen per vak, wat in de mist ligt wordt niet getekend (593.000 driehoeken bij het begin, was 1,1 miljoen).
+- Getest: tools/test.mjs (2470), tools/balans.mjs (90 minuten met boot, ruilen en overval; niemand klem), tools/speel.cjs, beelden. Niet getest: echte iPhone.
+
 ## 0.11.0 — 26 december 2026
 - Stap D uit PLAN.md (Bob 26-12: "Bouw de akkers en dieren").
 - Zaad: de sporen (oude ruïne) hebben nu een functie; doorzoeken geeft zaad en opent de akker.

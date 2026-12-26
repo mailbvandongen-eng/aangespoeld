@@ -23,12 +23,12 @@ Live: https://bobvindt.nl/aangespoeld/ (bron: GitHub Pages).
 ## Testen
 | Wat | Hoe |
 |---|---|
-| Eiland en regels (1404 controles) | `node tools/test.mjs` |
+| Eiland en regels (2470 controles) | `node tools/test.mjs` |
 | Lokale server | `python3 -m http.server 8794 --bind 127.0.0.1` |
 | Echte route in de browser | `node tools/speel.cjs [uitmap]` (standaard /root/aang-test/speel) |
 
 ## Bronnen opnieuw ophalen
-Kenney-pakketten: `tools/kenney.sh <slug> /tmp/aang-dl/kenney` voor `mini-characters`, `survival-kit`, `nature-kit`, `watercraft-kit`; daarna `node tools/modellen.mjs`. Losse bomen uit de KayKit-bosjes: `node tools/bomen.mjs` (schrijft `k_los_*` en `src/bosjes.js`). Haai, fles en ton (Quaternius Pirate Kit, in /tmp/aang-dl/glb): `node tools/zee.mjs`. Dorp (Quaternius via Poly Pizza): `node tools/dorp.mjs`. Vondsten en herten: `node tools/ontdek.mjs`. Gewassen en hek: `node tools/akker.mjs`. Balans van een heel spel: `node tools/balans.mjs`. **Daarna altijd** `node tools/lijst.mjs --weg && node tools/textuur.mjs` (alleen gebruikte modellen, kleine plaatjes). Icoon: `node tools/icoon.cjs`.
+Kenney-pakketten: `tools/kenney.sh <slug> /tmp/aang-dl/kenney` voor `mini-characters`, `survival-kit`, `nature-kit`, `watercraft-kit`; daarna `node tools/modellen.mjs`. Losse bomen uit de KayKit-bosjes: `node tools/bomen.mjs` (schrijft `k_los_*` en `src/bosjes.js`). Haai, fles en ton (Quaternius Pirate Kit, in /tmp/aang-dl/glb): `node tools/zee.mjs`. Dorp (Quaternius via Poly Pizza): `node tools/dorp.mjs`. Vondsten en herten: `node tools/ontdek.mjs`. Gewassen en hek: `node tools/akker.mjs`. Boten en dorpen: `node tools/eilanden.mjs`. Balans van een heel spel: `node tools/balans.mjs`. **Daarna altijd** `node tools/lijst.mjs --weg && node tools/textuur.mjs` (alleen gebruikte modellen, kleine plaatjes). Icoon: `node tools/icoon.cjs`.
 
 ## Makers en licenties
 | Wat | Bron | Maker | Licentie |

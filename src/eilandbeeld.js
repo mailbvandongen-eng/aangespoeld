@@ -34,15 +34,16 @@ export class EilandBeeld {
     this.maakGrond(); this.maakPlanten(); this.zetZee();
   }
   // ---------- grond ----------
-  maakGrond() {
-    const e = this.e, nx = e.nx, nz = e.nz;
+  maakGrond() { for (const d of this.e.delen) this.maakDeel(d); }
+  maakDeel(d) { // alleen de eilanden zelf, niet de zeebodem ertussen
+    const e = this.e, nx = d.nx, nz = d.nz, N = e.nx;
     const geo = new THREE.PlaneGeometry((nx - 1) * STAP, (nz - 1) * STAP, nx - 1, nz - 1); geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position, kleur = new Float32Array(pos.count * 3);
     const zand = new THREE.Color(0xf0dca6), natZand = new THREE.Color(0xd9c08a), gras = new THREE.Color(0x8fca62), grasDonker = new THREE.Color(0x6fb24e), bosGrond = new THREE.Color(0x5e9e45), rots = new THREE.Color(0xa9a59a), c = new THREE.Color();
     for (let k = 0; k < pos.count; k++) {
-      const i = k % nx, j = Math.floor(k / nx), x = e.x0 + i * STAP, z = e.z0 + j * STAP, y = e.h[j * nx + i];
+      const i = k % nx + d.i0, j = Math.floor(k / nx) + d.j0, x = e.x0 + i * STAP, z = e.z0 + j * STAP, y = e.h[j * N + i];
       pos.setXYZ(k, x, y, z);
-      const kust = e.kust[j * nx + i], bos = e.bos[j * nx + i];
+      const kust = e.kust[j * N + i], bos = e.bos[j * N + i];
       const ruis = (Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
       if (y < 0.25 || kust < 0.05) c.copy(y < 0.05 ? natZand : zand);
       else {
@@ -56,12 +57,12 @@ export class EilandBeeld {
     geo.setAttribute('color', new THREE.BufferAttribute(kleur, 3)); geo.computeVertexNormals();
     // zacht verlopend (zoals in Fjordvuur), geen vlakjes
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
-    this.grond = new THREE.Mesh(geo, mat); this.grond.receiveShadow = true; this.groep.add(this.grond);
+    const grond = new THREE.Mesh(geo, mat); grond.receiveShadow = true; this.groep.add(grond);
   }
   zetZee() {
     // ondiep water en schuim volgen de echte kustlijn
     // 1024 punten en tussen de rasterpunten vloeiend ingevuld: een gladde kustlijn, geen trapjes (Bob 21-12)
-    const e = this.e, N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), d = g.createImageData(N, N);
+    const e = this.e, N = 1536, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), d = g.createImageData(N, N);
     const b = Math.max(e.nx, e.nz) * STAP + 60, bx = -b / 2, bz = -b / 2;
     const kustOp = (fi, fj) => (fi < 0 || fj < 0 || fi >= e.nx || fj >= e.nz) ? -1 : e.kust[fj * e.nx + fi];
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -88,8 +89,8 @@ export class EilandBeeld {
     // zware soorten in vakken van 25 meter: wat buiten beeld ligt hoeft de telefoon niet te tekenen (ook niet voor de schaduw).
     // Lichte soorten blijven één geheel: te veel losse tekenopdrachten is ook traag.
     const vakken = []; this.vakken = [];
-    for (const [naam, items] of lijst) { let tri = 0; this.w.mod[naam].scene.traverse(o => { if (o.isMesh) tri += (o.geometry.index?.count || 0) / 3; }); if (tri * items.length < 25000) { vakken.push([naam, items]); continue; }
-      const v = new Map(); for (const it of items) { const k = Math.floor(it.m.elements[12] / 25) + "," + Math.floor(it.m.elements[14] / 25); (v.get(k) || v.set(k, []).get(k)).push(it); } for (const l of v.values()) vakken.push([naam, l]); }
+    for (const [naam, items] of lijst) { let tri = 0; this.w.mod[naam].scene.traverse(o => { if (o.isMesh) tri += (o.geometry.index?.count || 0) / 3; }); if (tri * items.length < 25000) { tri = -1; }
+      const VAK = tri < 0 ? 100 : 25, v = new Map(); for (const it of items) { const k = Math.floor((it.m.elements[12] + 250) / VAK) + "," + Math.floor(it.m.elements[14] / VAK); (v.get(k) || v.set(k, []).get(k)).push(it); } for (const l of v.values()) vakken.push([naam, l]); }
     for (const [naam, items] of vakken) {
       const bron = this.w.mod[naam].scene; bron.updateMatrixWorld(true);
       bron.traverse(o => {
@@ -100,7 +101,7 @@ export class EilandBeeld {
         items.forEach((it, i) => { im.setMatrixAt(i, it.m.clone().multiply(o.matrixWorld));
           // elke plant een eigen tint: een levendiger bos
           const r = Math.abs(Math.sin(it.m.elements[12] * 12.9898 + it.m.elements[14] * 78.233) * 43758.5453) % 1; tint.setHSL(0.27 + (r - 0.5) * 0.08, 0.25, 0.42 + r * 0.16); tint.r = tint.g = tint.b = 1; tint.offsetHSL((r - 0.5) * 0.05, 0, (r - 0.5) * 0.18); im.setColorAt(i, tint); if (it.id) (this.plekken.get(it.id) || this.plekken.set(it.id, []).get(it.id)).push({ im, i, basis: it.m.clone(), lokaal: o.matrixWorld.clone() }); });
-        im.instanceMatrix.needsUpdate = true; im.userData.ids = items.map(it => it.id); im.computeBoundingSphere(); if (naam.startsWith('t_') || naam.startsWith('k_')) this.vakken.push(im); this.groep.add(im); this.inst.push(im);
+        im.instanceMatrix.needsUpdate = true; im.userData.ids = items.map(it => it.id); im.computeBoundingSphere(); this.vakken.push(im); this.groep.add(im); this.inst.push(im);
       });
     }
   }

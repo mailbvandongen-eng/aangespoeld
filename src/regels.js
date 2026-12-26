@@ -1,7 +1,9 @@
 // Game rules without graphics: the survivors, their jobs, the stockpile, buildings and time. Also runs in node (tools/test.mjs).
-import { toeval, vrijePlek, ZEE } from './terrein.js';
+import { toeval, vrijePlek, ZEE, eilandVan } from './terrein.js';
+import { zeeRichting, stapBoot, nieuweBoot, vaar } from './zee.js';
+import { GASTEN, nieuweStammen, dorp, stapGasten, planOverval, stapOverval, jaagWeg } from './stammen.js';
 import { zetHindernissen, zetStap, vrijDoel, kijkKlem, klaarMetLopen, planRoute, lijnVrij, padVersie, duwUitElkaar, inIets, MARGE, MARGE_DIER } from './botsing.js';
-import { kaart, gezien, zie, beginZicht, onbekend } from './verkennen.js';
+import { kaart, gezien, zie, beginZicht, onbekend, pasGezienAan } from './verkennen.js';
 
 // The survivors. Each has a trade (later: skills that matter) and one of three voices.
 export const MENSEN = [
@@ -35,8 +37,9 @@ export const GEBOUWEN = {
 // What someone is good at (Bob 25-12): that work goes faster or better
 export const VAK = { ali: 'vis', joost: 'bouw', fatima: 'rooster', kees: 'mijn', mei: 'verken' };
 const VAK_SNEL = { bouw: 1.6, rooster: 2, mijn: 1.6, zaag: 1.6, akker: 1.6, herder: 1.6 };
+export const GAST_VAK = Object.fromEntries(GASTEN.map(g => [g.id, g.vak]));
 export const VAK2 = { mei: 'akker', lisa: 'herder' }; // a second thing they are good at
-export const vakman = (m, soort) => VAK[m.id] === soort || VAK2[m.id] === soort || m.vak === soort;
+export const vakman = (m, soort) => GAST_VAK[m.id] === soort || VAK[m.id] === soort || VAK2[m.id] === soort || m.vak === soort;
 const IJZER = { kap: 'ijzerbijl', mijn: 'ijzerhouweel', bouw: 'ijzerhamer' };
 const snelheid = (m, soort) => (vakman(m, soort) ? VAK_SNEL[soort] || 1 : 1) * (m[IJZER[soort]] ? 1.5 : 1);
 
@@ -87,6 +90,11 @@ Object.assign(GEBOUWEN, {
   akker: { naam: 'Field', kosten: { hout: 10 }, werk: 50, straal: 3.2, model: 'd_akker', nodig: 'werkbank', zaad: true, vlak: [2.7, 2.2] },
   hok: { naam: 'Pen', kosten: { planken: 20, hout: 10 }, werk: 120, straal: 5, model: 'd_hok', nodig: 'zagerij', vlak: [4.5, 3] },
 });
+// The sea and the others (Bob 26-12)
+Object.assign(GEBOUWEN, {
+  werf: { naam: 'Dock', kosten: { planken: 40, hout: 20, ijzer: 8 }, werk: 260, straal: 1.6, model: 'd_steiger', nodig: 'smidse', kompas: true, kust: true },
+  toren: { naam: 'Watchtower', kosten: { planken: 15, steen: 10 }, werk: 120, straal: 2.1, model: 'k_toren', nodig: 'zagerij' },
+});
 export const GROEI_S = 450, OOGST = 14, AKKER_WATER = 2, WATER_REST = 8;  // seconds to grow; food per harvest; water per round; people drink first
 export const HOK_MAX = 5, MELK = { eten: 4, water: 2 }, TEM_ETEN = 2;     // deer per pen; what one doe gives each day; bait
 Object.assign(GEREEDSCHAP, {
@@ -118,7 +126,8 @@ function legRommel(spel, e) { // in small heaps along the tide line
 const inhoudVan = (w) => w.stam ? { hout: HOUT_PER_BOOM } : w.rommel !== undefined ? ROMMEL[w.rommel][3] : { hout: 2 };
 // Older saves (and a new game): fog, deer, things on the beach, the chest in the old wreck
 export function werkBij(spel, e) {
-  if (spel.gezien) return;
+  spel.stam ||= nieuweStammen();
+  if (spel.gezien) { pasGezienAan(spel, e); return; }
   beginZicht(spel, e); const v = kaart(e).vondsten;
   for (const g of spel.gebouwen) zie(spel, e, g.x, g.z, 16);
   for (const m of spel.mensen) zie(spel, e, m.x, m.z, 12);
@@ -163,17 +172,22 @@ export function nieuwSpel(eiland, nu = Date.now()) {
   };
   werkBij(spel, eiland); return spel;
 }
-export const persoon = (id) => MENSEN.find(m => m.id === id);
+export const persoon = (id) => MENSEN.find(m => m.id === id) || GASTEN.find(m => m.id === id);
 export const heeftKampvuur = (spel) => spel.gebouwen.some(g => g.type === 'kampvuur' && g.klaar);
 // Wood goes to the campfire or the sawmill, whichever is closer (so a sawmill near the forest saves a lot of walking)
+// On another island: the campfire there, or the beach where the boat lies (whatever is brought there counts for everybody)
+const hier = (a, b) => eilandVan(a.x) === eilandVan(b.x);
+export function opslagVan(spel, m) {
+  const i = eilandVan(m.x); if (i === 'thuis' || !grond?.eilanden) return opslag(spel); const v = spel.gebouwen.find(g => g.type === 'kampvuur' && g.klaar && hier(g, m)); if (v) return { x: v.x, z: v.z }; const s = grond.eilanden[i].strand; return { x: s.x - 1.6, z: s.z - 1.5 };
+}
 function leverPlek(spel, m, wat) {
-  const o = opslag(spel); let best = { x: o.x + 1.6, z: o.z - 1.9 };
+  const o = opslagVan(spel, m); let best = { x: o.x + 1.6, z: o.z - 1.9 };
   const type = { hout: 'zagerij', ijzer: 'smidse' }[wat];
-  if (type) for (const g of spel.gebouwen) if (g.klaar && g.type === type) { const a = Math.atan2(m.z - g.z, m.x - g.x), p = { x: g.x + Math.cos(a) * (g.straal + 0.4), z: g.z + Math.sin(a) * (g.straal + 0.4) }; if (Math.hypot(p.x - m.x, p.z - m.z) < Math.hypot(best.x - m.x, best.z - m.z)) best = p; }
+  if (type) for (const g of spel.gebouwen) if (g.klaar && g.type === type && hier(g, m)) { const a = Math.atan2(m.z - g.z, m.x - g.x), p = { x: g.x + Math.cos(a) * (g.straal + 0.4), z: g.z + Math.sin(a) * (g.straal + 0.4) }; if (Math.hypot(p.x - m.x, p.z - m.z) < Math.hypot(best.x - m.x, best.z - m.z)) best = p; }
   return best;
 }
 // Where people bring what they collect: the campfire, or the beach camp until there is one
-export const opslag = (spel) => { const v = spel.gebouwen.find(g => g.type === 'kampvuur' && g.klaar); return v ? { x: v.x, z: v.z } : spel.kamp; };
+export const opslag = (spel) => { const v = spel.gebouwen.find(g => g.type === 'kampvuur' && g.klaar && eilandVan(g.x) === 'thuis'); return v ? { x: v.x, z: v.z } : spel.kamp; };
 export const kanBetalen = (spel, k) => Object.entries(k).every(([g, v]) => (spel.voorraad[g] || 0) >= v);
 
 // ---------- giving orders ----------
@@ -186,6 +200,7 @@ function zetTaak(spel, m, taak) {
   if (oud && m.draagt && LADING[oud.soort]) (m.mee ||= []).push(LADING[oud.soort](spel, oud));
   if (oud?.soort === 'rooster' && oud.fase === 'roosteren') { const w = oud.wat || 'vis'; spel.voorraad[w] = (spel.voorraad[w] || 0) + 1; }
   if (oud?.soort === 'zaag' && oud.bezig) spel.voorraad.hout = (spel.voorraad.hout || 0) + ZAAG_HOUT;
+  if (oud?.soort === 'verjaag') taak.hierna ||= oud.hierna;
   if (oud && taak.soort !== 'loop' && taak.soort !== 'lever' && !DOORGAAND.has(taak.soort)) taak.hierna = oud.soort === 'rooster' && taak.soort !== 'rooster' ? { soort: 'rooster', x: oud.x, z: oud.z, hierna: oud.hierna } : DOORGAAND.has(oud.soort) ? { soort: oud.soort, x: oud.x, z: oud.z, gebouw: oud.gebouw } : oud.hierna;
   m.taak = taak; m.draagt = null; return m;
 }
@@ -208,10 +223,10 @@ function verder(spel, e, m, w) {
 const klaarMet = (spel, e, m) => verder(spel, e, m, m.taak?.hierna);
 // Who does a job: the given person, else whoever is closest and idle (someone who is good at it may come from further away)
 export function kiesPersoon(spel, x, z, { nodig = null, wie = null, vak = null } = {}) {
-  if (wie) { const m = spel.mensen.find(p => p.id === wie); if (m && (!nodig || m[nodig])) return m; if (m) return null; }
+  if (wie) { const m = spel.mensen.find(p => p.id === wie); if (m && (!nodig || m[nodig]) && !m.vaart && eilandVan(m.x) === eilandVan(x)) return m; if (m) return null; }
   let best = null, bd = 1e9;
   for (const m of spel.mensen) {
-    if (nodig && !m[nodig]) continue;
+    if ((nodig && !m[nodig]) || m.vaart || m.taak?.soort === 'aanboord' || eilandVan(m.x) !== eilandVan(x)) continue;
     const d = Math.hypot(m.x - x, m.z - z) + (m.taak && m.taak.soort !== 'loop' ? 50 : 0) - (vak && vakman(m, vak) ? 15 : 0); if (d < bd) { bd = d; best = m; }
   }
   return best;
@@ -241,7 +256,7 @@ export function geefVisklus(spel, eiland, x, z, wie = null) {
 }
 // Roast raw fish at the campfire, one by one, until there is none left (Bob 21-12)
 export function geefRoosterklus(spel, wie = null) {
-  const vuur = spel.gebouwen.find(g => g.type === 'kampvuur' && g.klaar); if (!vuur) return { fout: 'vuur' };
+  const zelf = wie && spel.mensen.find(m => m.id === wie), vuur = spel.gebouwen.find(g => g.type === 'kampvuur' && g.klaar && (!zelf || hier(g, zelf))); if (!vuur) return { fout: 'vuur' };
   if (rauw(spel) < 1 && !spel.mensen.some(m => ['vis', 'jaag'].includes(m.taak?.soort) && m.id !== wie)) return { fout: 'vis' };
   if (!wie && spel.mensen.some(m => m.taak?.soort === 'rooster')) return { fout: 'bezig' };
   const m = kiesPersoon(spel, vuur.x, vuur.z, { wie, vak: 'rooster' }); if (!m) return { fout: 'niemand' };
@@ -314,6 +329,16 @@ export function geefHerderklus(spel, g, wie = null) {
   const m = kiesPersoon(spel, g.x, g.z, { wie, vak: 'herder' }); if (!m) return { fout: 'niemand' };
   zetTaak(spel, m, { soort: 'herder', gebouw: g.id, x: g.x, z: g.z + 3.7, fase: 'kijk', klok: 0 }); return { persoon: m };
 }
+// The boat, the villages, and chasing thieves
+export const geefVaarklus = (spel, e, naar, ids) => vaar(spel, e, naar, ids, zetTaak);
+export function geefBezoekklus(spel, e, id, wie = null) {
+  const p = dorp(e, id).plein, m = kiesPersoon(spel, p.x, p.z, { wie }); if (!m) return { fout: 'niemand' };
+  zetTaak(spel, m, { soort: 'bezoek', stam: id, x: p.x, z: p.z }); return { persoon: m };
+}
+const dichtsteRover = (spel, m, max) => { let b = null, bd = max; for (const r of spel.stam.over?.rovers || []) if (!['weg', 'bang'].includes(r.fase) && !bezet(spel, 'rover', r.id)) { const d = Math.hypot(r.x - m.x, r.z - m.z); if (d < bd) { bd = d; b = r; } } return b; };
+export function geefVerjaagklus(spel, r, wie = null) {
+  const m = kiesPersoon(spel, r.x, r.z, { wie }); if (!m) return { fout: 'niemand' }; zetTaak(spel, m, { soort: 'verjaag', rover: r.id, x: r.x, z: r.z, klok: 0 }); return { persoon: m };
+}
 export function geefZaagklus(spel, g, wie = null) {
   if (g?.type !== 'zagerij' || !g.klaar) return { fout: 'plek' };
   if (spel.mensen.filter(m => m.taak?.soort === 'zaag' && m.taak.gebouw === g.id && m.id !== wie).length >= 2) return { fout: 'bezig' }; // two saws
@@ -341,7 +366,10 @@ export function geefMaakklus(spel, g, wie = null) {
 // Place a building: pay from the stockpile, two people go and build
 export function magBouwen(spel, eiland, type, x, z) {
   const d = GEBOUWEN[type]; if (!d) return 'soort';
-  if (type === 'kampvuur' && spel.gebouwen.some(g => g.type === 'kampvuur')) return 'aantal';
+  if (type === 'kampvuur' && spel.gebouwen.some(g => g.type === 'kampvuur' && eilandVan(g.x) === eilandVan(x))) return 'aantal';
+  if (type === 'werf' && spel.gebouwen.some(g => g.type === 'werf')) return 'aantal';
+  if (d.kompas && !spel.kompas) return 'kompas';
+  if (d.kust && (eilandVan(x) !== 'thuis' || !zeeRichting(eiland, x, z))) return 'kust';
   if (d.nodig && !heeftKlaar(spel, d.nodig)) return 'nodig';
   if (d.zaad && !spel.zaad) return 'zaad';
   if (d.vlak) { const [a, b] = d.vlak, h = [[-a, -b], [a, -b], [-a, b], [a, b], [0, 0]].map(([p, q]) => eiland.hoogte(x + p, z + q)); if (Math.max(...h) - Math.min(...h) > 1.3) return 'schuin'; } // fields and pens need level ground
@@ -350,6 +378,7 @@ export function magBouwen(spel, eiland, type, x, z) {
   const in_ = (o) => Math.hypot(o.x - x, o.z - z) < d.straal + 0.2;
   if (eiland.planten.bomen.some(b => in_(b) && !spel.gekapt.includes(b.id)) || eiland.rotsen.some(r => in_(r) && (spel.gemijnd[r.id] || 0) < STEEN_PER_ROTS)) return 'bos';
   if (spel.gebouwen.some(g => Math.hypot(g.x - x, g.z - z) < g.straal + d.straal + 0.4)) return 'plek';
+  for (const id of Object.keys(kaart(eiland).dorpen)) { const v = kaart(eiland).dorpen[id]; if (Math.hypot(v.x - x, v.z - z) < 14 + d.straal) return 'plek'; }
   if (Object.values(kaart(eiland).vondsten).some(v => v.id && Math.hypot(v.x - x, v.z - z) < v.straal + d.straal + 1)) return 'plek';
   if (spel.kisten.some(k => !k.open && Math.hypot(k.x - x, k.z - z) < d.straal + 1)) return 'plek';
   if (!gezien(spel, eiland, x, z)) return 'mist';
@@ -360,10 +389,11 @@ export function bouw(spel, eiland, type, x, z, wie = []) {
   const fout = magBouwen(spel, eiland, type, x, z); if (fout) return { fout };
   const d = GEBOUWEN[type]; for (const [k, v] of Object.entries(d.kosten)) spel.voorraad[k] -= v;
   const g = { id: type + '_' + spel.gebouwen.length + '_' + Math.round(x * 10), type, x, z, straal: d.straal, voortgang: 0, klaar: false, draai: 0 };
+  if (d.kust) { const w = zeeRichting(eiland, x, z); g.draai = w.h; g.zee = { x: w.x, z: w.z }; }
   spel.gebouwen.push(g);
   // two people: idle ones first, otherwise the closest workers (they go back to their work afterwards)
   const ver = (m) => Math.hypot(m.x - x, m.z - z) + (m.taak && m.taak.soort !== 'loop' ? 100 : 0) + (m.taak?.soort === 'bouw' ? 200 : 0) - (vakman(m, 'bouw') ? 15 : 0);
-  const bouwers = [], kandidaten = wie.length ? wie : spel.mensen.slice().sort((a, b) => ver(a) - ver(b)).slice(0, 2).map(m => m.id);
+  const bouwers = [], kandidaten = wie.length ? wie : spel.mensen.filter(m => !m.vaart && hier(m, g)).sort((a, b) => ver(a) - ver(b)).slice(0, 2).map(m => m.id);
   for (const id of kandidaten) { const r = geefBouwklus(spel, g, id); if (r.persoon) bouwers.push(r.persoon.id); }
   return { gebouw: g, bouwers };
 }
@@ -376,7 +406,7 @@ function verwond(spel, m, ev) { // hurt: walk to the nurse by itself, and back t
 }
 function stapZicht(spel, e, ev) {
   const v = kaart(e).vondsten, r = spel.kompas ? KOMPAS : 1;
-  for (const m of spel.mensen) if (!m.binnen && zie(spel, e, m.x, m.z, (vakman(m, 'verken') ? ZICHT_MEI : ZICHT) * r)) {
+  for (const m of spel.mensen) if (!m.binnen && !m.vaart && zie(spel, e, m.x, m.z, (vakman(m, 'verken') ? ZICHT_MEI : ZICHT) * r)) {
     ev.push({ t: 'zicht' });
     for (const id of ['bron', 'mijn', 'wrak', 'sporen']) if (!spel.gevonden[id] && gezien(spel, e, v[id].x, v[id].z)) { spel.gevonden[id] = spel.dag; ev.push({ t: 'gevonden', wat: id, id: m.id, x: v[id].x, z: v[id].z }); }
     if (!spel.gevonden.herten) { const d = spel.dieren.find(d => !d.dood && gezien(spel, e, d.x, d.z)); if (d) { spel.gevonden.herten = spel.dag; ev.push({ t: 'gevonden', wat: 'herten', id: m.id, x: d.x, z: d.z }); } }
@@ -427,15 +457,17 @@ export function stap(spel, eiland, dt) {
       const l = inHok(spel, g); for (const d of l) { if (d.jong < 1) d.jong = Math.min(1, d.jong + 0.5); d.melk = true; }
       if (l.filter(d => !(d.jong < 1)).length >= 2 && l.length < HOK_MAX && kans(spel) < 0.6) { spel.dieren.push({ id: 'j' + spel.dag + g.id, soort: 'hert', tam: g.id, jong: 0, melk: false, thuisX: g.x, thuisZ: g.z, x: g.x + 1, z: g.z, kijk: 0, klok: 0, actie: 'kijkt' }); ev.push({ t: 'geboren', x: g.x, z: g.z }); }
     }
-    ev.push({ t: 'nacht', dag: spel.dag }); }
+    planOverval(spel); ev.push({ t: 'nacht', dag: spel.dag }); }
   stapEten(spel, dt, ev);
+  stapBoot(spel, eiland, dt, ev); if (eiland.eilanden) { stapOverval(spel, eiland, dt, ev, loopNaar, opslag); if (telZicht % 20 === 0) stapGasten(spel, eiland, ev); }
+  if (spel.stam.over?.fase === 'land') for (const m of spel.mensen) if (!m.taak && !m.vaart && !m.gewond && volwassen(m)) { const r = dichtsteRover(spel, m, 14); if (r) geefVerjaagklus(spel, r, m.id); } // whoever is idle nearby helps at once
   // tools ordered but nobody at the bench: someone without work picks it up
-  for (const g of spel.gebouwen) if (g.klaar && g.rij?.length && !spel.mensen.some(m => m.taak?.soort === 'maak' && m.taak.gebouw === g.id)) { const vrij = spel.mensen.find(m => !m.taak); if (vrij) geefMaakklus(spel, g, vrij.id); }
+  for (const g of spel.gebouwen) if (g.klaar && g.rij?.length && !spel.mensen.some(m => m.taak?.soort === 'maak' && m.taak.gebouw === g.id)) { const vrij = spel.mensen.find(m => !m.taak && !m.vaart && hier(m, g)); if (vrij) geefMaakklus(spel, g, vrij.id); }
   // a building site where nobody works any more: someone without work goes on with it
-  for (const g of spel.gebouwen) if (!g.klaar && !spel.mensen.some(m => m.taak?.soort === 'bouw' && m.taak.gebouw === g.id)) { const vrij = spel.mensen.find(m => !m.taak); if (vrij) geefBouwklus(spel, g, vrij.id); }
+  for (const g of spel.gebouwen) if (!g.klaar && !spel.mensen.some(m => m.taak?.soort === 'bouw' && m.taak.gebouw === g.id)) { const vrij = spel.mensen.find(m => !m.taak && !m.vaart && hier(m, g)); if (vrij) geefBouwklus(spel, g, vrij.id); }
   const henk = spel.mensen.find(m => m.id === 'henk');
   for (const m of spel.mensen) stapPersoon(spel, eiland, m, dt * tempo(m) * (m !== henk && henk && Math.hypot(m.x - henk.x, m.z - henk.z) < HENK_STRAAL ? HENK_SNEL : 1), ev);
-  duwUitElkaar([...spel.mensen.filter(m => !m.binnen && (m.actie === 'staat' || m.actie === 'loopt' || m.actie === 'draagt')), ...spel.dieren.filter(d => !d.dood && !d.tam)], dt);
+  duwUitElkaar([...spel.mensen.filter(m => !m.binnen && !m.vaart && (m.actie === 'staat' || m.actie === 'loopt' || m.actie === 'draagt')), ...spel.dieren.filter(d => !d.dood && !d.tam)], dt);
   return ev;
 }
 function loopNaar(m, x, z, snel, dt) {
@@ -473,9 +505,9 @@ function breng(spel, m, dt, ev, pak) { // walk to the store and drop it there
   m.actie = 'draagt'; return false;
 }
 function stapPersoon(spel, e, m, dt, ev) {
-  const t = m.taak; m.actie = 'staat'; m.binnen = false;
+  const t = m.taak; m.actie = 'staat'; m.binnen = false; if (m.vaart) { m.actie = 'zit'; return; }
   if (!t) { if (m.mee?.length) m.taak = { soort: 'lever' }; return; }
-  if (t.soort === 'lever') { const o = opslag(spel); if (loopNaar(m, o.x + 1.6, o.z - 1.9, LOOP, dt)) { leverMee(spel, m, ev); m.taak = null; } else m.actie = 'loopt'; return; }
+  if (t.soort === 'lever') { const o = opslagVan(spel, m); if (loopNaar(m, o.x + 1.6, o.z - 1.9, LOOP, dt)) { leverMee(spel, m, ev); m.taak = null; } else m.actie = 'loopt'; return; }
   if (t.soort === 'loop') { if (loopNaar(m, t.x, t.z, LOOP, dt)) { m.taak = null; ev.push({ t: 'aangekomen', id: m.id }); } else m.actie = 'loopt'; return; }
   // stand next to the target
   const naast = (afstand) => { if (t.px === undefined) { const a = Math.atan2(m.z - t.z, m.x - t.x); t.px = t.x + Math.cos(a) * afstand; t.pz = t.z + Math.sin(a) * afstand; } return loopNaar(m, t.px, t.pz, LOOP, dt); };
@@ -484,10 +516,19 @@ function stapPersoon(spel, e, m, dt, ev) {
     t.klok += dt; loopNaar(m, t.x, t.z, LOOP * 0.7, dt); m.actie = 'loopt'; return; // carefully
   }
   if (t.soort === 'verzorg') {
-    const lisa = spel.mensen.find(p => p.id === LISA), verband = (spel.voorraad.verband || 0) > 0; if (!m.gewond) { klaarMet(spel, e, m); return; }
+    const lisa = spel.mensen.find(p => p.id === LISA && !p.vaart && hier(p, m)), verband = (spel.voorraad.verband || 0) > 0; if (!m.gewond) { klaarMet(spel, e, m); return; }
     if (!verband && lisa && Math.hypot(lisa.x - m.x, lisa.z - m.z) > 1.4) { loopNaar(m, lisa.x, lisa.z, LOOP, dt); m.actie = 'loopt'; return; }
+    if (!verband && !lisa) { klaarMet(spel, e, m); return; } // nobody here who can help: it heals overnight
     m.actie = 'zit'; t.klok += dt / 0.6; if (t.klok > VERZORG_S) { if (verband) spel.voorraad.verband--; m.gewond = false; ev.push({ t: 'genezen', id: m.id }); klaarMet(spel, e, m); }
     return;
+  }
+  if (t.soort === 'aanboord') { if (loopNaar(m, t.x, t.z, LOOP * 1.2, dt) || Math.hypot(m.x - t.x, m.z - t.z) < 1.6) { m.vaart = true; m.taak = null; m.x = spel.boot.x; m.z = spel.boot.z; ev.push({ t: 'instap', id: m.id }); } else m.actie = 'loopt'; return; }
+  if (t.soort === 'bezoek') { if (loopNaar(m, t.x, t.z, LOOP, dt)) { m.taak = null; m.kijk = Math.PI; ev.push({ t: 'bezoek', stam: t.stam, id: m.id }); } else m.actie = 'loopt'; return; }
+  if (t.soort === 'verjaag') {
+    const q = spel.stam.over?.rovers.find(q => q.id === t.rover); if (!q || q.fase === 'weg' || q.fase === 'bang') { const n = dichtsteRover(spel, m, 40); if (n) { t.rover = n.id; t.klok = 0; return; } klaarMet(spel, e, m); return; }
+    if (Math.hypot(q.x - m.x, q.z - m.z) > 1.5) { loopNaar(m, q.x, q.z, LOOP * 1.45, dt); m.actie = 'rent'; t.klok = 0; return; }
+    m.kijk = Math.atan2(q.x - m.x, q.z - m.z); m.actie = 'vecht'; q.kijk = m.kijk + Math.PI; q.klok -= dt; t.klok += dt; if (t.klok < 1) return;
+    jaagWeg(spel, q, ev); if (kans(spel) < (m.bijl || m.hamer ? 0.1 : 0.25)) verwond(spel, m, ev); return;
   }
   if (t.soort === 'zaad') {
     if (t.fase === 'heen') { if (loopNaar(m, t.x, t.z, LOOP, dt)) { t.fase = 'zoek'; t.klok = 0; } else m.actie = 'loopt'; return; }
@@ -607,7 +648,7 @@ function stapPersoon(spel, e, m, dt, ev) {
     if (t.fase === 'terug') { if (breng(spel, m, dt, ev, { vis: 2 })) { t.fase = 'heen'; t.vangst = 0; t.doelX = 0; m.taak = t; } return; }
   }
   if (t.soort === 'rooster') {
-    const vuur = spel.gebouwen.find(g => g.type === 'kampvuur' && g.klaar); if (!vuur) { klaarMet(spel, e, m); return; }
+    const vuur = spel.gebouwen.find(g => g.type === 'kampvuur' && g.klaar && hier(g, m)); if (!vuur) { klaarMet(spel, e, m); return; }
     if (t.fase === 'heen') { if (loopNaar(m, t.x, t.z, LOOP, dt)) { t.fase = 'pak'; } else m.actie = 'loopt'; return; }
     m.kijk = Math.atan2(t.vuurX - m.x, t.vuurZ - m.z); m.actie = 'roostert';
     if (t.fase === 'pak') { if (rauw(spel) < 1) { if (spel.mensen.some(p => ['vis', 'jaag'].includes(p.taak?.soort))) { m.actie = 'staat'; return; } /* wait for the fishers */ klaarMet(spel, e, m); ev.push({ t: 'klaarRoosteren', id: m.id }); return; } t.wat = spel.voorraad.vlees > 0 ? 'vlees' : 'vis'; spel.voorraad[t.wat]--; t.fase = 'roosteren'; t.klok = 0; ev.push({ t: 'rooster', wat: t.wat, id: m.id, x: t.vuurX, z: t.vuurZ }); return; }
@@ -643,7 +684,7 @@ function stapPersoon(spel, e, m, dt, ev) {
     m.kijk = Math.atan2(g.x - m.x, g.z - m.z); m.actie = 'bouwt'; t.klok += dt;
     g.voortgang = Math.min(1, g.voortgang + dt * snelheid(m, 'bouw') * (m.hamer ? HAMER_SNEL : 1) / GEBOUWEN[g.type].werk);
     if (t.klok > 1.1) { t.klok = 0; ev.push({ t: 'timmer', id: m.id, x: g.x, z: g.z }); }
-    if (g.voortgang >= 1) { g.klaar = true; ev.push({ t: 'klaar', gebouw: g.id, type: g.type, id: m.id }); for (const p of spel.mensen) if (p.taak?.soort === 'bouw' && p.taak.gebouw === g.id) { leer(spel, p, 'bouw', ev); klaarMet(spel, e, p); } }
+    if (g.voortgang >= 1) { g.klaar = true; if (g.type === 'werf') nieuweBoot(spel, e); ev.push({ t: 'klaar', gebouw: g.id, type: g.type, id: m.id }); for (const p of spel.mensen) if (p.taak?.soort === 'bouw' && p.taak.gebouw === g.id) { leer(spel, p, 'bouw', ev); klaarMet(spel, e, p); } }
     return;
   }
   if (t.soort === 'haal') {
@@ -651,7 +692,7 @@ function stapPersoon(spel, e, m, dt, ev) {
     if (t.fase === 'heen') { if (loopNaar(m, kist.x, kist.z + 0.9, LOOP, dt)) { t.fase = 'open'; t.klok = 0; } else m.actie = 'loopt'; return; }
     if (t.fase === 'open') { m.kijk = Math.atan2(kist.x - m.x, kist.z - m.z); m.actie = 'pakt'; t.klok += dt; if (t.klok > 1.2) { kist.open = true; t.fase = 'terug'; m.draagt = 'kist'; ev.push({ t: 'open', kist: kist.id, id: m.id }); } return; }
     if (t.fase === 'terug') {
-      const o = opslag(spel);
+      const o = opslagVan(spel, m);
       if (loopNaar(m, o.x - 1.6, o.z - 1.9, DRAAG, dt)) {
         m.draagt = null; pakUit(spel, kist, m, ev); leverMee(spel, m, ev); klaarMet(spel, e, m);
       } else m.actie = 'draagt';
