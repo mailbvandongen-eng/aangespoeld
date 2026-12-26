@@ -1,9 +1,9 @@
 // De andere mensen (Bob 26-12): nazaten van het oude schip, in twee verzonnen groepen. Regels zonder three.js.
 // Oost, de Gardeners: vriendelijk. Ruilen levert vriendschap op (hartjes) en na een tijd komen er mensen bij je wonen.
 // West, de Wreckers: komen spullen stelen. Verjagen kan, een uitkijktoren helpt, en met drie geschenken sluit je vrede. Niemand gaat dood.
-import { eilandVan } from './terrein.js';
-import { kaart } from './verkennen.js';
+import { kaart, zie, gezien } from './verkennen.js';
 import { zeeRoute, vaarNaar } from './zee.js';
+import { kelder, niveau } from './posten.js';
 export const GASTEN = [
   { id: 'noor', naam: 'Noor', beroep: 'Gardener', model: 'm_Worker_Female', huid: 0xd8a884, stem: 'c', van: 'oost', hart: 5, vak: 'akker' },
   { id: 'otis', naam: 'Otis', beroep: 'Shipwright', model: 'm_Casual2_Male', huid: 0x8d5a3b, stem: 'a', van: 'oost', hart: 9, vak: 'bouw' },
@@ -25,11 +25,13 @@ export function ruil(spel, e, id, i, ev) {
   const s = spel.stam[id], a = aanbod(spel, id)[i]; if (!a || a.op) return { fout: 'op' }; if (!bijDorp(spel, e, id)) return { fout: 'ver' }; if (!betaal(spel, a.geef)) return { fout: 'geld' };
   if (a.krijg) for (const [g, v] of Object.entries(a.krijg)) spel.voorraad[g] = (spel.voorraad[g] || 0) + v; else s.gaf.push(i);
   s.hart = Math.min(HART_MAX, s.hart + 1); ev.push({ t: 'geruild', stam: id });
+  { const b = id === 'oost' && kaart(e).bronnen.oost; if (b && !gezien(spel, e, b.x, b.z)) { zie(spel, e, b.x, b.z, 12); (spel.gevonden ||= {}).oost_bron = spel.dag; ev.push({ t: 'zicht' }, { t: 'gevonden', wat: b.wat, x: b.x, z: b.z }); } } // wie ruilt, hoort waar de klei ligt
   if (id === 'west' && !s.vrede && s.gaf.length === GESCHENK.length) { s.vrede = true; ev.push({ t: 'vrede' }); }
   return { ok: true };
 }
+export const BEDDEN = { hut: 2, schuilplek: 4, steenhuis: 4 }; // en in het dorpshuis twee per stap
 // Wie mee wil: genoeg vriendschap én een vrij bed
-export const bedden = (spel) => spel.gebouwen.reduce((t, g) => t + (g.klaar ? { hut: 2, schuilplek: 4 }[g.type] || 0 : 0), 0);
+export const bedden = (spel) => spel.gebouwen.reduce((t, g) => t + (g.klaar ? BEDDEN[g.type] || 0 : 0), 2 * niveau(spel));
 export function stapGasten(spel, e, ev) {
   for (const g of GASTEN) if (!spel.mensen.some(m => m.id === g.id) && spel.stam[g.van].hart >= g.hart && (g.van !== 'west' || spel.stam.west.vrede) && bedden(spel) > spel.mensen.length && bijDorp(spel, e, g.van)) {
     const p = dorp(e, g.van).plein; spel.mensen.push({ id: g.id, x: p.x + 1.5, z: p.z + 0.8, taak: null, draagt: null, bijl: true, houweel: false, hamer: g.vak === 'bouw', slaap: null }); ev.push({ t: 'erbij', id: g.id, x: p.x, z: p.z }); return; }
@@ -55,7 +57,7 @@ export function stapOverval(spel, e, dt, ev, loopNaar, opslag) {
       r.actie = 'staat'; if (r.fase === 'weg') continue; r.klok += dt;
       for (const g of spel.gebouwen) if (g.klaar && g.type === 'toren' && r.fase !== 'bang' && Math.hypot(g.x - r.x, g.z - r.z) < TOREN_ZICHT) { g.klok = (g.klok || 0) + dt; if (g.klok > 2.5) { g.klok = 0; ev.push({ t: 'torenschot', x: g.x, z: g.z, naarX: r.x, naarZ: r.z }); jaagWeg(spel, r, ev); } }
       if (r.fase === 'heen') { if (r.klok < 0) continue; const i = +r.id.slice(5); if (loopNaar(r, p.x + Math.cos(i * 1.7 + 2.6) * 2.3, p.z + Math.sin(i * 1.7 + 2.6) * 2.3, 2.1, dt)) { r.fase = 'pak'; r.klok = 0; } else r.actie = 'loopt'; }
-      else if (r.fase === 'pak') { r.actie = 'pakt'; r.kijk = Math.atan2(p.x - r.x, p.z - r.z); if (r.klok > 3.5) { const kan = ['eten', 'planken', 'ijzer', 'hout'].filter(g => (spel.voorraad[g] || 0) >= 4), g = kan[(+r.id.slice(5) + spel.dag) % (kan.length || 1)]; if (g) { const n = Math.min(BUIT, Math.floor(spel.voorraad[g] / 2)); spel.voorraad[g] -= n; r.buit = { [g]: n }; ev.push({ t: 'gestolen', id: r.id, buit: r.buit, x: r.x, z: r.z }); } r.fase = 'terug'; } }
+      else if (r.fase === 'pak') { r.actie = 'pakt'; r.kijk = Math.atan2(p.x - r.x, p.z - r.z); if (r.klok > 3.5) { const kan = ['eten', 'planken', 'ijzer', 'hout', 'klei'].filter(g => (spel.voorraad[g] || 0) >= 4 + kelder(spel)), g = kan[(+r.id.slice(5) + spel.dag) % (kan.length || 1)]; if (g) { const n = Math.min(BUIT, Math.floor((spel.voorraad[g] - kelder(spel)) / 2)); spel.voorraad[g] -= n; r.buit = { [g]: n }; ev.push({ t: 'gestolen', id: r.id, buit: r.buit, x: r.x, z: r.z }); } r.fase = 'terug'; } }
       else if (loopNaar(r, o.wal.x + (+r.id.slice(5) - 1) * 0.8, o.wal.z, r.fase === 'bang' ? 3.3 : 1.7, dt)) r.fase = 'weg'; else r.actie = r.fase === 'bang' ? 'rent' : 'draagt';
     }
     if (o.rovers.every(r => r.fase === 'weg')) { o.fase = 'gaat'; o.gang = 0; o.route = zeeRoute(e, o, o.thuis); ev.push({ t: 'overvalKlaar', kwijt: o.rovers.some(r => r.buit) }); } return;

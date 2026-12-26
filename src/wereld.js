@@ -208,11 +208,11 @@ export class Wereld {
     MODELLEN = await (await fetch('./assets/modellen.json')).json();
     // KayKit-natuur (zoals in Fjordvuur): één gedeelde kleurenkaart
     const atlas = await new THREE.TextureLoader().loadAsync('./assets/beeld/hexagons_medieval.png'); atlas.colorSpace = THREE.SRGBColorSpace; atlas.flipY = false;
-    this.atlasMat = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.85, metalness: 0 });
+    this.atlasMat = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.85, metalness: 0 }); const atlasKleur = this.atlasMat.clone(); atlasKleur.vertexColors = true; // met de schaduw uit Blender (tools/blender/gebouwen.py)
     let klaar = 0;
     await Promise.all(MODELLEN.map(async (naam) => {
       const g = await l.loadAsync(`./assets/modellen/${naam}.glb`);
-      g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; for (const m of [].concat(o.material)) if (m.metalness > 0.2) { m.metalness = 0.05; m.roughness = Math.max(0.6, m.roughness); } /* metaal zonder omgeving wordt zwart */ if (naam.startsWith('k_') && naam !== 'k_bijl' && !o.material.map) o.material = this.atlasMat; } });
+      g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material.name === 'atlas') { o.material = atlasKleur; return; } for (const m of [].concat(o.material)) if (m.metalness > 0.2) { m.metalness = 0.05; m.roughness = Math.max(0.6, m.roughness); } /* metaal zonder omgeving wordt zwart */ if (naam.startsWith('k_') && naam !== 'k_bijl' && !o.material.map) o.material = this.atlasMat; } });
       this.mod[naam] = g; voortgang?.(++klaar / MODELLEN.length);
     }));
     // echte vlam- en rookplaatjes (Kenney Particle Pack, CC0)

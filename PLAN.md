@@ -14,6 +14,16 @@ Elke stap lost een probleem op dat de vorige stap zichtbaar maakt. Zo is er alti
 | E. Boot (0.12.0, klaar) | Het eiland is bekend; wat ligt daar in de verte? | Werf, boot, tweede eiland |
 | F. Stammen (0.12.0, klaar) | We zijn niet alleen | Ruilen of ruzie, per stam anders (verzonnen stammen) |
 
+## Vervolg (akkoord Bob 27-12: "Bouw stap 1 t/m 4"), naar Warcraft 2 en Boom Beach
+Je dorp groeit, daardoor kun je verder varen, en wat je daar vindt laat je dorp weer groeien.
+
+| Stap | Wat | Stand |
+|---|---|---|
+| G. Dorpshuis | Huis → burcht → kasteel; elke stap nieuwe gebouwen; kelder tegen dieven | 0.13.0 klaar |
+| H. Buitenposten | Klei alleen op andere eilanden; post, twee mensen, vrachtbootje | 0.13.0 klaar |
+| I. Landen | Kampen van de Wreckers: zichtvelden, landingsplek kiezen, lichtkogel, rook, hoorn, loketen, vlag; of een geschenk | bezig |
+| J. Meer eilanden | Zeekaart met wolken, hogere torens, zes eilandjes met iets eigens, terugpakken | bezig |
+
 ## A. Overleven — 0.8.0 (klaar)
 - Kappen, delven, vissen en wrakhout rapen gaan door tot je iets anders zegt. Bouwers, kistenhalers en roosteraars gaan daarna terug naar hun oude werk. Wie wordt weggeroepen houdt zijn lading.
 - Drie maaltijden per dag (8, 13, 18 uur): ieder 1 eten en 1 water. Tekort = 25% trager per soort, nooit dood, meteen over als er weer iets is.

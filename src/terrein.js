@@ -97,15 +97,24 @@ export function maakEiland(zaad = 2026, { breed = 150, diep = 120 } = {}) {
 }
 // ---------- de hele wereld (Bob 26-12): ons eiland in het midden, de Gardeners in het oosten, de Wreckers in het westen ----------
 // Eén raster voor alles, zodat mist, routes, bomen en bouwen overal hetzelfde werken. Ons eiland blijft precies zoals het was (zelfde nummers en plekken).
-export const VER = 100; // voorbij x = ±100 begint een ander eiland
-export const eilandVan = (x) => x < -VER ? 'west' : x > VER ? 'oost' : 'thuis';
+export const VER = 100, VERZ = 92; // voorbij x = ±100 begint een ander eiland; voorbij z = ±92 liggen de kleine eilanden (Bob 27-12)
+// de kleine eilanden: midden, maat en zaad. Alleen wie er met de boot heen gaat komt er.
+export const KLEIN = [
+  { id: 'palm', x: 60, z: -146, zaad: 311 }, { id: 'schat', x: -60, z: -146, zaad: 415 }, { id: 'rif', x: 182, z: -137, zaad: 523 },
+  { id: 'ijzer', x: -182, z: -137, zaad: 641 }, { id: 'tuin', x: 180, z: 145, zaad: 733 }, { id: 'rots', x: -180, z: 145, zaad: 877 },
+];
+export const EILANDEN = ['thuis', 'oost', 'west', ...KLEIN.map(k => k.id)];
+export const eilandVan = (x, z) => z < -VERZ ? (x < -121 ? 'ijzer' : x < 0 ? 'schat' : x < 121 ? 'palm' : 'rif') : z > VERZ && Math.abs(x) > 90 ? (x < 0 ? 'rots' : 'tuin') : x < -VER ? 'west' : x > VER ? 'oost' : 'thuis';
+const eilandBij = (p) => eilandVan(p.x, p.z);
+export { eilandBij };
 export function maakWereld() {
-  const thuis = maakEiland(), opt = { breed: 96, diep: 86 }, delen = [['thuis', thuis, 0, 0], ['oost', maakEiland(77, opt), 175, 5], ['west', maakEiland(848, opt), -175, 5]];
-  const x0 = thuis.x0 - 150, z0 = thuis.z0, nx = 489, nz = thuis.nz, h = new Float32Array(nx * nz).fill(ZEE - 3), bos = new Float32Array(nx * nz), kust = new Float32Array(nx * nz).fill(-1);
+  const thuis = maakEiland(), opt = { breed: 96, diep: 86 }, mini = { breed: 58, diep: 52 };
+  const delen = [['thuis', thuis, 0, 0], ['oost', maakEiland(77, opt), 175, 5], ['west', maakEiland(848, opt), -175, 5], ...KLEIN.map(k => [k.id, maakEiland(k.zaad, mini), k.x, k.z])];
+  const x0 = thuis.x0 - 150, z0 = thuis.z0 - RAND_Z, nx = 489, nz = thuis.nz + 2 * RAND_Z, h = new Float32Array(nx * nz).fill(ZEE - 3), bos = new Float32Array(nx * nz), kust = new Float32Array(nx * nz).fill(-1);
   const e = { zaad: thuis.zaad, nx, nz, x0, z0, h, bos, kust, breed: thuis.breed, diep: thuis.diep, strand: thuis.strand, planten: { bomen: [], klein: [] }, rotsen: [], eilanden: {}, delen: [] };
   delen.forEach(([id, d, dx, dz], n) => {
     const i0 = Math.round(d.x0 + dx - x0), j0 = Math.round(d.z0 + dz - z0); e.delen.push({ id, i0, j0, nx: d.nx, nz: d.nz });
-    for (let j = 0; j < d.nz; j++) for (let i = 0; i < d.nx; i++) { const a = (j + j0) * nx + i + i0, b = j * d.nx + i; h[a] = d.h[b]; bos[a] = d.bos[b]; kust[a] = d.kust[b]; }
+    for (let j = 0; j < d.nz; j++) for (let i = 0; i < d.nx; i++) { if (j + j0 < 0 || j + j0 >= nz || i + i0 < 0 || i + i0 >= nx) continue; const a = (j + j0) * nx + i + i0, b = j * d.nx + i; if (d.kust[b] < kust[a]) continue; h[a] = d.h[b]; bos[a] = d.bos[b]; kust[a] = d.kust[b]; }
     for (const b of d.planten.bomen) e.planten.bomen.push(n ? { ...b, id: b.id + n * 10000, x: b.x + dx, z: b.z + dz } : b);
     for (const k of d.planten.klein) e.planten.klein.push(n ? { ...k, x: k.x + dx, z: k.z + dz } : k);
     for (const r of d.rotsen) e.rotsen.push(n ? { ...r, id: 'r' + (n * 100 + +r.id.slice(1)), x: r.x + dx, z: r.z + dz } : r);
@@ -116,6 +125,7 @@ export function maakWereld() {
   for (const i of Object.values(e.eilanden)) { let z = i.strand.z; while (e.hoogte(i.strand.x, z) > ZEE - 1 && z < i.strand.z + 30) z += 0.5; i.haven = { x: i.strand.x, z: z + 1.5 }; }
   return e;
 }
+export const RAND_Z = 120; // meters zee en eilandjes boven en onder de oude kaart (een veelvoud van CEL: zie pasGezienAan)
 export function hoogteOp(e, x, z) {
   const fx = (x - e.x0) / STAP, fz = (z - e.z0) / STAP;
   const i = Math.max(0, Math.min(e.nx - 2, Math.floor(fx))), j = Math.max(0, Math.min(e.nz - 2, Math.floor(fz)));

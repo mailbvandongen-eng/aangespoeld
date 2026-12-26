@@ -1,5 +1,5 @@
 // Verkennen: wat ligt waar op het eiland, wat heeft de groep al gezien, en hoe loop je om het water heen. Zonder three.js (ook voor node).
-import { helling, ZEE, eilandVan } from './terrein.js';
+import { helling, ZEE, eilandVan, EILANDEN, RAND_Z } from './terrein.js';
 export const CEL = 3;                                  // de mist gaat in vakjes van 3 meter
 const cache = new WeakMap();
 // Eenmalig per eiland: raster, welke vakjes je lopend kunt bereiken, en de vondsten
@@ -10,12 +10,13 @@ export function kaart(e) {
   k.land = new Uint8Array(nx * nz); for (let i = 0; i < nx * nz; i++) k.land[i] = e.hoogte(k.x(i), k.z(i)) > ZEE - 0.1 ? 1 : 0;
   k.buren = (i) => { const x = i % nx, r = []; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const a = x + dx, j = Math.floor(i / nx) + dz; if (a >= 0 && j >= 0 && a < nx && j < nz && k.land[j * nx + a] && k.land[Math.floor(i / nx) * nx + a] && k.land[j * nx + x]) r.push(j * nx + a); } return r; };
   k.bereik = new Uint8Array(nx * nz); const rij = [k.vak(e.strand.kampX, e.strand.kampZ)]; k.bereik[rij[0]] = 1; while (rij.length) for (const b of k.buren(rij.pop())) if (!k.bereik[b]) { k.bereik[b] = 1; rij.push(b); }
-  // de andere eilanden: 2 = oost, 3 = west (elk apart te verkennen)
-  for (const [n, id] of [[2, 'oost'], [3, 'west']]) { const i = e.eilanden?.[id]; if (!i) continue; const r = [k.vak(i.strand.kampX, i.strand.kampZ)]; k.bereik[r[0]] = n; while (r.length) for (const b of k.buren(r.pop())) if (!k.bereik[b]) { k.bereik[b] = n; r.push(b); } }
+  // de andere eilanden: 2 = oost, 3 = west, 4 en verder = de kleine (elk apart te verkennen)
+  for (const id of EILANDEN.slice(1)) { const n = EILANDEN.indexOf(id) + 1; const i = e.eilanden?.[id]; if (!i) continue; const r = [k.vak(i.strand.kampX, i.strand.kampZ)]; k.bereik[r[0]] = n; while (r.length) for (const b of k.buren(r.pop())) if (!k.bereik[b]) { k.bereik[b] = n; r.push(b); } }
   k.dorpen = {}; for (const [n, id] of [[2, 'oost'], [3, 'west']]) if (e.eilanden?.[id]) k.dorpen[id] = zoekDorp(e, k, n, e.eilanden[id].strand);
-  k.vondsten = zoekVondsten(e, k); cache.set(e, k);
+  k.vondsten = zoekVondsten(e, k); k.bronnen = zoekBronnen(e, k); cache.set(e, k);
   // geen bomen, struiken of rotsen dwars door een vondst heen
   for (const d of Object.values(k.dorpen)) { const v = (p) => Math.hypot(p.x - d.x, p.z - d.z) > 13; e.planten.bomen = e.planten.bomen.filter(v); e.rotsen = e.rotsen.filter(v); e.planten.klein = e.planten.klein.filter(p => Math.hypot(p.x - d.x, p.z - d.z) > 10); }
+  for (const b of Object.values(k.bronnen)) { const v = (p) => Math.hypot(p.x - b.x, p.z - b.z) > 5; e.planten.bomen = e.planten.bomen.filter(v); e.rotsen = e.rotsen.filter(v); e.planten.klein = e.planten.klein.filter(v); }
   const vrij = (p) => !Object.values(k.vondsten).some(v => v.id && Math.hypot(v.x - p.x, v.z - p.z) < v.straal + 1.2 || (v.id && p.z > v.z && p.z < v.z + v.straal + 8 && Math.abs(p.x - v.x) < v.straal)); // en vrij zicht vanaf de voorkant
   e.planten.bomen = e.planten.bomen.filter(vrij); e.planten.klein = e.planten.klein.filter(vrij); e.rotsen = e.rotsen.filter(vrij); return k;
 }
@@ -23,6 +24,15 @@ export function kaart(e) {
 function zoekDorp(e, k, n, s) {
   let best = null, bs = -1e9; for (let i = 0; i < k.bereik.length; i++) if (k.bereik[i] === n) { const x = k.x(i), z = k.z(i), ver = Math.hypot(x - s.kampX, z - s.kampZ); if (ver < 20 || ver > 44) continue; let lo = 9, hi = -9; for (let a = 0; a < 12; a++) for (const r of [5, 10]) { const y = e.hoogte(x + Math.cos(a / 12 * 6.283) * r, z + Math.sin(a / 12 * 6.283) * r); lo = Math.min(lo, y); hi = Math.max(hi, y); } if (lo < 0.5) continue; const sc = -(hi - lo) * 10 - Math.abs(ver - 28) * 0.3; if (sc > bs) { bs = sc; best = { x, z }; } }
   return best;
+}
+// wat er op andere eilanden te halen is en thuis niet: een vlakke plek, een eindje van het strand en van het dorp
+export const BRON_OP = { oost: 'klei' };
+function zoekBronnen(e, k) {
+  const uit = {}; for (const [id, wat] of Object.entries(BRON_OP)) {
+    const n = EILANDEN.indexOf(id) + 1, s = e.eilanden?.[id]?.strand, d = k.dorpen[id]; if (!s) continue; let best = null, bs = -1e9;
+    for (let i = 0; i < k.bereik.length; i++) if (k.bereik[i] === n) { const x = k.x(i), z = k.z(i), ver = Math.hypot(x - s.kampX, z - s.kampZ); if (ver < 9 || ver > 34 || (d && Math.hypot(d.x - x, d.z - z) < 22)) continue; let lo = 9, hi = -9; for (let a = 0; a < 10; a++) for (const r of [3, 7]) { const y = e.hoogte(x + Math.cos(a * 0.628) * r, z + Math.sin(a * 0.628) * r); lo = Math.min(lo, y); hi = Math.max(hi, y); } if (lo < 0.35) continue; const sc = -(hi - lo) * 10 - Math.abs(ver - 17) * 0.4; if (sc > bs) { bs = sc; best = { id, wat, x, z }; } }
+    if (best) uit[id] = best;
+  } return uit;
 }
 function zoekVondsten(e, k) {
   const kx = e.strand.kampX, kz = e.strand.kampZ, plekken = []; for (let i = 0; i < k.nx * k.nz; i++) if (k.bereik[i] === 1) { const x = k.x(i), z = k.z(i); plekken.push({ x, z, y: e.hoogte(x, z), ver: Math.hypot(x - kx, z - kz), hel: Math.max(helling(e, x, z), helling(e, x + 2, z), helling(e, x - 2, z), helling(e, x, z + 3)) }); }
@@ -52,13 +62,16 @@ export function beginZicht(spel, e) { // het strand waar je aanspoelt en de zee 
 }
 // Het dichtstbijzijnde onbekende stuk dat je lopend kunt bereiken (liefst in de buurt van waar je heen wees)
 export function onbekend(spel, e, x, z, bezet = []) {
-  const k = kaart(e), hier = { thuis: 1, oost: 2, west: 3 }[eilandVan(x)]; let best = null, bd = 1e9;
+  const k = kaart(e), hier = EILANDEN.indexOf(eilandVan(x, z)) + 1; let best = null, bd = 1e9;
   for (let i = 0; i < k.bereik.length; i++) if (k.bereik[i] === hier && !spel.gezien[i]) { const px = k.x(i), pz = k.z(i); let d = Math.hypot(px - x, pz - z); for (const b of bezet) if (Math.hypot(b.x - px, b.z - pz) < 22) d += 60; /* twee verkenners niet dezelfde kant op */ if (d < bd) { bd = d; best = { x: px, z: pz }; } }
   return best;
 }
 export const deelGezien = (spel, e) => { const k = kaart(e); let a = 0, b = 0; for (let i = 0; i < k.bereik.length; i++) if (k.bereik[i] === 1) { b++; a += spel.gezien[i]; } return a / b; };
-// een opgeslagen spel van vóór de andere eilanden: de kaart was kleiner (64 vakjes breed), schuif hem op zijn plek
+// een opgeslagen spel van vóór de andere eilanden: de kaart was kleiner, schuif hem op zijn plek
 export function pasGezienAan(spel, e) {
-  const k = kaart(e), oud = spel.gezien; if (!oud || oud.length === k.nx * k.nz) return; const nieuw = new Array(k.nx * k.nz).fill(0), schuif = 50;
-  if (oud.length === 64 * k.nz) for (let j = 0; j < k.nz; j++) for (let i = 0; i < 64; i++) nieuw[j * k.nx + i + schuif] = oud[j * 64 + i]; spel.gezien = nieuw;
+  const k = kaart(e), oud = spel.gezien; if (!oud || oud.length === k.nx * k.nz) return; const rand = RAND_Z / CEL, nzOud = k.nz - 2 * rand, nieuw = new Array(k.nx * k.nz).fill(0);
+  const [breed, schuif] = oud.length === 64 * nzOud ? [64, 50] : [k.nx, 0]; // tot 0.11: alleen ons eiland; 0.12: drie eilanden naast elkaar
+  if (oud.length === breed * nzOud) for (let j = 0; j < nzOud; j++) for (let i = 0; i < breed; i++) nieuw[(j + rand) * k.nx + i + schuif] = oud[j * breed + i];
+  for (let i = 0; i < nieuw.length; i++) if (!k.land[i] && k.z(i) > e.strand.z - 3 && Math.abs(k.x(i)) < 80) nieuw[i] = 1; // de zee voor het strand
+  spel.gezien = nieuw;
 }

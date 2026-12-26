@@ -1,5 +1,5 @@
 // De boot en de zee (Bob 26-12). Regels zonder three.js. Een boot vaart met hoogstens vier mensen tussen de drie eilanden.
-import { ZEE, eilandVan } from './terrein.js';
+import { ZEE, eilandBij } from './terrein.js';
 import { zie } from './verkennen.js';
 export const BOOT_MAX = 4, VAART = 7;
 // Een plek aan de kust voor de steiger: waar is het dichtstbijzijnde diepe water?
@@ -10,9 +10,13 @@ export function zeeRichting(e, x, z) {
 // Route over diep water (A* op 5 meter), daarna rechtgetrokken
 const diep = (e, x, z) => e.hoogte(x, z) < ZEE - 0.75;
 const lijn = (e, a, b) => { const l = Math.hypot(b.x - a.x, b.z - a.z); for (let d = 2; d < l; d += 2) if (!diep(e, a.x + (b.x - a.x) * d / l, a.z + (b.z - a.z) * d / l)) return false; return true; };
+const rasters = new WeakMap();
+function zeeRaster(e) { // één keer: waar is het diep genoeg? Ook 60 m ten zuiden van de kaart
+  if (rasters.has(e)) return rasters.get(e); const C = 5, nx = Math.floor(e.nx / C), nz = Math.floor((e.nz + 60) / C), ok = new Uint8Array(nx * nz), r = { C, nx, nz, ok, px: (i) => e.x0 + (i % nx + 0.5) * C, pz: (i) => e.z0 + (Math.floor(i / nx) + 0.5) * C };
+  for (let i = 0; i < nx * nz; i++) { let o = 1; for (const [a, b] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]]) if (!diep(e, r.px(i) + a, r.pz(i) + b)) o = 0; ok[i] = o; } rasters.set(e, r); return r;
+}
 export function zeeRoute(e, van, naar) {
-  const C = 5, nx = Math.floor(e.nx / C), nz = Math.floor((e.nz + 60) / C), px = (i) => e.x0 + (i % nx + 0.5) * C, pz = (i) => e.z0 + (Math.floor(i / nx) + 0.5) * C, ok = new Uint8Array(nx * nz); // ook 60 m ten zuiden van de kaart
-  for (let i = 0; i < nx * nz; i++) { let o = 1; for (const [a, b] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]]) if (!diep(e, px(i) + a, pz(i) + b)) o = 0; ok[i] = o; }
+  const { C, nx, nz, ok, px, pz } = zeeRaster(e);
   const dicht = (p) => { let b = -1, bd = 1e9; for (let i = 0; i < nx * nz; i++) if (ok[i]) { const d = Math.hypot(px(i) - p.x, pz(i) - p.z); if (d < bd) { bd = d; b = i; } } return b; };
   const s = dicht(van), t = dicht(naar), g = new Map([[s, 0]]), uit = new Map(), open = new Map([[s, 0]]);
   while (open.size) { let i = -1, f = 1e9; for (const [a, v] of open) if (v < f) { f = v; i = a; } open.delete(i); if (i === t) break; const cx = i % nx, cz = Math.floor(i / nx);
@@ -31,12 +35,12 @@ export function nieuweBoot(spel, e) { const w = spel.gebouwen.find(g => g.type =
 // Iemand stuurt de boot weg: de bemanning loopt eerst naar de steiger
 export function vaar(spel, e, naar, ids, zetTaak) {
   const b = spel.boot; if (!b || b.fase !== 'ligt') return { fout: 'weg' }; if (naar === b.plaats) return { fout: 'hier' };
-  const ploeg = spel.mensen.filter(m => ids.includes(m.id) && !m.vaart && eilandVan(m.x) === b.plaats).slice(0, BOOT_MAX); if (!ploeg.length) return { fout: 'niemand' };
+  const ploeg = spel.mensen.filter(m => ids.includes(m.id) && !m.vaart && eilandBij(m) === b.plaats).slice(0, BOOT_MAX); if (!ploeg.length && ids.length) return { fout: 'niemand' }; // zonder mensen mag ook: zo roep je de boot terug
   const p = instap(spel, e, b.plaats); for (const m of ploeg) zetTaak(spel, m, { soort: 'aanboord', x: p.x, z: p.z }); Object.assign(b, { fase: 'laadt', naar, ploeg: ploeg.map(m => m.id), klok: 0 }); return { ploeg };
 }
 export function stapBoot(spel, e, dt, ev) {
   const b = spel.boot; if (!b) return;
-  if (b.fase === 'laadt') { b.klok += dt; const onderweg = spel.mensen.filter(m => m.taak?.soort === 'aanboord').length; b.aan = spel.mensen.filter(m => m.vaart).map(m => m.id); if (onderweg && b.klok < 90) return; for (const m of spel.mensen) if (m.taak?.soort === 'aanboord') m.taak = null; if (!b.aan.length) { b.fase = 'ligt'; return; } b.fase = 'vaart'; b.gang = 0; b.route = zeeRoute(e, b, ligplek(spel, e, b.naar)); ev.push({ t: 'afvaart', naar: b.naar }); return; }
+  if (b.fase === 'laadt') { b.klok += dt; const onderweg = spel.mensen.filter(m => m.taak?.soort === 'aanboord').length; b.aan = spel.mensen.filter(m => m.vaart).map(m => m.id); if (onderweg && b.klok < 90) return; for (const m of spel.mensen) if (m.taak?.soort === 'aanboord') m.taak = null; if (!b.aan.length && b.ploeg?.length) { b.fase = 'ligt'; return; } b.fase = 'vaart'; b.gang = 0; b.route = zeeRoute(e, b, ligplek(spel, e, b.naar)); ev.push({ t: 'afvaart', naar: b.naar }); return; }
   if (b.fase !== 'vaart') return;
   const er = vaarNaar(b, null, VAART, dt); b.zie = (b.zie || 0) - dt; if (b.zie <= 0) { b.zie = 0.3; if (zie(spel, e, b.x, b.z, 17)) ev.push({ t: 'zicht' }); }
   for (const m of spel.mensen) if (m.vaart) { m.x = b.x; m.z = b.z; }

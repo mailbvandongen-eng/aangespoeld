@@ -1,13 +1,14 @@
 // De boot, het schip van de Wreckers, de dorpen met hun bewoners en de dieven, in beeld.
 import { THREE } from './wereld.js';
 import { dorp } from './stammen.js';
-import { gezien } from './verkennen.js';
-import { ZEE } from './terrein.js';
+import { gezien, kaart } from './verkennen.js';
+import { ZEE, eilandBij } from './terrein.js';
 const DEK = [[0, 0.9], [0.45, -0.2], [-0.45, -0.3], [0, -1.2]], DEKHOOG = 1.05, SCH = 0.55;
 const BEWONERS = { oost: [['m_Worker_Female', 0xd8a884, 'noor'], ['m_Casual2_Male', 0x8d5a3b, 'otis'], ['m_Doctor_Male_Old', 0xf0cfae], ['m_Casual3_Female', 0xb57c55]], west: [['m_Pirate_Female', 0xf0c8a8, 'rook'], ['m_Pirate_Male', 0xe0ac84], ['m_Pirate_Male', 0x7a4a2e]] };
 export class ZeeBeeld {
   constructor(w, e, api) {
     this.w = w; this.e = e; this.a = api; this.groep = new THREE.Group(); w.groep.add(this.groep); this.bewoners = []; this.rovers = new Map(); this.schoten = [];
+    this.sloepen = new Map(); for (const b of Object.values(kaart(e).bronnen)) if (b.wat === 'klei') { const o = w.kloon('o_kleiput'); o.scale.setScalar(2.3); const h = (x, z) => e.hoogte(b.x + x, b.z + z); o.position.set(b.x, (h(1.5, 0) + h(-1.5, 0) + h(0, 1.5) + h(0, -1.5)) / 4 + 0.02, b.z); o.rotation.set(-Math.atan2(h(0, 1.5) - h(0, -1.5), 3), 0, Math.atan2(h(1.5, 0) - h(-1.5, 0), 3)); o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); this.groep.add(o); }
     for (const id of ['oost', 'west']) { const d = dorp(e, id);
       for (const h of d.huizen) { const o = w.kloon(h.model); o.scale.setScalar(h.schaal); o.position.set(h.x, e.hoogte(h.x, h.z) - 0.08, h.z); o.rotation.y = h.draai; o.traverse(m => { if (m.isMesh) m.castShadow = true; }); this.groep.add(o); }
       if (id === 'west') { const v = w.kloon('b_vlag'); v.scale.setScalar(2); v.position.set(d.x + 3.4, e.hoogte(d.x + 3.4, d.z + 4), d.z + 4); this.groep.add(v);
@@ -18,9 +19,20 @@ export class ZeeBeeld {
   schip(naam) { const o = this.w.kloon(naam); o.scale.setScalar(SCH); o.traverse(m => { if (m.isMesh) m.castShadow = true; }); const g = new THREE.Group(); g.add(o); this.groep.add(g); return g; }
   zetSchip(g, b, dt) { const t = performance.now() / 1000; g.position.x += (b.x - g.position.x) * Math.min(1, dt * 8); g.position.z += (b.z - g.position.z) * Math.min(1, dt * 8); g.position.y = ZEE - 0.35 + Math.sin(t * 1.3) * 0.07; let d = b.kijk - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); g.rotation.y += d * Math.min(1, dt * 4); g.children[0].rotation.set(Math.sin(t * 0.9) * 0.025, 0, Math.sin(t * 1.1) * 0.045);
     if (b.fase === 'vaart' || b.fase === 'komt' || b.fase === 'gaat') if (Math.random() < dt * 16) this.w.stof.zet({ x: b.x - Math.sin(b.kijk) * 2 + (Math.random() - 0.5) * 1.4, y: ZEE - 0.02, z: b.z - Math.cos(b.kijk) * 2 + (Math.random() - 0.5) * 1.4, vy: 0, maat: 0.28, groei: 0.9, vervaag: true, duur: 1.4, r: 0.95, g: 0.98, b: 1 }); }
+  // de vrachtbootjes van de buitenposten: een roeiboot met de lading erin
+  stapSloepen(spel, dt) {
+    const LAST = { klei: ['z_klei', 1.9], ijzer: ['z_erts', 1.2], eten: ['f_pompoen', 0.6], steen: ['resource-stone', 2.4] };
+    for (const g of spel.gebouwen) if (g.type === 'post' && g.sloep) {
+      const s = g.sloep; let o = this.sloepen.get(g.id); if (!o) { o = new THREE.Group(); const b = this.w.kloon('boat-row-large'); b.traverse(m => { if (m.isMesh) m.castShadow = true; }); o.add(b); o.position.set(s.x, 0, s.z); const wat = kaart(this.e).bronnen[eilandBij(g)]?.wat, [n, m] = LAST[wat] || LAST.klei; o.userData.last = [0.35, -0.35, -1].map((z, i) => { const l = this.w.kloon(n); l.scale.setScalar(m); l.position.set((i % 2) * 0.1, 0.35, z); l.rotation.y = i * 1.4; o.add(l); return l; }); this.groep.add(o); this.sloepen.set(g.id, o); }
+      const t = performance.now() / 1000 + g.x, k = Math.min(1, dt * 8); o.position.x += (s.x - o.position.x) * k; o.position.z += (s.z - o.position.z) * k; o.position.y = ZEE - 0.12 + Math.sin(t * 1.5) * 0.05; let d = s.kijk - o.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.rotation.y += d * Math.min(1, dt * 4); o.rotation.z = Math.sin(t * 1.2) * 0.05;
+      const vol = s.fase === 'laadt' ? Math.min(3, Math.floor((g.voor || 0) / 5)) : s.n ? 3 : 0; o.userData.last.forEach((l, i) => { l.visible = i < vol; });
+      if (['heen', 'terug'].includes(s.fase) && Math.random() < dt * 7) this.w.stof.zet({ x: s.x - Math.sin(s.kijk) * 1.4 + (Math.random() - 0.5) * 0.7, y: ZEE - 0.02, z: s.z - Math.cos(s.kijk) * 1.4 + (Math.random() - 0.5) * 0.7, vy: 0, maat: 0.2, groei: 0.7, vervaag: true, duur: 1.2, r: 0.95, g: 0.98, b: 1 });
+    }
+  }
   // waar staat nummer i aan boord?
   dek(i) { const g = this.boot, [x, z] = DEK[i % 4], c = Math.cos(g.rotation.y), s = Math.sin(g.rotation.y); return { x: g.position.x + x * c + z * s, y: g.position.y + DEKHOOG, z: g.position.z - x * s + z * c, kijk: g.rotation.y }; }
   stap(spel, dt) {
+    this.stapSloepen(spel, dt);
     if (spel.boot) { if (!this.boot) { this.boot = this.schip('b_schip'); this.boot.position.set(spel.boot.x, 0, spel.boot.z); this.boot.rotation.y = spel.boot.kijk; } this.zetSchip(this.boot, spel.boot, dt); }
     const k = this.w.kijk; for (const b of this.bewoners) { const v = Math.hypot(b.p.x - k.x, b.p.z - k.z) < 75 && gezien(spel, this.e, b.p.x, b.p.z) && !(b.gast && spel.mensen.some(m => m.id === b.gast)); b.f.groep.visible = v; if (!v) continue; const m = spel.mensen.find(m => Math.hypot(m.x - b.p.x, m.z - b.p.z) < 7); if (m) { let d = Math.atan2(m.x - b.p.x, m.z - b.p.z) - b.f.groep.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); b.f.groep.rotation.y += d * Math.min(1, dt * 3); } }
     if (this.vuur && Math.hypot(this.vuur.x - k.x, this.vuur.z - k.z) < 60 && Math.random() < dt * 14) this.w.vlam.zet({ x: this.vuur.x + (Math.random() - 0.5) * 0.5, y: this.vuur.y, z: this.vuur.z + (Math.random() - 0.5) * 0.5, vy: 1, maat: 0.65, hoog: 1.5, krimp: true, duur: 0.6, r: 1, g: 0.6, b: 0.1 });

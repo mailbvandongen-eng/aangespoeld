@@ -1,5 +1,15 @@
 # Aangespoeld — wijzigingen
 
+## 0.13.0 — 27 december 2026
+- Stap G en H uit PLAN.md (Bob 27-12: "Bouw stap 1 t/m 4", naar Warcraft 2 en Boom Beach).
+- Dorpshuis (src/posten.js): huis → burcht → kasteel, na de zagerij. Stap 1 geeft smidse, hok en uitkijktoren; stap 2 steiger, buitenpost en stenen huis; stap 3 de hoogste toren. Verbeteren gebeurt terwijl het oude gebouw blijft staan. Kelder: 20/50/100 van elke soort is veilig voor dieven. Twee bedden per stap. Alles mag er ook gebracht worden.
+- Wie al een smidse, steiger of boot heeft, houdt die.
+- Buitenpost: naast de klei in het oosten. Twee mensen graven, een roeibootje brengt de lading vanzelf naar huis (ongeveer 10 klei per minuut). De eerste ruil met de Gardeners wijst de plek aan.
+- Toren in drie stappen (kost klei), stenen huis (4 bedden, kost klei). De boot terugroepen: tik op de steiger.
+- Wereld: zes kleine eilanden erbij in het raster (489 x 401 m), nog niet te bereiken. Ons eiland is gelijk gebleven; opgeslagen spellen worden omgezet.
+- Modellen samengesteld in Blender (tools/blender/gebouwen.py) uit KayKit Medieval Hexagon Pack en Kenney Pirate Kit (CC0), met schaduw in de hoeken vastgelegd.
+- Getest: tools/test.mjs (3467), tools/balans.mjs (90 minuten, 0% tekort, niemand klem), tools/speel.cjs, beelden licht en donker. Niet getest: echte iPhone.
+
 ## 0.12.0 — 26 december 2026
 - Stap E en F uit PLAN.md (Bob 26-12: "Ja bouw alles").
 - Wereld (maakWereld in terrein.js): drie eilanden in één raster (489 x 161 m). Ons eiland is exact gelijk gebleven (zelfde boomnummers en vondsten); opgeslagen spellen worden omgezet (pasGezienAan).

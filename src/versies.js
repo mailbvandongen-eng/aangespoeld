@@ -1,6 +1,17 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '0.13.0', datum: '27 December 2026',
+    tekst: [
+      'Build a town hall. It grows in three steps: a house, a keep and a castle.',
+      'Every step gives you new buildings. Tap the town hall to see what comes next.',
+      'Part of your supplies is safe in the cellar. Thieves cannot take that.',
+      'There is clay in the east. Build an outpost next to it and leave two people there. A small boat brings the clay home.',
+      'Clay is for stone houses, taller watchtowers and the castle.',
+      'Boat far away? Tap the dock and it comes back.',
+    ],
+  },
+  {
     versie: '0.12.0', datum: '26 December 2026',
     tekst: [
       'A boat: build a dock by the sea. You need the compass from the old wreck. Tap the boat and choose East, West or Home. Up to four people can sail.',
