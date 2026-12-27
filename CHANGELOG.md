@@ -1,5 +1,9 @@
 # Aangespoeld — wijzigingen
 
+## 0.15.1 — 27 december 2026
+- Reparatie: modellen werden zonder versiekenmerk opgehaald. Wie binnen tien minuten na het spelen bijwerkte, kon oud en nieuw door elkaar krijgen (het spel laadde dan misschien niet). Nu heeft elk model een eigen kenmerk (assets/modelkenmerk.json, gemaakt door tools/versie.mjs).
+- Getest: tools/test.mjs, bijwerken met een oude cache nagebootst.
+
 ## 0.15.0 — 27 december 2026
 - Bob 27-12: "Haal alles door blender wat beter kan". 108 oudere modellen door Blender (tools/blender/opknappen.py): schaduw in de hoeken, kleurverschil per plank of deel, rustiger houtkleur, kruinen donkerder van onderen.
 - Vervangen, op dezelfde maat en plek: kisten (waren kartonnen dozen), stammen, stapel, stronken, planken, stenen, vuurplaats, werkbank en ijzererts (zelf gemaakt in Blender, deels met KayKit-stenen); ruïnes verweerd met mos. Nieuw: regenton met water, grotere steenhoop. In de kampen houten tonnen in plaats van olievaten.

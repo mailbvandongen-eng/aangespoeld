@@ -1,6 +1,10 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '0.15.1', datum: '27 December 2026',
+    tekst: ['Updates load safely: your phone only gets what has changed.'],
+  },
+  {
     versie: '0.15.0', datum: '27 December 2026',
     tekst: [
       'Everything looks better: real wooden crates, logs with rings, a stone fireplace, old mossy ruins and a new workbench.',
