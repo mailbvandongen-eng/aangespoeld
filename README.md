@@ -18,6 +18,10 @@ Live: https://bobvindt.nl/aangespoeld/ (bron: GitHub Pages).
 | `src/eilandbeeld.js` | de grond (vlakjes, gras/zand/rots), zee-masker, planten met instancing, vallende bomen |
 | `src/wereld.js` | three.js: renderer, camera met vingerbediening, zee-shader, lucht, deeltjes, plaatjes |
 | `src/main.js` | mensen in beeld, kamp, tikken, dag en nacht, intro (schipbreuk), opslaan, updates |
+| `src/posten.js` | dorpshuis in stappen, kelder, buitenposten en vrachtbootjes (regels) |
+| `src/kampen.js`, `src/landen.js` | de kampen van de Wreckers en het landen: zicht, wachters, lichtkogel, rook, hoorn, eten (regels) |
+| `src/archipel.js`, `src/zeekaart.js` | kleine eilanden: wolken, schat, nieuwe bewoners, aangespoelde kist; de zeekaart |
+| `src/landbeeld.js`, `src/zeebeeld.js` | kampen, blikvelden, schat en boten in beeld |
 | `src/versies.js` | versienummer en wijzigingen |
 
 ## Testen
@@ -28,7 +32,7 @@ Live: https://bobvindt.nl/aangespoeld/ (bron: GitHub Pages).
 | Echte route in de browser | `node tools/speel.cjs [uitmap]` (standaard /root/aang-test/speel) |
 
 ## Bronnen opnieuw ophalen
-Kenney-pakketten: `tools/kenney.sh <slug> /tmp/aang-dl/kenney` voor `mini-characters`, `survival-kit`, `nature-kit`, `watercraft-kit`; daarna `node tools/modellen.mjs`. Losse bomen uit de KayKit-bosjes: `node tools/bomen.mjs` (schrijft `k_los_*` en `src/bosjes.js`). Haai, fles en ton (Quaternius Pirate Kit, in /tmp/aang-dl/glb): `node tools/zee.mjs`. Dorp (Quaternius via Poly Pizza): `node tools/dorp.mjs`. Vondsten en herten: `node tools/ontdek.mjs`. Gewassen en hek: `node tools/akker.mjs`. Boten en dorpen: `node tools/eilanden.mjs`. Balans van een heel spel: `node tools/balans.mjs`. **Daarna altijd** `node tools/lijst.mjs --weg && node tools/textuur.mjs` (alleen gebruikte modellen, kleine plaatjes). Icoon: `node tools/icoon.cjs`.
+Kenney-pakketten: `tools/kenney.sh <slug> /tmp/aang-dl/kenney` voor `mini-characters`, `survival-kit`, `nature-kit`, `watercraft-kit`; daarna `node tools/modellen.mjs`. Losse bomen uit de KayKit-bosjes: `node tools/bomen.mjs` (schrijft `k_los_*` en `src/bosjes.js`). Haai, fles en ton (Quaternius Pirate Kit, in /tmp/aang-dl/glb): `node tools/zee.mjs`. Dorp (Quaternius via Poly Pizza): `node tools/dorp.mjs`. Vondsten en herten: `node tools/ontdek.mjs`. Gewassen en hek: `node tools/akker.mjs`. Boten en dorpen: `node tools/eilanden.mjs`. Nieuwe gebouwen en bronnen (Blender): `tools/blender/maak.sh [naam]` en dan `node tools/gebouwen.mjs [naam]`; bronnen in `/root/data/aang-bron`. Balans van een heel spel: `node tools/balans.mjs`. **Daarna altijd** `node tools/lijst.mjs --weg && node tools/textuur.mjs` (alleen gebruikte modellen, kleine plaatjes). Icoon: `node tools/icoon.cjs`.
 
 ## Makers en licenties
 | Wat | Bron | Maker | Licentie |

@@ -4,21 +4,28 @@
 // Long press and drag → select a group. Idle button → next person with nothing to do.
 // GameSir: left stick cursor, right stick camera, LT/RT zoom, A act, B back, X ring menu, Y build, LB/RB previous/next person, D-pad menus.
 import { THREE } from './wereld.js';
-import { GEBOUWEN, persoon, geefKapklus, geefMijnklus, geefVisklus, geefWrakklus, geefHaalklus, geefBouwklus, geefRoosterklus, geefZaagklus, geefWaterklus, geefErtsklus, geefVerkenklus, geefJaagklus, geefZaadklus, geefAkkerklus, geefTemklus, geefHerderklus, geefPostklus, vrijHok, geefVaarklus, geefBezoekklus, geefVerjaagklus, maakGereedschap, magMaken, heeftKlaar, GEREEDSCHAP, stuur, bouw, magBouwen, kanBetalen, STEEN_PER_ROTS } from './regels.js';
+import { GEBOUWEN, persoon, geefKapklus, geefMijnklus, geefVisklus, geefWrakklus, geefHaalklus, geefBouwklus, geefRoosterklus, geefZaagklus, geefWaterklus, geefErtsklus, geefVerkenklus, geefJaagklus, geefZaadklus, geefSchatklus, geefAkkerklus, geefTemklus, geefHerderklus, geefPostklus, vrijHok, geefVaarklus, geefBezoekklus, geefVerjaagklus, maakGereedschap, magMaken, heeftKlaar, GEREEDSCHAP, stuur, bouw, magBouwen, kanBetalen, STEEN_PER_ROTS } from './regels.js';
 
 import { eilandVan, eilandBij } from './terrein.js';
-import { zeeRichting } from './zee.js';
+import { zeeRichting, bootMax } from './zee.js';
 import { niveau, postOp, dorpshuis } from './posten.js';
+import { kampVan, kiesLanding, lichtkogel, gebruik, terugtrekken, geefGeschenk, vaarWeg, HULP, krachtVan, ploeg as landPloeg } from './landen.js';
+import { KAMPEN } from './kampen.js';
+import { plekken } from './archipel.js';
+import { kaartHtml } from './zeekaart.js';
 import { gezien, kaart } from './verkennen.js';
 const $ = (id) => document.getElementById(id);
 const ICON = {
   loop: '<path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/>',
   verken: '<circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/>', // Lucide compass
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', vink: '<path d="M20 6 9 17l-5-5"/>', slot: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  huis: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', geschenk: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>',
+  rook: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>', hoorn: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>', vuurpijl: '<path d="M12 2v5"/><path d="m4.9 4.9 3.5 3.5"/><path d="M2 12h5"/><path d="m19.1 4.9-3.5 3.5"/><path d="M22 12h-5"/><path d="m4.9 19.1 3.5-3.5"/><path d="M12 22v-5"/><path d="m19.1 19.1-3.5-3.5"/><circle cx="12" cy="12" r="1.6"/>', terug: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>', // Lucide house, gift, cloud, megaphone, loader, undo-2
   slaap: '<path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/>', // Lucide bed: wie ligt er niks te doen?
 };
 const ic = (n) => `<svg class="ic" viewBox="0 0 24 24">${ICON[n]}</svg>`;
 
+const opLanding = (s) => s.landing && ['voor', 'land'].includes(s.landing.fase);
 export class Besturing {
   constructor(api) {
     this.a = api; this.w = api.w; this.e = api.eiland;
@@ -39,6 +46,7 @@ export class Besturing {
       <div id="grondMenu" class="verborgen"><button data-g="bouw"><img alt=""><span>Build</span></button></div>
       <div id="plaatsKnoppen" class="verborgen"><button id="plaatsNee" class="rond groot">${ic('x')}</button><button id="plaatsJa" class="rond groot ja">${ic('vink')}</button></div>
       <button id="nietsKnop" class="rond" aria-label="Idle">${ic('slaap')}<b>0</b></button>
+      <div id="landBalk" class="verborgen"></div><div id="oogMeter" class="verborgen"><svg viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg><i></i></div>
       <div id="vak" class="verborgen"></div><div id="tip" class="verborgen"></div>`;
     document.body.appendChild(d);
   }
@@ -62,7 +70,7 @@ export class Besturing {
   wis() { this.kies([], { stil: true }); }
   // ---------- tapping ----------
   tik(x, z, px, py) {
-    this.a.geluidStart();
+    this.a.geluidStart(); if (this.spel.landing) { this.landTik(x, z); return; }
     if (this.plaats) { this.zetPlaats(x, z); return; }
     const s = this.spel;
     // a person?
@@ -106,6 +114,7 @@ export class Besturing {
     if (s.boot?.fase === 'ligt' && Math.hypot(s.boot.x - x, s.boot.z - z) < 3.8) return { soort: 'boot' };
     for (const r of s.stam.over?.rovers || []) if (r.fase !== 'weg' && Math.hypot(r.x - x, r.z - z) < 1.8) return { soort: 'rover', r };
     if (!gezien(s, e, x, z)) return { soort: 'mist', x, z };
+    { const p = plekken(e); if (!s.schat && Math.hypot(p.schat.x - x, p.schat.z - z) < 1.8) return { soort: 'schat' }; }
     for (const [id, d] of Object.entries(kaart(e).dorpen)) if (Math.hypot(d.x - x, d.z - z) < 11) return { soort: 'dorp', id };
     for (const d of s.dieren) if (!d.dood && Math.hypot(d.x - x, d.z - z) < 1.7) { const g = d.tam && s.gebouwen.find(g => g.id === d.tam); return g ? { soort: 'hok', g } : { soort: 'dier', d }; }
     if (Math.hypot(v.sporen.x - x, v.sporen.z - z) < 4.5) return { soort: 'sporen' };
@@ -130,7 +139,7 @@ export class Besturing {
   // Do something: soort = chosen from the ring menu (or null = whatever fits the target)
   voerUit(soort, doel, x, z, { vrijwilliger = false } = {}) {
     const s = this.spel, wie = vrijwilliger ? [null] : this.gekozen.slice();
-    if (!soort) soort = { boom: 'kap', rots: 'mijn', water: 'vis', wrak: 'wrak', kist: 'haal', bouw: 'bouw', grond: 'loop', vuur: 'rooster', zagerij: 'zaag', mist: 'verken', bron: 'water', grot: 'erts', dier: 'jaag', sporen: 'zaad', akker: 'akker', hok: 'herder', post: 'post', groei: 'loop', dorp: 'bezoek', rover: 'verjaag' }[doel.soort];
+    if (!soort) soort = { boom: 'kap', rots: 'mijn', water: 'vis', wrak: 'wrak', kist: 'haal', bouw: 'bouw', grond: 'loop', vuur: 'rooster', zagerij: 'zaag', mist: 'verken', bron: 'water', grot: 'erts', dier: 'jaag', sporen: 'zaad', schat: 'schat', akker: 'akker', hok: 'herder', post: 'post', groei: 'loop', dorp: 'bezoek', rover: 'verjaag' }[doel.soort];
     if (soort === 'mijn' && doel.soort === 'grot') soort = 'erts';
     // chosen 'chop' but tapped next to a tree: the nearest tree there
     if (soort === 'kap' && doel.soort !== 'boom') { const b = this.dichtsteBij(this.e.planten.bomen.filter(b => !s.gekapt.includes(b.id) && gezien(s, this.e, b.x, b.z)), x, z, 8); if (b) doel = { soort: 'boom', b }; }
@@ -156,6 +165,7 @@ export class Besturing {
       else if (soort === 'bezoek') r = geefBezoekklus(s, this.e, doel.id, id);
       else if (soort === 'verjaag') r = geefVerjaagklus(s, doel.r, id);
       else if (soort === 'zaad') r = geefZaadklus(s, this.e, id);
+      else if (soort === 'schat') r = geefSchatklus(s, this.e, id);
       else if (soort === 'akker') r = geefAkkerklus(s, doel.g, id);
       else if (soort === 'herder') r = geefHerderklus(s, doel.g, id);
       else if (soort === 'post') r = geefPostklus(s, this.e, doel.g, id);
@@ -168,7 +178,7 @@ export class Besturing {
     this.wacht = null; this.sluitMenus();
     if (gelukt) { this.a.zeg(wie[0] || s.mensen.find(m => m.taak)?.id, 'opdracht'); this.a.klik('bevestig'); this.a.bevestig(doel.b?.x ?? doel.r?.x ?? x, doel.b?.z ?? doel.r?.z ?? z); if (vrijwilliger) this.a.toonGekozen([]); else this.wis(); } // na een opdracht niet meer geselecteerd (Bob 21-12)
     else if (wie[0] && s.mensen.some(m => wie.includes(m.id) && eilandBij(m) !== eilandVan(x, z)) || (!wie[0] && !s.mensen.some(m => eilandBij(m) === eilandVan(x, z)))) { this.a.klik('fout'); this.tip(s.boot ? 'Sail there first' : 'You need a boat'); }
-    else { this.a.klik('fout'); if (fout === 'bijl' || fout === 'houweel') this.tip(fout === 'bijl' ? 'Needs an axe' : 'Needs a pickaxe'); if (fout === 'vis') this.tip('Nothing to roast'); if (fout === 'leeg') this.tip('Nothing left here'); if (fout === 'eten') this.tip('Not enough food'); if (fout === 'alles') this.tip('Everything explored'); }
+    else { this.a.klik('fout'); if (fout === 'bijl' || fout === 'houweel') this.tip(fout === 'bijl' ? 'Needs an axe' : 'Needs a pickaxe'); if (fout === 'vis') this.tip('Nothing to roast'); if (fout === 'leeg') this.tip('Nothing left here'); if (fout === 'kamp') this.tip('The Wreckers are here'); if (fout === 'eten') this.tip('Not enough food'); if (fout === 'alles') this.tip('Everything explored'); }
   }
   // ---------- ring menu around the selected person ----------
   openRing() {
@@ -179,14 +189,48 @@ export class Besturing {
     ring.querySelectorAll('button').forEach(b => { b.addEventListener('pointerdown', () => { b.dataset.druk = '1'; }); b.addEventListener('click', (ev) => { ev.stopPropagation(); if (!b.dataset.druk) return; /* de klik van de tik waarmee het menu openging: vinger kwam niet op deze knop neer */ delete b.dataset.druk; this.ringKnop(b.dataset.k, b.classList.contains('dicht')); }); });
     ring.classList.remove('verborgen'); this.focus = -1; this.a.klik('open');
   }
-  // de boot aangetikt: waarheen? De gekozen mensen gaan mee, anders de kapitein en wie het dichtst bij is
-  bootRing() {
-    const s = this.spel, b = s.boot, hier = s.mensen.filter(m => eilandBij(m) === b.plaats && !m.vaart), keus = [['west', 'West', 'v_west'], ['oost', 'East', 'v_oost'], ['thuis', 'Home', 'g_kampvuur']].filter(k => k[0] !== b.plaats);
-    let ploeg = this.gekozen.filter(id => hier.some(m => m.id === id)); if (!ploeg.length) ploeg = b.plaats === 'thuis' ? hier.slice().sort((p, q) => (p.id === 'henk' ? -99 : Math.hypot(p.x - b.x, p.z - b.z) + (p.taak ? 60 : 0)) - (q.id === 'henk' ? -99 : Math.hypot(q.x - b.x, q.z - b.z) + (q.taak ? 60 : 0))).slice(0, 2).map(m => m.id) : hier.filter(m => m.taak?.soort !== 'post').slice(0, 4).map(m => m.id); // wie op de buitenpost werkt blijft daar
-    $('grondMenu').classList.add('verborgen'); this.a.sluitBlad(); this.ringDier = { x: b.x, z: b.z }; const ring = $('ring');
-    ring.innerHTML = keus.map(([k, naam, beeld], i) => `<button data-k="${k}" style="--i:${i};--n:2"><img src="${this.a.BEELD[beeld]}" alt=""><span>${naam}</span></button>`).join('');
-    ring.querySelectorAll('button').forEach(k => { k.addEventListener('pointerdown', () => { k.dataset.druk = '1'; }); k.addEventListener('click', (ev) => { ev.stopPropagation(); if (!k.dataset.druk) return; delete k.dataset.druk; const r = geefVaarklus(s, this.e, k.dataset.k, ploeg); this.sluitMenus(); if (r.ploeg) { this.a.zeg(r.ploeg[0]?.id || 'henk', 'opdracht'); this.a.klik('bevestig'); this.wis(); } else this.a.klik('fout'); }); });
-    ring.classList.remove('verborgen'); this.focus = -1; this.a.klik('open');
+  // de boot aangetikt: de zeekaart. Tik mensen aan of uit, en tik op een eiland. De gekozen mensen gaan mee, anders de kapitein en wie het dichtst bij is
+  bootRing(kijken = false) {
+    const s = this.spel, b = s.boot; if (!b) return; const hier = b.fase === 'ligt' ? s.mensen.filter(m => eilandBij(m) === b.plaats && !m.vaart && m.taak?.soort !== 'evac') : [], max = bootMax(s); $('grondMenu').classList.add('verborgen'); $('ring').classList.add('verborgen');
+    let ploeg = this.gekozen.filter(id => hier.some(m => m.id === id)).slice(0, max);
+    if (!ploeg.length) ploeg = b.plaats === 'thuis' ? hier.filter(m => !persoon(m.id).kind).sort((p, q) => (p.id === 'henk' ? -99 : Math.hypot(p.x - b.x, p.z - b.z) + (p.taak ? 60 : 0)) - (q.id === 'henk' ? -99 : Math.hypot(q.x - b.x, q.z - b.z) + (q.taak ? 60 : 0))).slice(0, 3).map(m => m.id) : hier.filter(m => m.taak?.soort !== 'post').slice(0, max).map(m => m.id); // wie op de buitenpost werkt blijft daar
+    const teken = () => {
+      this.a.openBlad(kaartHtml(s, this.e, this.a.BEELD, ploeg, hier, max)); this.focus = -1;
+      document.querySelectorAll('.ploeg button').forEach(k => k.addEventListener('click', () => { const id = k.dataset.mens; if (ploeg.includes(id)) ploeg = ploeg.filter(i => i !== id); else if (ploeg.length < max) ploeg.push(id); else { this.a.klik('fout'); return; } this.a.klik('klik'); teken(); }));
+      document.querySelectorAll('#zeekaart .wolk').forEach(k => k.addEventListener('click', () => { this.a.klik('fout'); this.tip('A taller watchtower sees further'); }));
+      document.querySelectorAll('#zeekaart .eiland').forEach(k => k.addEventListener('click', () => {
+        const id = k.dataset.k; if (b.fase !== 'ligt' || kijken === 'dicht') { this.a.klik('fout'); return; } if (id === b.plaats) { this.sluitMenus(); return; }
+        if (kampVan(s, id) === 'west' && !ploeg.length) { this.a.klik('fout'); this.tip('Take somebody along'); return; }
+        const r = geefVaarklus(s, this.e, id, ploeg); this.sluitMenus(); if (r.ploeg) { this.a.zeg(r.ploeg[0]?.id || 'henk', 'opdracht'); this.a.klik('bevestig'); this.wis(); } else this.a.klik('fout'); }));
+    };
+    teken(); this.a.klik('open');
+  }
+  // ---------- landen bij een kamp ----------
+  landMenu() {
+    const l = this.spel.landing, el = $('landBalk'); document.body.classList.toggle('landen', !!l); el.classList.toggle('verborgen', !l || !['voor', 'land'].includes(l.fase)); if (!l) { this.hulp = null; return; } this.sluitMenus(); if (this.gekozen.length) this.wis();
+    if (l.fase === 'voor') {
+      el.innerHTML = `<button data-l="weg" aria-label="Sail home">${ic('huis')}<i class="pad">B</i></button><button data-l="geschenk" class="breed">${ic('geschenk')}${this.a.prijs(KAMPEN[l.id].geschenk)}<i class="pad">X</i></button>`; this.tip('Tap the shore to land, or give a present', 4);
+    } else if (l.fase === 'land') {
+      this.hulp ||= 'kogel'; const kn = [['kogel', ic('vuurpijl'), 0], ['rook', ic('rook'), HULP.rook.kracht], ['hoorn', ic('hoorn'), HULP.hoorn.kracht], ['eten', `<img src="${this.a.BEELD.speer}" alt="">`, HULP.eten.kracht]];
+      el.innerHTML = `<div class="punten">${'<i></i>'.repeat(l.kracht)}${'<i class="op"></i>'.repeat(Math.max(0, krachtVan(this.spel) - l.kracht))}</div>` + kn.map(([k, b, n]) => `<button data-l="${k}" class="${this.hulp === k ? 'aan' : ''} ${n > l.kracht ? 'dicht' : ''}" aria-label="${{ kogel: 'Flare', rook: 'Smoke', hoorn: 'Horn', eten: 'Food' }[k]}">${b}${n ? `<b>${n}</b>` : ''}</button>`).join('') + `<button data-l="terug" aria-label="Back to the boat">${ic('terug')}<i class="pad">X</i></button>`;
+    }
+    el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => this.landKnop(b.dataset.l)));
+  }
+  landKnop(k) {
+    const s = this.spel, ev = [];
+    if (k === 'weg') { if (vaarWeg(s, this.e).ok) { this.a.klik('bevestig'); this.a.volg(() => s.boot.fase === 'vaart' ? s.boot : null); } }
+    else if (k === 'geschenk') { const r = geefGeschenk(s, this.e, ev); if (r.fout) { this.a.klik('fout'); this.a.zeg('henk', 'meer'); this.a.tekort(KAMPEN[s.landing.id].geschenk); } else { this.a.klik('bevestig'); ev.forEach(this.a.verwerk); } }
+    else if (k === 'terug') { terugtrekken(s, ev); this.a.klik('dicht'); }
+    else { if (HULP[k] && s.landing.kracht < HULP[k].kracht) { this.a.klik('fout'); return; } this.hulp = k; this.a.klik('kies'); }
+    this.landMenu();
+  }
+  landTik(x, z) {
+    const s = this.spel, l = s.landing;
+    if (l.fase === 'voor') { const r = kiesLanding(s, this.e, x, z); if (r.fout) { this.a.klik('fout'); return; } this.a.klik('bevestig'); this.a.bevestig(r.x, r.z); this.a.volg(() => s.landing?.fase === 'varen' ? s.boot : null); this.landMenu(); return; }
+    if (l.fase !== 'land') return; const h = this.hulp || 'kogel', ev = [], r = h === 'kogel' ? lichtkogel(s, this.e, x, z) : gebruik(s, this.e, h, x, z, ev);
+    if (r.fout) { this.a.klik('fout'); if (r.fout === 'ver') this.tip('Too far away'); if (r.fout === 'geld') this.a.tekort({ eten: HULP.eten.eten }); return; }
+    if (h === 'kogel') { this.a.speel('zoef', 0.4); this.a.bevestig(x, z); if (!this.a.sleept()) this.a.volg(() => { const p = s.landing?.fase === 'land' && landPloeg(s); if (!p?.length) return null; const mx = p.reduce((t, m) => t + m.x, 0) / p.length, mz = p.reduce((t, m) => t + m.z, 0) / p.length; return { x: mx * 0.6 + s.landing.doel.x * 0.4, z: mz * 0.6 + s.landing.doel.z * 0.4 }; }); }
+    else { this.hulp = 'kogel'; ev.forEach(this.a.verwerk); this.landMenu(); }
   }
   // de steiger aangetikt terwijl de boot weg is: roep hem terug
   roepBoot() { const r = geefVaarklus(this.spel, this.e, 'thuis', []); if (r.fout) this.a.klik('fout'); else { this.a.klik('bevestig'); this.a.zeg('henk', 'opdracht'); } this.wis(); }
@@ -240,7 +284,7 @@ export class Besturing {
     if (d.niveau > niveau(s)) return { beeld: 'dorpshuis' + d.niveau, tekst: dorpshuis(s) ? 'First a bigger town hall' : 'First build a town hall' };
     if (d.kompas && !s.kompas) return { beeld: 'kompas', tekst: 'First find a compass' };
     if (d.zaad && !s.zaad) return { beeld: 'v_sporen', tekst: 'First find seeds at the old ruins' };
-    if (d.bron) { const b = kaart(this.e).bronnen[hier]; if (!b || postOp(s, hier)) return { beeld: 'klei', tekst: 'Build this next to clay, on another island' }; if (!gezien(s, this.e, b.x, b.z)) return { beeld: 'klei', tekst: 'First find the clay here' }; }
+    if (d.bron) { const b = kaart(this.e).bronnen[hier]; if (!b || postOp(s, hier)) return { beeld: 'klei', tekst: 'Build this next to clay, on another island' }; if (kampVan(s, hier) === 'west') return { beeld: 'kamp', tekst: 'The Wreckers are here' }; if (!gezien(s, this.e, b.x, b.z)) return { beeld: b.wat === 'eten' ? 'banaan' : b.wat, tekst: 'First look around on this island' }; }
     return null;
   }
   // ---------- the workbench: make a tool ----------
@@ -290,13 +334,14 @@ export class Besturing {
   // ---------- idle people ----------
   nietsDoen() { return this.spel.mensen.filter(m => !m.taak && !m.vaart); }
   volgende(richting = 1, alleenNiets = false) {
+    if (this.spel.landing) return;
     this.w.volg = null; const s = this.spel, lijst = alleenNiets && this.nietsDoen().length ? this.nietsDoen() : s.mensen;
     const nu = lijst.findIndex(m => m.id === this.gekozen[0]); const m = lijst[(nu + richting + lijst.length) % lijst.length]; if (!m) return;
     this.kies([m.id]); this.w.zetKijk(m.x, m.z - 2, this.w.kijk.afstand);
   }
   // ---------- box select (long press + drag) ----------
   vak(van, naar, klaar) {
-    const el = $('vak');
+    const el = $('vak'); if (this.spel.landing) return;
     if (!klaar) { el.classList.remove('verborgen'); Object.assign(el.style, { left: Math.min(van.x, naar.x) + 'px', top: Math.min(van.y, naar.y) + 'px', width: Math.abs(naar.x - van.x) + 'px', height: Math.abs(naar.y - van.y) + 'px' }); return; }
     el.classList.add('verborgen');
     const x0 = Math.min(van.x, naar.x), x1 = Math.max(van.x, naar.x), y0 = Math.min(van.y, naar.y), y1 = Math.max(van.y, naar.y);
@@ -308,6 +353,7 @@ export class Besturing {
   // ---------- every frame: menus follow, idle count, gamepad ----------
   frame(dt) {
     const s = this.spel; if (!s) return;
+    { const l = s.landing, o = $('oogMeter'), v = l?.fase === 'land' ? l.oog : 0; o.classList.toggle('verborgen', l?.fase !== 'land'); o.classList.toggle('rood', v > 0.45); o.querySelector('i').style.width = Math.round(v * 100) + '%'; if (l?.fase !== this.landFase) { this.landFase = l?.fase; this.landMenu(); } }
     const ring = $('ring');
     if (!ring.classList.contains('verborgen') && (this.ringDier || this.gekozen.length)) { const m = this.ringDier || s.mensen.find(p => p.id === this.gekozen[0]); const p = this.w.naarScherm(m.x, this.e.hoogte(m.x, m.z) + 0.9, m.z); ring.style.left = p.x + 'px'; ring.style.top = p.y + 'px'; }
     const gm = $('grondMenu'); if (!gm.classList.contains('verborgen')) { const p = this.w.naarScherm(this.grondMenuPos.x, this.e.hoogte(this.grondMenuPos.x, this.grondMenuPos.z), this.grondMenuPos.z); gm.style.left = p.x + 'px'; gm.style.top = p.y + 'px'; }
@@ -337,7 +383,7 @@ export class Besturing {
     if (menu) {
       const knoppen = [...menu.querySelectorAll('button:not(.verborgen)')].filter(b => b.offsetParent !== null);
       // net open: de eerste bruikbare knop staat meteen klaar (Bob 21-12)
-      if (this.focus < 0 || this.focus >= knoppen.length) this.focus = Math.max(0, knoppen.findIndex(b => !b.classList.contains('dicht')));
+      if (this.focus < 0 || this.focus >= knoppen.length) { const k = knoppen.findIndex(b => b.matches('.eiland:not(.hier)')); this.focus = Math.max(0, k >= 0 ? k : knoppen.findIndex(b => !b.classList.contains('dicht') && b.id !== 'bladDicht')); }
       if (nieuw(15) || nieuw(13)) this.focus = (this.focus + 1) % knoppen.length;
       if (nieuw(14) || nieuw(12)) this.focus = (this.focus - 1 + knoppen.length) % knoppen.length;
       // linkerstick: in het cirkelmenu wijs je de knop in die richting aan; in andere menu's stap je verder
@@ -352,6 +398,11 @@ export class Besturing {
       if (nieuw(0) && knoppen[this.focus]) { this.drukKnop(knoppen[this.focus]); this.focus = -1; }
       else if (nieuw(0) && this.plaats) this.bevestigPlaats();
     } else if (nieuw(0)) { if (this.plaats) { if (Math.hypot(this.plaats.x - c.x, this.plaats.z - c.z) < 0.5) this.bevestigPlaats(); else this.zetPlaats(c.x, c.z); } else this.tik(c.x, c.z); }
+    if (opLanding(this.spel) && !menu) { // landen: LB/RB kiest het hulpmiddel, A gebruikt het, X = geschenk of terug naar de boot, B = naar huis
+      const f = this.spel.landing.fase; if (f === 'land' && (nieuw(4) || nieuw(5))) { const l = ['kogel', 'rook', 'hoorn', 'eten'].filter(k => k === 'kogel' || this.spel.landing.kracht >= HULP[k].kracht); this.landKnop(l[(l.indexOf(this.hulp || 'kogel') + (nieuw(5) ? 1 : l.length - 1)) % l.length]); }
+      if (nieuw(2)) this.landKnop(f === 'voor' ? 'geschenk' : 'terug'); if (nieuw(1)) { if (f === 'voor') this.landKnop('weg'); else { this.hulp = 'kogel'; this.landMenu(); } }
+      if (nieuw(9)) $('menuKnop').click(); for (let i = 0; i < 17; i++) this.vorigPad[i] = knop(i); return;
+    }
     if (this.plaats && !menu) this.zetPlaats(c.x, c.z);
     if (nieuw(1)) this.terug();
     if (nieuw(2) && this.gekozen.length) this.openRing();

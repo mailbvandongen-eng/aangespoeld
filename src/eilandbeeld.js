@@ -45,7 +45,9 @@ export class EilandBeeld {
       pos.setXYZ(k, x, y, z);
       const kust = e.kust[j * N + i], bos = e.bos[j * N + i];
       const ruis = (Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
-      if (y < 0.25 || kust < 0.05) c.copy(y < 0.05 ? natZand : zand);
+      if (d.nx < 110 && y >= 0.05) { // kleine eilanden: strand en gras vloeien in elkaar over
+        const s = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }; c.copy(gras).lerp(grasDonker, Math.min(1, bos * 1.3)).lerp(bosGrond, Math.max(0, bos - 0.6)); const hel = helling(e, x, z); if (hel > 0.6) c.lerp(rots, Math.min(1, (hel - 0.6) * 2)); c.lerp(zand, 1 - s(0.06, 0.24, kust) * s(0.2, 0.75, y));
+      } else if (y < 0.25 || kust < 0.05) c.copy(y < 0.05 ? natZand : zand);
       else {
         c.copy(gras).lerp(grasDonker, Math.min(1, bos * 1.3)).lerp(bosGrond, Math.max(0, bos - 0.6));
         const zandRand = Math.max(0, 1 - (kust - 0.05) / 0.04); c.lerp(zand, zandRand * 0.8);

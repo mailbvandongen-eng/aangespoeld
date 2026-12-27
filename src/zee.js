@@ -1,7 +1,9 @@
 // De boot en de zee (Bob 26-12). Regels zonder three.js. Een boot vaart met hoogstens vier mensen tussen de drie eilanden.
 import { ZEE, eilandBij } from './terrein.js';
 import { zie } from './verkennen.js';
-export const BOOT_MAX = 4, VAART = 7;
+import { kampVan, voorKust } from './landen.js';
+import { niveau } from './posten.js';
+export const BOOT_MAX = 4, VAART = 7, VAART_ZEIL = 10, bootMax = (spel) => niveau(spel) >= 3 ? 6 : BOOT_MAX; // bij het kasteel hoort een groter schip
 // Een plek aan de kust voor de steiger: waar is het dichtstbijzijnde diepe water?
 export function zeeRichting(e, x, z) {
   let best = null; for (let a = 0; a < 24; a++) { const h = a / 24 * 6.283, dx = Math.sin(h), dz = Math.cos(h); for (let r = 4; r <= 15; r += 0.5) if (e.hoogte(x + dx * r, z + dz * r) < ZEE - 1) { if (!best || r < best.r) best = { r, h, x: x + dx * Math.max(r + 2.5, 11.5), z: z + dz * Math.max(r + 2.5, 11.5) }; break; } }
@@ -35,14 +37,17 @@ export function nieuweBoot(spel, e) { const w = spel.gebouwen.find(g => g.type =
 // Iemand stuurt de boot weg: de bemanning loopt eerst naar de steiger
 export function vaar(spel, e, naar, ids, zetTaak) {
   const b = spel.boot; if (!b || b.fase !== 'ligt') return { fout: 'weg' }; if (naar === b.plaats) return { fout: 'hier' };
-  const ploeg = spel.mensen.filter(m => ids.includes(m.id) && !m.vaart && eilandBij(m) === b.plaats).slice(0, BOOT_MAX); if (!ploeg.length && ids.length) return { fout: 'niemand' }; // zonder mensen mag ook: zo roep je de boot terug
+  const ploeg = spel.mensen.filter(m => ids.includes(m.id) && !m.vaart && eilandBij(m) === b.plaats).slice(0, bootMax(spel)); if (!ploeg.length && ids.length) return { fout: 'niemand' }; // zonder mensen mag ook: zo roep je de boot terug
   const p = instap(spel, e, b.plaats); for (const m of ploeg) zetTaak(spel, m, { soort: 'aanboord', x: p.x, z: p.z }); Object.assign(b, { fase: 'laadt', naar, ploeg: ploeg.map(m => m.id), klok: 0 }); return { ploeg };
 }
+// de boot ligt voor een eiland (landen, zie landen.js) en vaart toch weer weg
+export function vertrek(spel, e, naar) { const b = spel.boot; Object.assign(b, { fase: 'vaart', naar, gang: 0, route: zeeRoute(e, b, ligplek(spel, e, naar)) }); }
 export function stapBoot(spel, e, dt, ev) {
   const b = spel.boot; if (!b) return;
-  if (b.fase === 'laadt') { b.klok += dt; const onderweg = spel.mensen.filter(m => m.taak?.soort === 'aanboord').length; b.aan = spel.mensen.filter(m => m.vaart).map(m => m.id); if (onderweg && b.klok < 90) return; for (const m of spel.mensen) if (m.taak?.soort === 'aanboord') m.taak = null; if (!b.aan.length && b.ploeg?.length) { b.fase = 'ligt'; return; } b.fase = 'vaart'; b.gang = 0; b.route = zeeRoute(e, b, ligplek(spel, e, b.naar)); ev.push({ t: 'afvaart', naar: b.naar }); return; }
+  if (b.fase === 'laadt') { b.klok += dt; const onderweg = spel.mensen.filter(m => m.taak?.soort === 'aanboord').length; b.aan = spel.mensen.filter(m => m.vaart === true).map(m => m.id); if (onderweg && b.klok < 90) return; for (const m of spel.mensen) if (m.taak?.soort === 'aanboord') m.taak = null; if (!b.aan.length && b.ploeg?.length) { b.fase = 'ligt'; return; } b.fase = 'vaart'; b.gang = 0; b.route = zeeRoute(e, b, ligplek(spel, e, b.naar)); ev.push({ t: 'afvaart', naar: b.naar }); return; }
   if (b.fase !== 'vaart') return;
-  const er = vaarNaar(b, null, VAART, dt); b.zie = (b.zie || 0) - dt; if (b.zie <= 0) { b.zie = 0.3; if (zie(spel, e, b.x, b.z, 17)) ev.push({ t: 'zicht' }); }
-  for (const m of spel.mensen) if (m.vaart) { m.x = b.x; m.z = b.z; }
-  if (er) { b.fase = 'ligt'; b.plaats = b.naar; b.naar = null; const p = instap(spel, e, b.plaats); spel.mensen.filter(m => m.vaart).forEach((m, i) => { delete m.vaart; m.x = p.x + (i % 2 ? 1 : -1) * (0.5 + i * 0.25); m.z = p.z - 0.6 - (i >> 1) * 0.8; m.taak = null; }); b.aan = []; ev.push({ t: 'geland', plaats: b.plaats, x: p.x, z: p.z }); }
+  const er = vaarNaar(b, null, spel.zeil ? VAART_ZEIL : VAART, dt); b.zie = (b.zie || 0) - dt; if (b.zie <= 0) { b.zie = 0.3; if (zie(spel, e, b.x, b.z, 17)) ev.push({ t: 'zicht' }); }
+  for (const m of spel.mensen) if (m.vaart === true) { m.x = b.x; m.z = b.z; }
+  if (er && kampVan(spel, b.naar) === 'west') { b.fase = 'voor'; b.plaats = b.naar; voorKust(spel, e, b.naar); b.naar = null; ev.push({ t: 'zicht' }, { t: 'voorKust', id: b.plaats }); return; }
+  if (er) { b.fase = 'ligt'; b.plaats = b.naar; b.naar = null; const p = instap(spel, e, b.plaats); spel.mensen.filter(m => m.vaart === true).forEach((m, i) => { delete m.vaart; m.x = p.x + (i % 2 ? 1 : -1) * (0.5 + i * 0.25); m.z = p.z - 0.6 - (i >> 1) * 0.8; m.taak = null; }); b.aan = []; ev.push({ t: 'geland', plaats: b.plaats, x: p.x, z: p.z }); }
 }

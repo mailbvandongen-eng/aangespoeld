@@ -275,7 +275,7 @@ export class Wereld {
       if (!sleep && Math.hypot(v.x - v.x0, v.y - v.y0) > 9) { sleep = true; clearTimeout(vakKlok); }
       if (sleep) {
         const g0 = this.naarGrond(vorig.x, vorig.y), g1 = this.naarGrond(v.x, v.y);
-        const dx = g0.x - g1.x, dz = g0.z - g1.z; this.volg = null; this.kijk.x += dx; this.kijk.z += dz; this.grens();
+        const dx = g0.x - g1.x, dz = g0.z - g1.z; this.volg = null; this.sleepTijd = performance.now(); this.kijk.x += dx; this.kijk.z += dz; this.grens();
         vaart = { x: dx * 60, z: dz * 60 };
       }
     });
@@ -291,7 +291,7 @@ export class Wereld {
     el.addEventListener('pointerup', los); el.addEventListener('pointercancel', los);
     el.addEventListener('wheel', e => { e.preventDefault(); this.kijk.afstand = Math.max(this.kijk.min, Math.min(this.kijk.max, this.kijk.afstand * (1 + Math.sign(e.deltaY) * 0.1))); }, { passive: false });
   }
-  grens() { if (this.kijk.breed) { const k = this.kijk; k.x = Math.max(-k.breed, Math.min(k.breed, k.x)); k.z = Math.max(-75, Math.min(95, k.z)); return; } const g = this.kijk.grens, k = this.kijk; const l = Math.hypot(k.x - (k.mx || 0), k.z - (k.mz || 0)); if (l > g) { k.x = (k.mx || 0) + (k.x - (k.mx || 0)) * g / l; k.z = (k.mz || 0) + (k.z - (k.mz || 0)) * g / l; } }
+  grens() { if (this.kijk.breed) { const k = this.kijk; k.x = Math.max(-k.breed, Math.min(k.breed, k.x)); k.z = Math.max(-185, Math.min(190, k.z)); return; } const g = this.kijk.grens, k = this.kijk; const l = Math.hypot(k.x - (k.mx || 0), k.z - (k.mz || 0)); if (l > g) { k.x = (k.mx || 0) + (k.x - (k.mx || 0)) * g / l; k.z = (k.mz || 0) + (k.z - (k.mz || 0)) * g / l; } }
 
   // ---------- elke frame ----------
   frame() {

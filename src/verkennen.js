@@ -1,5 +1,6 @@
 // Verkennen: wat ligt waar op het eiland, wat heeft de groep al gezien, en hoe loop je om het water heen. Zonder three.js (ook voor node).
 import { helling, ZEE, eilandVan, EILANDEN, RAND_Z } from './terrein.js';
+import { kampPlek } from './kampen.js';
 export const CEL = 3;                                  // de mist gaat in vakjes van 3 meter
 const cache = new WeakMap();
 // Eenmalig per eiland: raster, welke vakjes je lopend kunt bereiken, en de vondsten
@@ -13,10 +14,11 @@ export function kaart(e) {
   // de andere eilanden: 2 = oost, 3 = west, 4 en verder = de kleine (elk apart te verkennen)
   for (const id of EILANDEN.slice(1)) { const n = EILANDEN.indexOf(id) + 1; const i = e.eilanden?.[id]; if (!i) continue; const r = [k.vak(i.strand.kampX, i.strand.kampZ)]; k.bereik[r[0]] = n; while (r.length) for (const b of k.buren(r.pop())) if (!k.bereik[b]) { k.bereik[b] = n; r.push(b); } }
   k.dorpen = {}; for (const [n, id] of [[2, 'oost'], [3, 'west']]) if (e.eilanden?.[id]) k.dorpen[id] = zoekDorp(e, k, n, e.eilanden[id].strand);
-  k.vondsten = zoekVondsten(e, k); k.bronnen = zoekBronnen(e, k); cache.set(e, k);
+  k.vondsten = zoekVondsten(e, k); k.kampen = {}; if (e.eilanden) for (const id of KAMP_OP) k.kampen[id] = zoekKamp(e, k, id); k.bronnen = zoekBronnen(e, k); cache.set(e, k);
+  for (const [id, d] of Object.entries(k.kampen)) { const v = (p) => !kampPlek(e, k, id).dingen.some(o => Math.hypot(o.x - p.x, o.z - p.z) < 3) && Math.hypot(p.x - d.x, p.z - d.z) > 6; e.planten.bomen = e.planten.bomen.filter(p => v(p) && Math.hypot(p.x - d.x, p.z - d.z) > 9); e.rotsen = e.rotsen.filter(v); e.planten.klein = e.planten.klein.filter(v); }
   // geen bomen, struiken of rotsen dwars door een vondst heen
   for (const d of Object.values(k.dorpen)) { const v = (p) => Math.hypot(p.x - d.x, p.z - d.z) > 13; e.planten.bomen = e.planten.bomen.filter(v); e.rotsen = e.rotsen.filter(v); e.planten.klein = e.planten.klein.filter(p => Math.hypot(p.x - d.x, p.z - d.z) > 10); }
-  for (const b of Object.values(k.bronnen)) { const v = (p) => Math.hypot(p.x - b.x, p.z - b.z) > 5; e.planten.bomen = e.planten.bomen.filter(v); e.rotsen = e.rotsen.filter(v); e.planten.klein = e.planten.klein.filter(v); }
+  for (const b of Object.values(k.bronnen)) { const r = b.wat === 'eten' ? 8 : 5, v = (p) => Math.hypot(p.x - b.x, p.z - b.z) > r && !(p.z > b.z && p.z < b.z + r + 6 && Math.abs(p.x - b.x) < r - 1); e.planten.bomen = e.planten.bomen.filter(v); e.rotsen = e.rotsen.filter(v); e.planten.klein = e.planten.klein.filter(v); }
   const vrij = (p) => !Object.values(k.vondsten).some(v => v.id && Math.hypot(v.x - p.x, v.z - p.z) < v.straal + 1.2 || (v.id && p.z > v.z && p.z < v.z + v.straal + 8 && Math.abs(p.x - v.x) < v.straal)); // en vrij zicht vanaf de voorkant
   e.planten.bomen = e.planten.bomen.filter(vrij); e.planten.klein = e.planten.klein.filter(vrij); e.rotsen = e.rotsen.filter(vrij); return k;
 }
@@ -26,11 +28,14 @@ function zoekDorp(e, k, n, s) {
   return best;
 }
 // wat er op andere eilanden te halen is en thuis niet: een vlakke plek, een eindje van het strand en van het dorp
-export const BRON_OP = { oost: 'klei' };
+export const BRON_OP = { oost: 'klei', palm: 'klei', ijzer: 'ijzer', tuin: 'eten', rots: 'steen' }, KAMP_OP = ['palm', 'ijzer', 'rots'];
+function zoekKamp(e, k, id) { // vlak en open, een eind van het strand
+  const n = EILANDEN.indexOf(id) + 1, s = e.eilanden[id].strand; let best = null, bs = -1e9; for (let i = 0; i < k.bereik.length; i++) if (k.bereik[i] === n) { const x = k.x(i), z = k.z(i), ver = Math.hypot(x - s.kampX, z - s.kampZ); let lo = 9, hi = -9; for (let a = 0; a < 12; a++) for (const r of [5, 9, 13]) { const y = e.hoogte(x + Math.cos(a * 0.5236) * r, z + Math.sin(a * 0.5236) * r); if (r < 13) hi = Math.max(hi, y); lo = Math.min(lo, y); } if (lo < 0) continue; const sc = -(hi - Math.max(0, lo)) * 4 - Math.abs(ver - 22) * 0.5; if (sc > bs) { bs = sc; best = { x, z }; } } return best;
+}
 function zoekBronnen(e, k) {
   const uit = {}; for (const [id, wat] of Object.entries(BRON_OP)) {
-    const n = EILANDEN.indexOf(id) + 1, s = e.eilanden?.[id]?.strand, d = k.dorpen[id]; if (!s) continue; let best = null, bs = -1e9;
-    for (let i = 0; i < k.bereik.length; i++) if (k.bereik[i] === n) { const x = k.x(i), z = k.z(i), ver = Math.hypot(x - s.kampX, z - s.kampZ); if (ver < 9 || ver > 34 || (d && Math.hypot(d.x - x, d.z - z) < 22)) continue; let lo = 9, hi = -9; for (let a = 0; a < 10; a++) for (const r of [3, 7]) { const y = e.hoogte(x + Math.cos(a * 0.628) * r, z + Math.sin(a * 0.628) * r); lo = Math.min(lo, y); hi = Math.max(hi, y); } if (lo < 0.35) continue; const sc = -(hi - lo) * 10 - Math.abs(ver - 17) * 0.4; if (sc > bs) { bs = sc; best = { id, wat, x, z }; } }
+    const n = EILANDEN.indexOf(id) + 1, s = e.eilanden?.[id]?.strand, d = k.dorpen[id] || k.kampen[id], af = k.kampen[id] ? 16 : 22; if (!s) continue; let best = null, bs = -1e9;
+    for (let i = 0; i < k.bereik.length; i++) if (k.bereik[i] === n) { const x = k.x(i), z = k.z(i), ver = Math.hypot(x - s.kampX, z - s.kampZ); if (ver < 9 || ver > 34 || (d && Math.hypot(d.x - x, d.z - z) < af)) continue; let lo = 9, hi = -9; for (let a = 0; a < 10; a++) for (const r of [3, 7]) { const y = e.hoogte(x + Math.cos(a * 0.628) * r, z + Math.sin(a * 0.628) * r); lo = Math.min(lo, y); hi = Math.max(hi, y); } if (lo < 0.35) continue; const sc = -(hi - lo) * 10 - Math.abs(ver - 17) * 0.4; if (sc > bs) { bs = sc; best = { id, wat, x, z }; } }
     if (best) uit[id] = best;
   } return uit;
 }

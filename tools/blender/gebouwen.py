@@ -104,6 +104,21 @@ def klei():
 def steiger_toren(): haal('building_tower_base_red', 0, 0, 0, 0.8, 0, None, 0.9); haal('tent', 0, 0, 0.97, 1.3); haal('flag_red', 0.36, 0.3, 0.95, 2)
 def muur(): haal('fence_wood_straight', 1, 0, 0, 1)
 def poort(): haal('fence_wood_straight_gate', 1, 0, 0, 1)
-ALLES = dict(k_toren=toren1, k_hal1=hal1, k_hal2=hal2, k_hal3=hal3, k_toren2=toren2, k_toren3=toren3, k_steenhuis=steenhuis, k_post=post, o_kleiput=kleiput, z_klei=klei, r_toren=steiger_toren, r_muur=muur, r_poort=poort)
+def wolk(): haal('cloud_big', 0, 0, 0, 1)
+def schip2(): haal('p_ship-medium', 0, 0, 0, 1)
+def ertsbron():  # rotsen met ijzererts
+    r = random.Random(5)
+    for i in range(8): a = i / 8 * 6.283; haal('rock_single_' + 'CAEDB'[i % 5], math.cos(a) * r.uniform(0.25, 0.6), math.sin(a) * r.uniform(0.25, 0.55), 0, r.uniform(1.3, 2.4), r.uniform(0, 360), (0.30, 0.17, 0.12) if i % 3 == 0 else None)
+    haal('building_dirt', 0, 0, -0.02, 0.8, 0, (0.24, 0.17, 0.13)); haal('wheelbarrow', 0.62, 0.42, 0, 1.2, 200)
+def steenbron():
+    r = random.Random(9)
+    for i in range(9): a = i / 9 * 6.283; haal('rock_single_' + 'ECADB'[i % 5], math.cos(a) * r.uniform(0.2, 0.6), math.sin(a) * r.uniform(0.2, 0.55), 0, r.uniform(1.4, 2.6), r.uniform(0, 360))
+    haal('resource_stone', 0.6, 0.5, 0, 1.2, 30); haal('wheelbarrow', -0.6, 0.55, 0, 1.2, 150)
+def vlag():  # de paal zoals hij is, het doek blauw
+    weg(haal('p_flag'), lambda x, y, z: x > 0.35); weg(haal('p_flag', 0, 0, 0, 1, 0, (0.05, 0.28, 0.72)), lambda x, y, z: x <= 0.35)
+PAD['bananenboom'] = '/root/data/aang-bron/fruit/d0WJSiuOz6o.glb'; PAD['banaan'] = '/root/data/aang-bron/fruit/ruOFtE0B6Z.glb'
+def fruit(): haal('bananenboom')  # Banana Tree, Poly by Google (CC-BY 3.0)
+def banaan(): haal('banaan')
+ALLES = dict(o_fruit=fruit, z_banaan=banaan, k_wolk=wolk, b_schip2=schip2, o_ertsbron=ertsbron, o_steenbron=steenbron, b_vlagblauw=vlag, k_toren=toren1, k_hal1=hal1, k_hal2=hal2, k_hal3=hal3, k_toren2=toren2, k_toren3=toren3, k_steenhuis=steenhuis, k_post=post, o_kleiput=kleiput, z_klei=klei, r_toren=steiger_toren, r_muur=muur, r_poort=poort)
 arg = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 for naam in arg or ALLES: leeg(); ALLES[naam](); bewaar(naam)

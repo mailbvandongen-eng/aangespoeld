@@ -1,6 +1,19 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '0.14.0', datum: '27 December 2026',
+    tekst: [
+      'Tap the boat and you see a sea chart. Tap people to take them along or leave them at home.',
+      'Six small islands. Some are under the clouds: a taller watchtower sees further.',
+      'The Wreckers have camps on three islands. Look from the boat first: the orange areas show what the guards can see. Then tap the shore to land.',
+      'Tap the ground to send your group. Use smoke, a horn or food to get past the guards. Reach the flag and the island is yours.',
+      'Seen? Everybody runs back to the boat. You lose a few things, never people. A present also opens an island.',
+      'Build outposts there for clay, iron, stone and bananas. The Wreckers may try to take an island back.',
+      'Find a treasure and new people. A castle comes with a bigger ship.',
+      'GameSir: LB and RB choose smoke, horn or food, A uses it, X goes back to the boat.',
+    ],
+  },
+  {
     versie: '0.13.0', datum: '27 December 2026',
     tekst: [
       'Build a town hall. It grows in three steps: a house, a keep and a castle.',

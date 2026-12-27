@@ -1,6 +1,6 @@
 # Washed Ashore (map: aangespoeld) — plan
 
-Akkoord Bob 20-12-2026 (basis) en 25-12-2026 (stap A). Stappen B en C akkoord 25-12-2026, D, E en F akkoord 26-12-2026. Alles hieronder is gebouwd; nieuwe stappen eerst voorleggen.
+Akkoord Bob 20-12-2026 (basis) en 25-12-2026 (stap A). Stappen B en C akkoord 25-12-2026, D, E en F akkoord 26-12-2026, G t/m J akkoord 27-12-2026. Alles hieronder is gebouwd; nieuwe stappen eerst voorleggen.
 
 ## De rode draad
 Elke stap lost een probleem op dat de vorige stap zichtbaar maakt. Zo is er altijd een reden om verder te gaan, zonder levels of opdrachttekst.
@@ -21,8 +21,8 @@ Je dorp groeit, daardoor kun je verder varen, en wat je daar vindt laat je dorp 
 |---|---|---|
 | G. Dorpshuis | Huis → burcht → kasteel; elke stap nieuwe gebouwen; kelder tegen dieven | 0.13.0 klaar |
 | H. Buitenposten | Klei alleen op andere eilanden; post, twee mensen, vrachtbootje | 0.13.0 klaar |
-| I. Landen | Kampen van de Wreckers: zichtvelden, landingsplek kiezen, lichtkogel, rook, hoorn, loketen, vlag; of een geschenk | bezig |
-| J. Meer eilanden | Zeekaart met wolken, hogere torens, zes eilandjes met iets eigens, terugpakken | bezig |
+| I. Landen | Kampen van de Wreckers: zichtvelden, landingsplek kiezen, lichtkogel, rook, hoorn, loketen, vlag; of een geschenk | 0.14.0 klaar |
+| J. Meer eilanden | Zeekaart met wolken, hogere torens, zes eilandjes met iets eigens, terugpakken | 0.14.0 klaar |
 
 ## A. Overleven — 0.8.0 (klaar)
 - Kappen, delven, vissen en wrakhout rapen gaan door tot je iets anders zegt. Bouwers, kistenhalers en roosteraars gaan daarna terug naar hun oude werk. Wie wordt weggeroepen houdt zijn lading.
@@ -40,7 +40,6 @@ Mist, bron, mijn, wrak met kompas, sporen, herten, smidse, Lisa verzorgt gewonde
 Het oude wrak: lang geleden verging hier al een schip. De nazaten leven nog op de andere eilanden, in twee groepen. De Gardeners hadden de tuin bij de oude ruïne; de Wreckers leven van wat ze pakken. Geen echte volken, niemand gaat dood, geen eindspel.
 
 ## Ideeën voor daarna (nog geen akkoord)
-- Meer te doen op de andere eilanden: eigen vondsten, een tweede nederzetting.
 - De Wreckers en de Gardeners die met elkaar te maken hebben (vrede tussen hen stichten).
 - Seizoenen en weer.
 

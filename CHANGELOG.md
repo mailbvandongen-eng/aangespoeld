@@ -1,5 +1,15 @@
 # Aangespoeld — wijzigingen
 
+## 0.14.0 — 27 december 2026
+- Stap I en J uit PLAN.md (Bob 27-12: "Bouw stap 1 t/m 4").
+- Landen (src/landen.js, src/kampen.js, src/landbeeld.js): drie kampen van de Wreckers op kleine eilanden. Vanaf de boot zie je het kamp met de blikvelden van wachters en torens; muren, tenten, kisten en bomen houden het zicht tegen. Tik op de kust = landen, tik op de grond = lichtkogel (de groep gaat erheen). Kracht (3 + 2 per stap van het dorpshuis) voor rook (3), hoorn (1) en eten (1 + 4 eten). Zeven seconden bij de vlag = het eiland is van jou, met buit. Gezien = terug naar de boot en hoogstens 3 spullen per persoon kwijt; niemand gaat dood. Een geschenk opent het eiland ook.
+- Zeekaart (src/zeekaart.js) in plaats van het keuzemenu bij de boot: echte vormen van de eilanden, wolken over wat je niet kent, en de bemanning aan- en uittikken.
+- Kleine eilanden (src/archipel.js): schat (met een zeil: de boot vaart sneller), Yara en Tom als nieuwe bewoners, bananen, ijzer, steen en klei voor buitenposten. Uitkijktoren stap 1/2/3 haalt de wolken weg. Om de paar dagen spoelt er een kist aan.
+- Terugpakken: een eiland dat je met de vlag won, willen de Wreckers om de vier dagen terug. Wie er werkt verdedigt het; lukt dat niet, dan brengt het vrachtbootje iedereen thuis. Met een geschenk gewonnen: nooit.
+- Bij het kasteel hoort een groter schip (6 mensen).
+- Moeilijkheid gemeten met proefspelers (36 landingen per kamp): recht erop af lukt bij het eerste kamp 11 keer en bij de andere twee nooit; met rook 19, 6 en 6 keer.
+- Getest: tools/test.mjs (3523), tools/speel.cjs, beelden. Niet getest: echte iPhone en GameSir.
+
 ## 0.13.0 — 27 december 2026
 - Stap G en H uit PLAN.md (Bob 27-12: "Bouw stap 1 t/m 4", naar Warcraft 2 en Boom Beach).
 - Dorpshuis (src/posten.js): huis → burcht → kasteel, na de zagerij. Stap 1 geeft smidse, hok en uitkijktoren; stap 2 steiger, buitenpost en stenen huis; stap 3 de hoogste toren. Verbeteren gebeurt terwijl het oude gebouw blijft staan. Kelder: 20/50/100 van elke soort is veilig voor dieven. Twee bedden per stap. Alles mag er ook gebracht worden.

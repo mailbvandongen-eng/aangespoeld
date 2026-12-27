@@ -4,6 +4,7 @@
 import { EILANDEN, eilandBij } from './terrein.js';
 import { kaart } from './verkennen.js';
 import { zeeRoute, vaarNaar } from './zee.js';
+import { kampVan } from './landen.js';
 // wat het kost om een gebouw naar de volgende stap te brengen (index = nieuwe stap)
 export const STAPPEN = {
   dorpshuis: [null, null, { kosten: { planken: 40, steen: 24, ijzer: 8 }, werk: 300 }, { kosten: { klei: 60, planken: 40, ijzer: 20 }, werk: 420 }],
@@ -33,7 +34,14 @@ function route(e, g, id) { // de route is elke keer dezelfde: één keer uitreke
 export function stapPosten(spel, e, dt, ev) {
   for (const g of spel.gebouwen) if (g.type === 'post' && g.klaar) {
     const id = eilandBij(g), b = bronBij(e, g.x, g.z, 20); if (!b) continue; g.voor ||= 0; let s = g.sloep; if (!s) { const { van } = route(e, g, id); s = g.sloep = { x: van.x, z: van.z, kijk: 0, fase: 'laadt', klok: 0, n: 0, route: [] }; }
-    if (s.fase === 'laadt') { s.klok += dt; if (g.voor >= LADING / 2 && s.klok > 6) { s.n = Math.min(LADING, g.voor); g.voor -= s.n; s.fase = 'heen'; s.gang = 0; s.route = route(e, g, id).heen; } }
+    const dicht = kampVan(spel, id) === 'west'; // de Wreckers hebben het eiland terug
+    if (s.vlucht && s.fase === 'laadt') { // iedereen aan boord en naar huis
+      const er = spel.mensen.filter(m => s.vlucht.includes(m.id)), st = e.eilanden[id].strand; s.klok += dt; for (const m of er) if (!m.vaart && (Math.hypot(m.x - st.x, m.z - st.z) < 3.5 || s.klok > 45)) { m.vaart = g.id; m.taak = null; }
+      for (const m of er) if (m.vaart === g.id) { m.x = s.x; m.z = s.z; } if (er.every(m => m.vaart === g.id)) { s.fase = 'evac'; s.gang = 0; s.route = route(e, g, id).heen; } }
+    else if (s.fase === 'evac') { const er = spel.mensen.filter(m => m.vaart === g.id), t = e.strand; const klaar = vaarNaar(s, null, SLOEP_SNEL + 2, dt); er.forEach((m, i) => { m.x = s.x; m.z = s.z; if (klaar) { delete m.vaart; m.x = t.x - 2 + i * 1.1; m.z = t.z - 1.5; m.taak = null; } }); if (klaar) { s.fase = 'wacht'; delete s.vlucht; } }
+    else if (s.fase === 'wacht') { if (!dicht) { s.fase = 'terug'; s.gang = 0; s.route = route(e, g, id).terug; } }
+    else if (s.fase === 'laadt' && dicht) { /* niemand werkt hier nu */ }
+    else if (s.fase === 'laadt') { s.klok += dt; if (g.voor >= LADING / 2 && s.klok > 6) { s.n = Math.min(LADING, g.voor); g.voor -= s.n; s.fase = 'heen'; s.gang = 0; s.route = route(e, g, id).heen; } }
     else if (s.fase === 'heen') { if (vaarNaar(s, null, SLOEP_SNEL, dt)) { s.fase = 'lost'; s.klok = 0; } }
     else if (s.fase === 'lost') { s.klok += dt; if (s.klok > 3) { spel.voorraad[b.wat] = (spel.voorraad[b.wat] || 0) + s.n; ev.push({ t: 'lading', wat: b.wat, n: s.n, x: s.x, z: s.z }); s.n = 0; s.fase = 'terug'; s.gang = 0; s.route = route(e, g, id).terug; } }
     else if (vaarNaar(s, null, SLOEP_SNEL, dt)) { s.fase = 'laadt'; s.klok = 0; }
