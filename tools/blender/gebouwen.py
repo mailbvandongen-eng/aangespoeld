@@ -119,6 +119,13 @@ def vlag():  # de paal zoals hij is, het doek blauw
 PAD['bananenboom'] = '/root/data/aang-bron/fruit/d0WJSiuOz6o.glb'; PAD['banaan'] = '/root/data/aang-bron/fruit/ruOFtE0B6Z.glb'
 def fruit(): haal('bananenboom')  # Banana Tree, Poly by Google (CC-BY 3.0)
 def banaan(): haal('banaan')
-ALLES = dict(o_fruit=fruit, z_banaan=banaan, k_wolk=wolk, b_schip2=schip2, o_ertsbron=ertsbron, o_steenbron=steenbron, b_vlagblauw=vlag, k_toren=toren1, k_hal1=hal1, k_hal2=hal2, k_hal3=hal3, k_toren2=toren2, k_toren3=toren3, k_steenhuis=steenhuis, k_post=post, o_kleiput=kleiput, z_klei=klei, r_toren=steiger_toren, r_muur=muur, r_poort=poort)
-arg = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-for naam in arg or ALLES: leeg(); ALLES[naam](); bewaar(naam)
+PAD['regenton'] = '/root/data/aang-bron/oud/z_ton.glb'
+def regenton():  # de houten ton met regenwater erin
+    haal('regenton'); bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.27, depth=0.03, location=(0, 0, 0.665)); o = bpy.context.object; m = bpy.data.materials.new('water'); m.use_nodes = True; b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); b.inputs['Base Color'].default_value = (0.05, 0.36, 0.52, 1); o.data.materials.append(m)
+def steenhoop():  # de stapel steen naast het kamp
+    r = random.Random(11)
+    for i, (x, y, z, s) in enumerate([(0, 0, 0, 1.5), (0.27, 0.05, 0, 1.2), (-0.25, 0.08, 0, 1.25), (0.08, 0.24, 0, 1.15), (-0.1, -0.2, 0, 1.1), (0.2, -0.17, 0, 1.0), (0.05, 0.04, 0.2, 1.2), (-0.16, 0.0, 0.14, 0.9)]): haal('rock_single_' + 'CEDCA'[i % 5], x, y, z, s, r.uniform(0, 360))
+ALLES = dict(**{'resource-stone-large': steenhoop}, d_regenton=regenton, o_fruit=fruit, z_banaan=banaan, k_wolk=wolk, b_schip2=schip2, o_ertsbron=ertsbron, o_steenbron=steenbron, b_vlagblauw=vlag, k_toren=toren1, k_hal1=hal1, k_hal2=hal2, k_hal3=hal3, k_toren2=toren2, k_toren3=toren3, k_steenhuis=steenhuis, k_post=post, o_kleiput=kleiput, z_klei=klei, r_toren=steiger_toren, r_muur=muur, r_poort=poort)
+if __name__ == '__main__':
+    arg = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+    for naam in arg or ALLES: leeg(); ALLES[naam](); bewaar(naam)

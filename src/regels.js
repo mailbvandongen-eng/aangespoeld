@@ -31,7 +31,7 @@ export const DRAAG = 1.6;              // carrying something
 export const GEBOUWEN = {
   kampvuur:   { naam: 'Campfire', kosten: { hout: 5 }, werk: 16, straal: 1.6, model: 'campfire-pit' },
   schuilplek: { naam: 'Shelter', kosten: { hout: 20 }, werk: 60, straal: 2.5, model: 'd_schuil', bedden: 4 },
-  regenton:   { naam: 'Rain barrel', kosten: { hout: 8 }, werk: 24, straal: 1.0, model: 'z_ton' },
+  regenton:   { naam: 'Rain barrel', kosten: { hout: 8 }, werk: 24, straal: 1.0, model: 'd_regenton' },
   werkbank:   { naam: 'Workbench', kosten: { hout: 10, steen: 4 }, werk: 50, straal: 1.6, model: 'workbench' },
   zagerij:    { naam: 'Sawmill', kosten: { hout: 60, steen: 16 }, werk: 200, straal: 3.6, model: 'd_zagerij', nodig: 'werkbank' },
   hut:        { naam: 'Hut', kosten: { planken: 30, hout: 20, steen: 10 }, werk: 220, straal: 3.5, model: 'd_hut', bedden: 2, nodig: 'zagerij' },

@@ -1,6 +1,14 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '0.15.0', datum: '27 December 2026',
+    tekst: [
+      'Everything looks better: real wooden crates, logs with rings, a stone fireplace, old mossy ruins and a new workbench.',
+      'Huts, ships, trees, rocks and tools have softer colours and shadow in the corners.',
+      'New pictures for wood, stone and iron, so you can tell them apart.',
+    ],
+  },
+  {
     versie: '0.14.0', datum: '27 December 2026',
     tekst: [
       'Tap the boat and you see a sea chart. Tap people to take them along or leave them at home.',

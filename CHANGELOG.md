@@ -1,5 +1,12 @@
 # Aangespoeld — wijzigingen
 
+## 0.15.0 — 27 december 2026
+- Bob 27-12: "Haal alles door blender wat beter kan". 108 oudere modellen door Blender (tools/blender/opknappen.py): schaduw in de hoeken, kleurverschil per plank of deel, rustiger houtkleur, kruinen donkerder van onderen.
+- Vervangen, op dezelfde maat en plek: kisten (waren kartonnen dozen), stammen, stapel, stronken, planken, stenen, vuurplaats, werkbank en ijzererts (zelf gemaakt in Blender, deels met KayKit-stenen); ruïnes verweerd met mos. Nieuw: regenton met water, grotere steenhoop. In de kampen houten tonnen in plaats van olievaten.
+- Bewust niet aangeraakt: mensen, herten, haai, bloemen, gras, struiken.
+- Alles van KayKit gebruikt nu één gedeelde kleurenkaart.
+- Getest: tools/test.mjs, tools/speel.cjs, beelden voor en na naast elkaar. Niet getest: echte iPhone.
+
 ## 0.14.0 — 27 december 2026
 - Stap I en J uit PLAN.md (Bob 27-12: "Bouw stap 1 t/m 4").
 - Landen (src/landen.js, src/kampen.js, src/landbeeld.js): drie kampen van de Wreckers op kleine eilanden. Vanaf de boot zie je het kamp met de blikvelden van wachters en torens; muren, tenten, kisten en bomen houden het zicht tegen. Tik op de kust = landen, tik op de grond = lichtkogel (de groep gaat erheen). Kracht (3 + 2 per stap van het dorpshuis) voor rook (3), hoorn (1) en eten (1 + 4 eten). Zeven seconden bij de vlag = het eiland is van jou, met buit. Gezien = terug naar de boot en hoogstens 3 spullen per persoon kwijt; niemand gaat dood. Een geschenk opent het eiland ook.

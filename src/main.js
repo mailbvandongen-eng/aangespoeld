@@ -43,12 +43,11 @@ function maakPlaatjes() {
   maakZagerij(); maakAkkerEnHok(); maakSteigerhaven();
   BEELD.v_oost = w.plaatje('k_markt', { draai: [0.4, -0.4, 0], kader: 0.56 }); BEELD.v_west = w.plaatje('b_rover', { draai: [0.2, 0.7, 0], kader: 0.56 }); BEELD.v_overval = BEELD.v_west; BEELD.v_boot = w.plaatje('b_schip', { draai: [0.2, 0.7, 0], kader: 0.56 });
   BEELD.akker = w.plaatje('tool-hoe', { draai: [0.2, 0.4, 0.5], kader: 0.6 }); BEELD.oogst = w.plaatje('f_mais', { draai: [0.2, 0.5, 0], kader: 0.6 }); BEELD.tem = dierPortret('a_hert'); BEELD.speer = w.plaatje('z_vlees', { draai: [0.3, 0.5, 0], kader: 0.6 });
-  w.mod.z_erts.scene.traverse(o => { if (o.isMesh) { o.material = new THREE.MeshStandardMaterial({ color: 0x8b98a8, roughness: 0.55, metalness: 0.05 }); } }); // ijzer, geen goud
   BEELD.ijzer = w.plaatje('z_erts', { draai: [0.4, -0.5, 0], kader: 0.6 }); BEELD.gewond = w.plaatje('z_ehbo', { draai: [0.5, -0.5, 0], kader: 0.6 });
   BEELD.ijzerbijl = w.plaatje('tool-axe-upgraded', { draai: [0.1, 1.5, 0.35], kader: 0.6 }); BEELD.ijzerhouweel = w.plaatje('tool-pickaxe-upgraded', { draai: [0.1, 1.5, 0.35], kader: 0.6 }); BEELD.ijzerhamer = w.plaatje('tool-hammer-upgraded', { draai: [0.2, 0.4, 0.5], kader: 0.6 }); BEELD.kompas = w.plaatje('z_kompas', { draai: [0.4, 0.2, 0], kader: 0.6 });
   BEELD.v_mijn = w.plaatje('k_mijn', { draai: [0.35, -0.4, 0], kader: 0.6 }); BEELD.v_wrak = w.plaatje('o_wrak', { draai: [0.3, 0.7, 0], kader: 0.6 }); BEELD.v_sporen = w.plaatje('o_ring', { draai: [0.3, 0.4, 0], kader: 0.6 }); BEELD.v_herten = dierPortret('a_bok'); BEELD.v_bron = w.plaatje('lily_large', { draai: [0.9, 0.3, 0], kader: 0.6 });
   BEELD.planken = w.plaatje('resource-planks', { draai: [0.6, -0.5, 0], kader: 0.6 });
-  BEELD.hout = w.plaatje('resource-wood', { draai: [0.6, -0.5, 0], kader: 0.6 });
+  BEELD.hout = w.plaatje('resource-wood', { draai: [0.45, -1.05, 0], kader: 0.6 });
   BEELD.eten = w.plaatje('fish', { draai: [0.5, -0.6, 0], kader: 0.6 });
   BEELD.water = w.plaatje('bottle', { draai: [0.25, -0.4, 0], kader: 0.6 });
   BEELD.bijl = w.plaatje('k_bijl', { draai: [0.2, 0.5, 0.4], kader: 0.6 });
@@ -140,7 +139,7 @@ function werkHoutstapelBij() {
   for (const [soort, model, per, max, dx] of [['hout', 'log_stack', 4, 12, 2.8], ['steen', 'resource-stone-large', 4, 8, -3.2]]) {
     const n = Math.min(max, Math.floor((spel.voorraad[soort] || 0) / per)), lijst = kampObj[soort];
     while (lijst.length > n) w.groep.remove(lijst.pop());
-    while (lijst.length < n) { const i = lijst.length, ob = w.kloon(w.mod[model] ? model : 'resource-stone'); ob.scale.setScalar(2); const x = o.x + dx + (i % 3) * 1.3 * Math.sign(dx), z = o.z - 1.2 + Math.floor(i / 3) * 0.9; ob.position.set(x, eiland.hoogte(x, z) + Math.floor(i / 9) * 0.5, z); ob.rotation.y = 0.1 * i; w.groep.add(ob); lijst.push(ob); }
+    while (lijst.length < n) { const i = lijst.length, ob = w.kloon(w.mod[model] ? model : 'resource-stone'); ob.scale.setScalar(soort === 'steen' ? 1.25 : 2); const x = o.x + dx + (i % 3) * 1.3 * Math.sign(dx), z = o.z - 1.2 + Math.floor(i / 3) * 0.9; ob.position.set(x, eiland.hoogte(x, z) + Math.floor(i / 9) * 0.5, z); ob.rotation.y = 0.1 * i; w.groep.add(ob); lijst.push(ob); }
   }
 }
 function zetStapelsOpnieuw() { for (const k of ['hout', 'steen']) { for (const o of kampObj[k]) w.groep.remove(o); kampObj[k] = []; } werkHoutstapelBij(); }
@@ -854,8 +853,8 @@ const MAKERS = `<h2>Credits</h2>
 <p><b>Huts, shelter, sawmill:</b> by Quaternius (CC0, via Poly Pizza) and his Pirate Kit (CC0).</p>
 <p><b>Tropical trees and palms:</b> by Quaternius (CC0, via Poly Pizza). <b>Fern, big leaf plant:</b> Stylized Nature MegaKit by Quaternius (CC0).</p>
 <p><b>Raft, backpack, jerry can, cans, first aid kit:</b> Survival Pack by Quaternius (CC0). <b>Spear:</b> by Quaternius (CC0, via Poly Pizza).</p>
-<p><b>Stumps, logs, mushrooms:</b> Nature Kit by Kenney (CC0).</p>
-<p><b>Camp, tools, crates, driftwood:</b> Survival Kit by Kenney (CC0).</p>
+<p><b>Mushrooms:</b> Nature Kit by Kenney (CC0).</p>
+<p><b>Tools, camp:</b> Survival Kit by Kenney (CC0).</p>
 <p><b>Ship, buoy:</b> Watercraft Kit by Kenney (CC0).</p>
 <p><b>Fire and smoke:</b> Particle Pack by Kenney (CC0). <b>Interface sounds:</b> Interface Sounds by Kenney (CC0).</p>
 <p><b>Voices:</b> "RTS commands 2" by Scribe, OpenGameArt (CC0).</p>
