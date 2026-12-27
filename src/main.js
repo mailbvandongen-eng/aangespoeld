@@ -4,15 +4,15 @@ import { EilandBeeld } from './eilandbeeld.js';
 import { Geluid } from './geluid.js';
 import { VERSIE, VERSIES } from './versies.js';
 import { maakWereld, eilandBij, ZEE, toeval } from './terrein.js';
-import { MENSEN, GEBOUWEN, nieuwSpel, stap, persoon, donker, opslag, STEEN_PER_ROTS, AVOND, VAK, GEREEDSCHAP, magMaken, HENK_STRAAL, ROMMEL, VAK2, GAST_VAK, werkBij, tempo, verbeter } from './regels.js';
+import { MENSEN, GEBOUWEN, nieuwSpel, stap, persoon, donker, opslag, STEEN_PER_ROTS, AVOND, VAK, GEREEDSCHAP, magMaken, HENK_STRAAL, VAK2, GAST_VAK, werkBij, tempo, verbeter } from './regels.js';
 import { Besturing } from './besturing.js';
 import { kaart, gezien, CEL } from './verkennen.js';
-import { vlotPlek } from './botsing.js';
 import { Mist } from './mist.js';
 import { ZeeBeeld } from './zeebeeld.js';
 import { GASTEN, aanbod, ruil, HART_MAX } from './stammen.js';
 import { stapVan, STAPPEN, magVerbeteren, niveau } from './posten.js';
 import { plekken } from './archipel.js';
+import { StrandBeeld } from './strandbeeld.js';
 import { LandBeeld } from './landbeeld.js';
 import { AkkerBeeld, OOGSTBEELD } from './akkerbeeld.js';
 import { OntdekBeeld } from './ontdekbeeld.js';
@@ -22,7 +22,7 @@ const OPSLAG = 'aangespoeld-spel';
 const geluid = new Geluid();
 const w = new Wereld($('spel'));
 const eiland = maakWereld(); kaart(eiland); plekken(eiland); // vondsten bepalen vóór het bos in beeld komt
-let mist = null, ontdek = null, akkers = null, zee = null, land = null, zichtVers = true;
+let mist = null, ontdek = null, akkers = null, zee = null, land = null, strand = null, zichtVers = true;
 let spel = null, beeld = null, besturing = null;
 const mensBeeld = new Map(); // id → { groep, mixer, acties, huidig, bijl, last }
 window.aang = { w, eiland, scherm: (x, z, y = 0) => w.naarScherm(x, y, z) };
@@ -58,7 +58,8 @@ function maakPlaatjes() {
   for (const [type, d] of Object.entries(GEBOUWEN)) BEELD['g_' + type] = w.plaatje(d.model, { draai: [0.5, -0.6, 0], kader: 0.6 });
   for (const [type, l] of Object.entries(STAPMODEL)) l.forEach((n, i) => { BEELD[type + (i + 1)] = w.plaatje(n, { draai: [0.35, -0.5, 0], kader: 0.6 }); }); BEELD.klei = w.plaatje('z_klei', { draai: [0.6, -0.5, 0], kader: 0.6 }); BEELD.v_klei = BEELD.klei;
   BEELD.kamp = w.plaatje('r_toren', { draai: [0.25, 0.5, 0], kader: 0.56 }); BEELD.wolk = w.plaatje('k_wolk', { draai: [0.35, 0.2, 0], kader: 0.52, maat: 220 }); BEELD.banaan = BEELD.v_eten = w.plaatje('z_banaan', { draai: [0.1, 0.3, 0.3], kader: 0.58 }); BEELD.g_kist = w.plaatje('b_kist', { draai: [0.4, -0.5, 0], kader: 0.58 }); BEELD.palm = w.plaatje('t_palm_2', { draai: [0.2, 0.3, 0], kader: 0.56 }); BEELD.kistje = w.plaatje('box-large', { draai: [0.5, -0.6, 0], kader: 0.6 }); BEELD.v_ijzer = BEELD.ijzer; BEELD.v_steen = BEELD.steen; BEELD.v_zeekist = BEELD.kistje; BEELD.v_schat = BEELD.g_kist; BEELD.v_kaart = BEELD.v_boot;
-  for (const [k, teken, kl] of [['vraag', '?', '#c98a00'], ['alarm', '!', '#d8402c'], ['schatkruis', '✕', '#c8321f']]) { const c = document.createElement('canvas'); c.width = c.height = 160; const g = c.getContext('2d'); g.font = '900 138px -apple-system, "Segoe UI", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = kl; g.fillText(teken, 80, 90); BEELD[k] = c.toDataURL(); }
+  BEELD.rum = BEELD.s_rum = w.plaatje('a_rum', { draai: [0.45, -0.5, 0], kader: 0.58 }); BEELD.s_fles = w.plaatje('bottle', { draai: [0.2, 0.3, 0.7], kader: 0.6 }); BEELD.s_schildpad = w.plaatje('a_schildpad', { draai: [0.7, 0.5, 0], kader: 0.56 }); BEELD.s_net = w.plaatje('a_net', { draai: [0.8, 0.4, 0], kader: 0.54 }); BEELD.s_strandkist = BEELD.g_kist; for (const k of ['rum', 'fles', 'schildpad', 'net', 'strandkist']) BEELD['v_' + k] = BEELD['s_' + k];
+  for (const [k, teken, kl] of [['vraag', '?', '#c98a00'], ['alarm', '!', '#d8402c'], ['schatkruis', '✕', '#c8321f']]) { const c = document.createElement('canvas'); c.width = c.height = 160; const g = c.getContext('2d'); g.font = '900 138px -apple-system, "Segoe UI", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = kl; g.fillText(teken, 80, 90); BEELD[k] = c.toDataURL(); } BEELD.v_kruis = BEELD.schatkruis;
   for (const m of [...MENSEN, ...GASTEN]) BEELD['p_' + m.id] = portret(m);
 }
 function huidkleur(o, kleur) { o.traverse(x => { if (x.isMesh && /Skin/i.test(x.material?.name || '')) { x.material = x.material.clone(); x.material.color.set(kleur); } }); }
@@ -127,8 +128,7 @@ function draag(m) {
   if (m.draagt === 'kist') { const o = w.kloon('box'); o.scale.setScalar(2.2); o.position.set(0, 0.85, 0.35); f.groep.add(o); f.last = o; }
   if (m.draagt === 'steen') { const o = w.kloon('resource-stone'); o.scale.setScalar(2.4); o.position.set(0, 0.85, 0.35); f.groep.add(o); f.last = o; }
   if (m.draagt === 'plank') { const o = w.kloon('resource-planks'); o.scale.setScalar(2.6); o.position.set(0, 0.95, 0.35); o.rotation.y = Math.PI / 2; f.groep.add(o); f.last = o; }
-  { const los = { water: ['bucket', 2.6], erts: ['z_erts', 1.1], vlees: ['z_vlees', 1.3], melk: ['bucket', 2.6], klei: ['z_klei', 1.7], ijzer: ['z_erts', 1.1], eten: ['f_pompoen', 0.45], oogst: ['f_pompoen', 0.45] }[m.draagt]; if (los) { const o = w.kloon(los[0]); o.scale.setScalar(los[1]); o.position.set(0, 0.85, 0.4); f.groep.add(o); f.last = o; } }
-  if (/^r\d/.test(m.draagt || '')) { const o = legRommel({ rommel: +m.draagt.slice(1), x: m.x, z: m.z, draai: 0 }); o.position.set(0, 0.9, 0.4); f.groep.add(o); f.last = o; }
+  { const los = { water: ['bucket', 2.6], erts: ['z_erts', 1.1], vlees: ['z_vlees', 1.3], melk: ['bucket', 2.6], rum: ['a_rum', 0.6], net: ['a_net', 0.5], klei: ['z_klei', 1.7], ijzer: ['z_erts', 1.1], eten: ['f_pompoen', 0.45], oogst: ['f_pompoen', 0.45] }[m.draagt]; if (los) { const o = w.kloon(los[0]); o.scale.setScalar(los[1]); o.position.set(0, 0.85, 0.4); f.groep.add(o); f.last = o; } }
   if (m.draagt === 'vis') { const o = w.kloon('fish'); o.scale.setScalar(2.4); o.position.set(0.25, 0.9, 0.3); f.groep.add(o); f.last = o; }
 }
 
@@ -149,32 +149,12 @@ function zetWrak() {
     if (wr.weg) { if (wrakObj.has(wr.id)) { w.groep.remove(wrakObj.get(wr.id)); wrakObj.delete(wr.id); } continue; }
     if (wrakObj.has(wr.id)) continue;
     if (wr.stam && vallend.some(v => v.id === +wr.id.slice(1) && !v.klaar)) continue; // eerst omvallen
-    if (wr.rommel !== undefined) { const o = legRommel(wr); w.groep.add(o); wrakObj.set(wr.id, o); continue; }
-    const naam = wr.stam ? 'log_large' : ['resource-planks', 'log', 'resource-wood', 'barrel'][Math.abs(Math.round(wr.x * 3)) % 4];
+    const naam = 'log_large';
     const o = w.kloon(naam); o.scale.setScalar(wr.stam ? 3 : naam === 'barrel' ? 2 : 2.6); o.position.set(wr.x, eiland.hoogte(wr.x, wr.z) - 0.03, wr.z); o.rotation.set(0, wr.draai, naam === 'barrel' ? Math.PI / 2 : 0); w.groep.add(o); wrakObj.set(wr.id, o);
   }
 }
-// Rommel van het schip langs de vloedlijn: alles is op te rapen (Bob 25-12), zie ROMMEL in regels.js. Decor: het vlot en de boei.
-const rommelObj = [];
-let boei = null;
-function legRommel(wr) {
-  const [naam, maat, lig] = ROMMEL[wr.rommel], o = w.kloon(naam); o.updateMatrixWorld(true); const d = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
-  o.scale.multiplyScalar(maat / Math.max(d.x, d.y, d.z)); o.rotation.order = 'YXZ'; o.rotation.set(lig ? Math.PI / 2 : Math.sin(wr.draai * 5) * 0.15, wr.draai, Math.sin(wr.draai * 7) * 0.15);
-  const y = eiland.hoogte(wr.x, wr.z); o.position.set(wr.x, y, wr.z); o.updateMatrixWorld(true);
-  o.position.y += Math.max(y, ZEE - 0.12) - new THREE.Box3().setFromObject(o).min.y - (y < ZEE ? 0.12 : 0.03); mat(o); return o;
-}
 // metaalglans zonder omgeving wordt zwart: mat maken
 function mat(o) { o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; for (const m of [].concat(c.material)) if (m.metalness > 0.2) { m.metalness = 0.1; m.roughness = Math.max(0.5, m.roughness); } } }); }
-function zetRommel() {
-  for (const o of rommelObj) w.groep.remove(o); rommelObj.length = 0;
-  const s = eiland.strand, waterlijn = (x) => { let z = s.z + 8; while (eiland.hoogte(x, z) < ZEE + 0.02 && z > s.z - 20) z -= 0.25; return z; };
-  // het opblaasvlot van het schip: half op het strand, half in het water
-  { const { x, z } = vlotPlek(eiland), o = w.kloon('z_vlot'); const d = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()); o.scale.multiplyScalar(2.8 / Math.max(d.x, d.y, d.z)); o.rotation.set(0.05, 0.4, 0.06); o.position.set(x, eiland.hoogte(x, z) - 0.03, z); mat(o); w.groep.add(o); rommelObj.push(o); }
-  // de reddingsboei dobbert rechtop in zee
-  boei = w.kloon('buoy'); boei.scale.setScalar(0.75); const bx = s.x - 7, bz = waterlijn(bx) + 7; boei.position.set(bx, ZEE - 0.25, bz); boei.userData.y = ZEE - 0.25;
-  boei.traverse(c => { if (c.isMesh) c.castShadow = true; }); w.groep.add(boei); rommelObj.push(boei);
-}
-function stapBoei() { if (!boei) return; const t = performance.now() / 1000; boei.position.y = boei.userData.y + Math.sin(t * 1.6) * 0.08; boei.rotation.set(Math.sin(t * 1.1) * 0.12, t * 0.05, Math.cos(t * 1.3) * 0.1); }
 // ---------- gebouwen: bouwen in fases ----------
 const gebouwObj = new Map();
 const SCHAAL_GEB = { kampvuur: 2.6, schuilplek: 4.2, werkbank: 4.4, regenton: 1.75, zagerij: 4.4, hut: 4.4, smidse: 4.6, akker: 1, hok: 1, werf: 1, toren: 3.2, dorpshuis: 4.4, steenhuis: 4.4, post: 2.5 };
@@ -341,8 +321,9 @@ function stof(x, z) { for (let i = 0; i < 16; i++) { const h = Math.random() * M
 
 // ---------- dag en nacht ----------
 const LUCHT_DAG = new THREE.Color(0x58a8e0), LUCHT_NACHT = new THREE.Color(0x0b1530), RAND_DAG = new THREE.Color(0xd2ecf5), RAND_NACHT = new THREE.Color(0x1d2a48);
+let feestLicht = 0, muziek = null;
 function zetLicht() {
-  const d = donker(spel.uur), u = spel.uur;
+  const d = Math.max(donker(spel.uur), feestLicht * 0.4), u = spel.uur; // tijdens een feest wordt het even schemerig, zodat het vuur gloeit
   const zonHoek = (u - 6) / 12 * Math.PI; // 6 uur op, 18 uur onder
   w.zon.intensity = 2.7 * (1 - d) + 0.12; w.hemel.intensity = 1.9 * (1 - d) + 0.35;
   w.zon.color.setHSL(0.1, 0.6, 0.65 + 0.25 * Math.sin(Math.max(0, Math.min(Math.PI, zonHoek))));
@@ -364,7 +345,6 @@ function stapKampvuur(dt) {
 let rest = 0, bewaarKlok = 0, nachtKlok = 0;
 function stapSpel(dt) {
   if (!spel) return;
-  stapBoei();
   if (intro) { zetLicht(); return; } // de intro regisseert zelf
   rest += dt * (window.aang.snel || 1); while (rest >= 0.05) { rest -= 0.05; for (const ev of stap(spel, eiland, 0.05)) verwerk(ev); }
   for (const m of spel.mensen) {
@@ -375,14 +355,15 @@ function stapSpel(dt) {
     if (typeof m.vaart === 'string') { const o = zee?.sloepen.get(m.vaart); if (o) { f.groep.position.set(o.position.x + Math.sin(f.groep.id) * 0.2, o.position.y + 0.25, o.position.z + (f.groep.id % 3 - 1) * 0.6); f.groep.rotation.y = o.rotation.y; speel(f, 'SitDown'); zetGereedschap(m); continue; } }
     if (m.vaart && zee?.boot) { const p = zee.dek(spel.mensen.filter(q => q.vaart === true).indexOf(m)); f.groep.position.set(p.x, p.y, p.z); f.groep.rotation.y = p.kijk; speel(f, 'Idle'); zetGereedschap(m); continue; }
     if (m.kijk !== undefined) { let d = m.kijk - f.groep.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); f.groep.rotation.y += d * Math.min(1, dt * 10); }
-    const a = { loopt: ['Walk', 1.25], draagt: ['Walk_Carry', 1], hakt: [null, 1], pakt: ['PickUp', 1.3], zit: ['SitDown', 1], bouwt: ['Punch', 1], zaagt: ['Punch', 1.4], vecht: ['Punch', 1.6], rent: ['Run', 1.2], schoffelt: ['SwordSlash', 0.9], melkt: ['SitDown', 1], vist: ['Idle', 1], waadt: ['Walk', 0.75], loert: ['Idle', 0.6], gooit: [null, 1], tilt: ['Victory', 1], roostert: ['SitDown', 1] }[m.actie] || ['Idle', 1];
-    if (a[0]) speel(f, a[0], { snel: a[1] }); draag(m); zetGereedschap(m);
+    const a = { loopt: ['Walk', 1.25], draagt: ['Walk_Carry', 1], hakt: [null, 1], pakt: ['PickUp', 1.3], zit: ['SitDown', 1], bouwt: ['Punch', 1], zaagt: ['Punch', 1.4], vecht: ['Punch', 1.6], rent: ['Run', 1.2], schoffelt: ['SwordSlash', 0.9], melkt: ['SitDown', 1], vist: ['Idle', 1], waadt: ['Walk', 0.75], loert: ['Idle', 0.6], gooit: [null, 1], tilt: ['Victory', 1], danst: ['Run', 0.75], juicht: ['Victory', 1.1], duwt: ['Punch', 1.1], roostert: ['SitDown', 1] }[m.actie] || ['Idle', 1];
+    const hop = m.actie === 'danst' || m.actie === 'juicht' ? Math.abs(Math.sin(performance.now() / 190 + m.id.charCodeAt(0))) * (m.actie === 'danst' ? 0.22 : 0.4) : 0; f.groep.position.y = y + hop;
+    if (a[0]) speel(f, a[0], m.actie === 'juicht' ? { snel: a[1], eenmaal: false } : { snel: a[1] }); draag(m); zetGereedschap(m);
   }
   for (const r of ringen) { const m = spel.mensen.find(x => x.id === r.id); r.mesh.position.set(m.x, eiland.hoogte(m.x, m.z) + 0.06, m.z); }
   for (const o of gebouwObj.values()) if (!o.g.klaar || !o.klaarGezien || o.groei || o.g.verbouw !== undefined) { werkGebouwBij(o); if (o.g.klaar) o.klaarGezien = true; }
   // het beeld wordt al donker vlak voor de nacht wordt overgeslagen, zodat je de sprong in licht niet ziet
   if (spel.uur > AVOND - 0.03) $('nachtOver').classList.add('aan');
-  stapVallend(dt); stapTrillen(dt); stapVisjes(dt); stapRooster(dt); stapNood(dt); ontdek?.stap(spel, dt); akkers?.stap(spel, dt); zee?.stap(spel, dt); land?.stap(spel, dt); { const h = spel.landing ? 1.04 : 0.78; if (Math.abs(w.kijk.hoek - h) > 0.002) w.kijk.hoek += (h - w.kijk.hoek) * Math.min(1, dt * 2); } /* bij een kamp meer van boven: dan zie je tussen de bomen door */ if (spel.boot && !w.kijk.breed) w.kijk.breed = 250;
+  stapVallend(dt); stapTrillen(dt); stapVisjes(dt); stapRooster(dt); stapNood(dt); ontdek?.stap(spel, dt); akkers?.stap(spel, dt); zee?.stap(spel, dt); land?.stap(spel, dt); strand?.stap(spel, dt); feestLicht += ((spel.feest ? 1 : 0) - feestLicht) * Math.min(1, dt * 0.9); { const h = spel.landing ? 1.04 : 0.78; if (Math.abs(w.kijk.hoek - h) > 0.002) w.kijk.hoek += (h - w.kijk.hoek) * Math.min(1, dt * 2); } /* bij een kamp meer van boven: dan zie je tussen de bomen door */ if (spel.boot && !w.kijk.breed) w.kijk.breed = 250;
   if (zichtVers) { zichtVers = false; mist.bezig = true; beeld.zetZicht((x, z) => gezien(spel, eiland, x, z)); }
   mist?.stap(spel.gezien, dt, w.zeeMat.uniforms.uLicht.value);
   for (const g of spel.gebouwen) if (g.klaar && g.type === 'smidse' && Math.random() < dt * 3) w.rook.zet({ x: g.x + 0.9, y: eiland.hoogte(g.x, g.z) + 4.4, z: g.z, vx: 0.2, vy: 0.9, maat: 0.7, groei: 2, vervaag: true, duur: 3.5, r: 0.45, g: 0.45, b: 0.47 }); for (const f of mensBeeld.values()) zetSpeerSchaal(f); stapKampvuur(dt); zetLicht();
@@ -434,6 +415,14 @@ function verwerk(ev) {
     case 'betrapt': geluid.speel('hoorn', { volume: 0.7 }); werkVoorraadBij(); besturing?.landMenu(); for (const [g, n] of Object.entries(ev.kwijt)) { const m = spel.mensen.find(m => m.taak?.landt); if (m && n) { const f = mensBeeld.get(m.id); if (f) f.hap = { wat: g, t: 3 }; } } break;
     case 'kampVan': geluid.speel('juich', { volume: 0.7 }); werkVoorraadBij(true); besturing?.landMenu(); zeg(spel.mensen.find(m => eilandBij(m) === ev.id)?.id || 'henk', 'klaar'); break;
     case 'kampKwijt': geluid.speel('hoorn', { volume: 0.5, toon: 0.8 }); break;
+    case 'aangespoeld': geluid.speel('plons', { volume: 0.35 }); toonVondst({ wat: ev.soort, x: ev.x, z: ev.z }, 30000); break;
+    case 'netUit': geluid.speel('zoef', { volume: 0.6 }); strand.net(ev.x, ev.z); setTimeout(() => plonsje(ev.x, ev.z, 16), 600); break;
+    case 'netBinnen': geluid.speel('spartel', { volume: 0.7 }); plonsje(ev.x, ev.z, 14); break;
+    case 'geholpen': { const f = mensBeeld.get(ev.id); if (f) f.hap = { wat: 'vis', ster: true, t: 5 }; geluid.speel('plons', { volume: 0.4 }); zeg(ev.id, 'klaar'); break; }
+    case 'opgegraven': { const f = mensBeeld.get(ev.id); if (f) f.hap = { wat: Object.keys(ev.pak)[0], ster: true, t: 4 }; geluid.speel('juich', { volume: 0.4 }); werkVoorraadBij(true); werkHoutstapelBij(); stof(ev.x, ev.z); break; }
+    case 'kruis': { const f = mensBeeld.get(ev.id); if (f) f.hap = { wat: 'schatkruis', t: 5 }; geluid.speel('munten', { volume: 0.4 }); toonVondst({ wat: 'kruis', x: ev.x, z: ev.z }, 60000); break; }
+    case 'feest': werkVoorraadBij(); geluid.speel('juich', { volume: 0.6 }); try { muziek?.stop(); } catch { } muziek = geluid.speel('feest', { volume: 0.75, variatie: 0 }); besturing?.wis(); w.volg = null; w.zetKijk(ev.x, ev.z - 0.5, innerWidth < innerHeight ? 22 : 18); break;
+    case 'feestKlaar': try { muziek?.stop(); } catch { } muziek = null; geluid.speel('juich', { volume: 0.6 }); for (const f of mensBeeld.values()) f.hap = { wat: 'rum', ster: true, t: 4 }; break;
     case 'zeekist': toonVondst({ wat: 'zeekist', x: ev.x, z: ev.z }, 30000); zetKisten(); break;
     case 'schat': { geluid.speel('juich', { volume: 0.6 }); const f = mensBeeld.get(ev.id); if (f) f.hap = { wat: 'v_boot', ster: true, t: 6 }; werkVoorraadBij(true); stof(ev.x, ev.z); zeg(ev.id, 'klaar'); break; }
     case 'geland': geluid.speel('juich', { volume: 0.3 }); zeg(spel.mensen.find(m => eilandBij(m) === ev.plaats)?.id, 'klaar'); break;
@@ -610,14 +599,15 @@ addEventListener('pagehide', bewaar); document.addEventListener('visibilitychang
 
 // ---------- het eiland opzetten ----------
 function bouwWereld() {
-  w.leeg(); rommelObj.length = 0; mensBeeld.clear(); kampObj.hout = []; kampObj.steen = []; kistObj.clear(); wrakObj.clear(); stronken.length = 0; gebouwObj.clear(); vallend.length = 0; ringen = [];
+  w.leeg(); mensBeeld.clear(); kampObj.hout = []; kampObj.steen = []; kistObj.clear(); wrakObj.clear(); stronken.length = 0; gebouwObj.clear(); vallend.length = 0; ringen = [];
   werkBij(spel, eiland); beeld = new EilandBeeld(w, eiland); mist = new Mist(kaart(eiland), eiland, CEL); mist.stap(spel.gezien, 0, 1, true); zichtVers = true;
   zee = new ZeeBeeld(w, eiland, { figuur, speel, wolkje }); w.kijk.breed = 0; w.volg = null;
   akkers = new AkkerBeeld(w, eiland, wolkje);
+  strand = new StrandBeeld(w, eiland, { wolkje });
   land = new LandBeeld(w, eiland, { figuur, speel, wolkje });
   ontdek = new OntdekBeeld(w, eiland, { speel, speer });
   for (const id of spel.gekapt) { beeld.verbergBoom(id); const b = eiland.planten.bomen.find(x => x.id === id); if (b) zetStronk(b); }
-  zetKisten(); zetWrak(); zetRommel(); werkHoutstapelBij(); for (const g of spel.gebouwen) zetGebouw(g);
+  zetKisten(); zetWrak(); werkHoutstapelBij(); for (const g of spel.gebouwen) zetGebouw(g);
   for (const r of eiland.rotsen) if ((spel.gemijnd[r.id] || 0) >= STEEN_PER_ROTS) beeld.verbergBoom(r.id);
   for (const m of spel.mensen) { const f = maakMens(m); f.groep.position.set(m.x, eiland.hoogte(m.x, m.z), m.z); }
   w.kijk.min = 10; w.kijk.max = 140; w.kijk.grens = 85; w.kijk.mx = 0; w.kijk.mz = 0; w.kijk.hoek = 0.78;
@@ -630,7 +620,7 @@ function bouwWereld() {
     for (const o of gebouwObj.values()) { const h = ray.intersectObject(o.groep, true)[0]; if (h && (!best || h.distance < best.afstand)) best = { afstand: h.distance, ding: o.g }; }
     return best?.ding && gezien(spel, eiland, best.ding.x, best.ding.z) ? best.ding : null;
   };
-  besturing = new Besturing({ raak, w, eiland, spel: () => spel, BEELD, zeg, klik, geluidStart: () => geluid.start(), bevestig, toonGekozen, openBlad, verwerk: (ev) => verwerk(ev), speel: (n, v) => geluid.speel(n, { volume: v }), sleept: () => performance.now() - (w.sleepTijd || 0) < 2500, volg: (f) => { w.volg = f; w.doelKijk = null; }, kist: () => zetKisten(), sluitBlad, groeiMenu, prijs: prijsHtml, tekort, schaalVan: (t) => SCHAAL_GEB[t], voorraadBij: () => werkVoorraadBij(), hoeveel: hoeveelHtml, nieuwGebouw: (g) => { zetGebouw(g); } });
+  besturing = new Besturing({ raak, w, eiland, spel: () => spel, BEELD, zeg, klik, geluidStart: () => geluid.start(), bevestig, toonGekozen, openBlad, verwerk: (ev) => verwerk(ev), speel: (n, v) => geluid.speel(n, { volume: v }), sleept: () => performance.now() - (w.sleepTijd || 0) < 2500, volg: (f) => { w.volg = f; w.doelKijk = null; }, kist: () => zetKisten(), sluitBlad, groeiMenu, wolk: (id, wat) => { const f = mensBeeld.get(id); if (f && BEELD[wat]) f.hap = { wat, t: 1.8 }; }, prijs: prijsHtml, tekort, schaalVan: (t) => SCHAAL_GEB[t], voorraadBij: () => werkVoorraadBij(), hoeveel: hoeveelHtml, nieuwGebouw: (g) => { zetGebouw(g); } });
   window.aang.besturing = besturing;
   werkVoorraadBij(); zetLicht();
 }
@@ -848,7 +838,7 @@ const MAKERS = `<h2>Credits</h2>
 <p><b>Mine, smithy:</b> KayKit Medieval Hexagon Pack by Kay Lousberg (CC0). <b>Old wreck:</b> Pirate Kit by Kenney (CC0). <b>Ruins:</b> Nature Kit by Kenney (CC0).</p>
 <p><b>Deer, compass, iron ore, meat:</b> by Quaternius (CC0).</p>
 <p><b>Ships, dock, flag:</b> Pirate Kit by Kenney (CC0). <b>Town hall, keep, castle, towers, stone house, outpost, clay, village houses, market, well:</b> KayKit Medieval Hexagon Pack by Kay Lousberg (CC0).</p>
-<p><b>Banana tree:</b> Poly by Google (CC BY 3.0, via Poly Pizza). <b>Banana:</b> Quaternius (CC0).</p>
+<p><b>Banana tree, sea turtle:</b> Poly by Google (CC BY 3.0, via Poly Pizza). <b>Banana:</b> Quaternius (CC0).</p>
 <p><b>Corn, pumpkin, wheat, field:</b> by Quaternius (CC0, via Poly Pizza). <b>Carrot, leaves:</b> Nature Kit, <b>fence, hoe:</b> Survival Kit by Kenney (CC0).</p>
 <p><b>Huts, shelter, sawmill:</b> by Quaternius (CC0, via Poly Pizza) and his Pirate Kit (CC0).</p>
 <p><b>Tropical trees and palms:</b> by Quaternius (CC0, via Poly Pizza). <b>Fern, big leaf plant:</b> Stylized Nature MegaKit by Quaternius (CC0).</p>
@@ -858,7 +848,7 @@ const MAKERS = `<h2>Credits</h2>
 <p><b>Ship, buoy:</b> Watercraft Kit by Kenney (CC0).</p>
 <p><b>Fire and smoke:</b> Particle Pack by Kenney (CC0). <b>Interface sounds:</b> Interface Sounds by Kenney (CC0).</p>
 <p><b>Voices:</b> "RTS commands 2" by Scribe, OpenGameArt (CC0).</p>
-<p><b>Sounds:</b> Freesound (CC0): ReflektWave (sea and gulls), ldezem (axe), craigsmith (falling), Kinoton (thunder), Atrius1 (splash), mglennsound (cheer), aidansamuel (hammer), magnuswaker (fall), Vital_Sounds (sizzling), ramattahatta (flapping fish), Nightflame (spear whoosh), jameswrowles (saw), vestibule-door (anvil), XiiiSamples (water), craigsmith (digging), melle_teich (milking), CZghost (horn), florianreichelt (ship bell). Freesound (CC BY): juskiddink (rowing). Kenney RPG Audio and Impact Sounds (CC0).</p>
+<p><b>Sounds:</b> Freesound (CC0): ReflektWave (sea and gulls), ldezem (axe), craigsmith (falling), Kinoton (thunder), Atrius1 (splash), mglennsound (cheer), aidansamuel (hammer), magnuswaker (fall), Vital_Sounds (sizzling), ramattahatta (flapping fish), Nightflame (spear whoosh), jameswrowles (saw), vestibule-door (anvil), XiiiSamples (water), craigsmith (digging), melle_teich (milking), CZghost (horn), florianreichelt (ship bell), studioste (Irish music). Freesound (CC BY): juskiddink (rowing). Kenney RPG Audio and Impact Sounds (CC0).</p>
 <p><b>Icons:</b> Lucide (ISC). <b>Engine:</b> three.js, meshoptimizer (MIT).</p>`;
 // updates: kijk bij openen, bij terugkomen en elk halfuur. Nooit vanzelf herladen.
 const nieuwer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };

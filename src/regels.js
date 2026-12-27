@@ -2,6 +2,7 @@
 import { toeval, vrijePlek, ZEE, eilandVan, eilandBij } from './terrein.js';
 import { zeeRichting, stapBoot, nieuweBoot, vaar } from './zee.js';
 import { GASTEN, nieuweStammen, dorp, stapGasten, planOverval, stapOverval, jaagWeg } from './stammen.js';
+import { STRAND, stapStrand, klaar as strandKlaar, plekStrand, openKist, openKruis, zetKruis, nu, vrolijk, geluk, vuurThuis, FEEST_S, VROLIJK, NET_VIS, KOOK } from './aanspoelen.js';
 import { stapLanding, kampVan, SLUIP } from './landen.js';
 import { spoelAan, plekken, SCHAT } from './archipel.js';
 import { STAPPEN, BRON, POST_MAX, POST_MENSEN, stapPosten, bronBij, postOp, niveau, dorpshuis, stapVan, inBouw, magVerbeteren } from './posten.js';
@@ -50,7 +51,7 @@ const snelheid = (m, soort) => (vakman(m, soort) ? VAK_SNEL[soort] || 1 : 1) * (
 // As soon as there is food or water again, whoever went without gets it straight away.
 export const MAALTIJDEN = [8, 13, 18];
 export const TON_S = UUR_S;            // a rain barrel gives 1 water per island hour (14 a day; the group drinks 24)
-export const tempo = (m) => (1 - (m.honger ? 0.25 : 0) - (m.dorst ? 0.25 : 0)) * (SLAAP[m.slaap] || 1) * (m.gewond ? 0.6 : 1);
+export const tempo = (m) => (1 - (m.honger ? 0.25 : 0) - (m.dorst ? 0.25 : 0)) * (SLAAP[m.slaap] || 1) * (m.vrolijk ? VROLIJK : 1) * (m.gewond ? 0.6 : 1);
 function stapEten(spel, dt, ev) {
   // older saves: start with the next meal that is still to come
   if (spel.maal === undefined) spel.maal = MAALTIJDEN.filter(u => u <= spel.uur).length;
@@ -117,41 +118,27 @@ const ZICHT = 6.5, ZICHT_MEI = 9, KOMPAS = 1.4;       // metres; the compass fro
 const ERTS = { ijzer: 1, steen: 2 };                   // what one trip into the mine brings
 const kans = (spel) => { spel.lot = ((spel.lot || 12345) * 48271) % 2147483647; return spel.lot / 2147483647; };
 const rauw = (spel) => (spel.voorraad.vis || 0) + (spel.voorraad.vlees || 0);
-// Everything on the beach can be used (Bob 25-12). [model, size in metres, lies on its side?, what it gives]
-export const ROMMEL = [['bottle', 0.5, 1, { water: 1 }], ['bottle', 0.45, 1, { water: 1 }], ['z_waterfles', 0.4, 1, { water: 2 }], ['z_ton', 0.95, 1, { hout: 3 }], ['barrel', 0.95, 0, { ijzer: 1 }], ['box', 0.65, 0, { eten: 2 }], ['box-open', 0.65, 0, { eten: 1 }],
-  ['resource-planks', 1.7, 0, { planken: 2 }], ['log', 1.9, 0, { hout: 3 }], ['z_rugzak', 0.6, 1, { eten: 3 }], ['z_jerrycan', 0.55, 1, { water: 3 }], ['z_blik', 0.2, 1, { eten: 1 }], ['z_blikkapot', 0.2, 1, { eten: 1 }], ['z_ehbo', 0.45, 0, { verband: 1 }], ['bucket', 0.45, 1, { water: 2 }], ['z_waterfles', 0.4, 1, { water: 2 }]];
-function legRommel(spel, e) { // in small heaps along the tide line
-  const s = e.strand, rnd = toeval(e.zaad + 555), bezet = [...spel.kisten, ...spel.wrak, ...spel.mensen], stukken = [];
-  const waterlijn = (x) => { let z = s.z + 8; while (e.hoogte(x, z) < ZEE + 0.02 && z > s.z - 20) z -= 0.25; return z; };
-  for (let h = 0; h < 11; h++) {
-    const hx = s.x + (h - 5) * 6.2 + (rnd() - 0.5) * 3, aantal = 3 + Math.floor(rnd() * 4);
-    for (let n = 0, p = 0; n < aantal && p < 40; p++) {
-      const x = hx + (rnd() - 0.5) * 4.5, z = waterlijn(x) - 0.6 - Math.pow(rnd(), 1.8) * 3.2;
-      if (!e.land(x, z) || bezet.some(b => Math.hypot(b.x - x, b.z - z) < 1.3) || stukken.some(o => Math.hypot(o.x - x, o.z - z) < 0.8)) continue;
-      const k = Math.floor(rnd() * ROMMEL.length); stukken.push({ id: 'r' + stukken.length, x, z, draai: rnd() * 6.28, weg: false, rommel: k }); n++;
-    }
-  }
-  spel.wrak.push(...stukken);
-}
-const inhoudVan = (w) => w.stam ? { hout: HOUT_PER_BOOM } : w.rommel !== undefined ? ROMMEL[w.rommel][3] : { hout: 2 };
+const inhoudVan = (w) => ({ hout: w?.stam ? HOUT_PER_BOOM : 2 }); // a felled tree that somebody left lying
 // Older saves (and a new game): fog, deer, things on the beach, the chest in the old wreck
 export function werkBij(spel, e) {
   spel.stam ||= nieuweStammen();
+  if (!spel.schoon) { spel.schoon = true; for (const w of spel.wrak) if (!w.stam) w.weg = true; } // the old driftwood and junk is gone (Bob 27-12)
   if (spel.gezien) { pasGezienAan(spel, e); return; }
   beginZicht(spel, e); const v = kaart(e).vondsten;
   for (const g of spel.gebouwen) zie(spel, e, g.x, g.z, 16);
   for (const m of spel.mensen) zie(spel, e, m.x, m.z, 12);
   for (const id of spel.gekapt) { const b = e.planten.bomen.find(b => b.id === id); if (b) zie(spel, e, b.x, b.z, 9); }
   for (const id of Object.keys(spel.gemijnd)) { const b = e.rotsen.find(b => b.id === id); if (b) zie(spel, e, b.x, b.z, 9); }
-  spel.gevonden = {}; legRommel(spel, e);
+  spel.gevonden = {};
   spel.kisten.push({ id: 'kwrak', x: v.wrak.x + 5.2, z: v.wrak.z - 0.5, inhoud: { kompas: 1, ijzer: 4, planken: 20 }, soort: 'kist', open: false });
   spel.dieren = v.weides.flatMap((w, i) => [0, 1, 2].map(j => ({ id: 'd' + i + j, soort: j === 2 ? 'bok' : 'hert', thuisX: w.x, thuisZ: w.z, x: w.x + Math.cos(j * 2.1) * 3, z: w.z + Math.sin(j * 2.1) * 3, kijk: j, klok: j * 2, actie: 'graast' })));
 }
 export const ingang = (e) => { const m = kaart(e).vondsten.mijn; return { x: m.x, z: m.z + 5.1 }; };
 
 // What washed up from the ship
+// Bob 27-12: no junk all over the beach. Four crates, close together; later something washes ashore now and then (aanspoelen.js)
 const INHOUD = [
-  { bijl: 1, eten: 6 }, { water: 8 }, { eten: 10 }, { houweel: 1, water: 4 }, { hamer: 1, eten: 4 }, { water: 6, eten: 4 }, { bijl: 1 },
+  { bijl: 1, eten: 12, water: 8 }, { houweel: 1, eten: 12, water: 12 }, { hamer: 1, eten: 12, water: 12 }, { bijl: 1, hout: 16, planken: 8, eten: 8, verband: 1 },
 ];
 export function nieuwSpel(eiland, nu = Date.now()) {
   const s = eiland.strand, rnd = toeval(eiland.zaad + 99);
@@ -165,15 +152,9 @@ export function nieuwSpel(eiland, nu = Date.now()) {
   });
   const kisten = [], wrak = [];
   for (let i = 0; i < INHOUD.length; i++) {
-    const x = s.x + (i - (INHOUD.length - 1) / 2) * 7 + (rnd() - 0.5) * 3;
-    let z = s.z + 0.5; while (!eiland.land(x, z) && z > s.z - 12) z -= 0.5;
-    kisten.push({ id: 'k' + i, x, z: z - 1.2, inhoud: INHOUD[i], soort: i % 3 === 2 ? 'container' : 'kist', open: false });
-  }
-  // driftwood: wood you can pick up without an axe
-  for (let p = 0; p < 80 && wrak.length < 14; p++) {
-    const x = s.x + (rnd() - 0.5) * 60; let z = s.z + 0.5; while (!eiland.land(x, z) && z > s.z - 14) z -= 0.5;
-    const wz = z - 1.5 - rnd() * 2.5, vrij = !mensen.some(m => Math.hypot(m.x - x, m.z - wz) < 1.8) && !kisten.some(k => Math.hypot(k.x - x, k.z - wz) < 2.4) && !wrak.some(w => Math.hypot(w.x - x, w.z - wz) < 1.5);
-    if (eiland.land(x, z - 1.5) && eiland.land(x, wz) && vrij) wrak.push({ id: 'w' + wrak.length, x, z: wz, draai: rnd() * 6.28, weg: false });
+    const x = s.x - 8.6 - i * 2.8 + (rnd() - 0.5) * 0.8; // in a row on the sand next to the camp, not where the fire will be
+    let z = s.z + 0.5; while (!eiland.land(x, z) && z > s.z - 12) z -= 0.5; z -= 1.6 + (i % 2) * 1.1; while (mensen.some(m => Math.hypot(m.x - x, m.z - z) < 1.5)) z -= 0.4;
+    kisten.push({ id: 'k' + i, x, z, inhoud: INHOUD[i], soort: 'kist', open: false });
   }
   const spel = {
     versie: 2, dag: 1, uur: 7, maal: 1, gemaakt: nu, // the first meal is at 13:00
@@ -204,7 +185,7 @@ export const kanBetalen = (spel, k) => Object.entries(k).every(([g, v]) => (spel
 // ---------- giving orders ----------
 // Work that goes on until you say otherwise; one-off jobs (building, a crate, roasting) return to it afterwards
 const DOORGAAND = new Set(['kap', 'mijn', 'vis', 'wrak', 'zaag', 'water', 'erts', 'jaag', 'verken', 'akker', 'herder', 'post']);
-const LADING = { kap: () => ({ pak: { hout: HOUT_PER_BOOM } }), mijn: () => ({ pak: { steen: 2 } }), vis: () => ({ pak: { vis: 2 } }), water: () => ({ pak: { water: WATER_KEER } }), erts: () => ({ pak: ERTS }), jaag: () => ({ pak: { vlees: VLEES_KEER } }), akker: () => ({ pak: { eten: OOGST } }), herder: (spel, t) => ({ pak: t.pak }), post: (spel, t) => ({ pak: { [t.wat]: BRON[t.wat].n } }), wrak: (spel, t) => ({ pak: t.pak || inhoudVan(spel.wrak.find(w => w.id === t.wrak)) }), haal: (spel, t) => ({ kist: t.kist }) };
+const LADING = { kap: () => ({ pak: { hout: HOUT_PER_BOOM } }), mijn: () => ({ pak: { steen: 2 } }), vis: () => ({ pak: { vis: 2 } }), water: () => ({ pak: { water: WATER_KEER } }), erts: () => ({ pak: ERTS }), jaag: () => ({ pak: { vlees: VLEES_KEER } }), akker: () => ({ pak: { eten: OOGST } }), herder: (spel, t) => ({ pak: t.pak }), strand: (spel, t) => ({ pak: t.pak || {} }), post: (spel, t) => ({ pak: { [t.wat]: BRON[t.wat].n } }), wrak: (spel, t) => ({ pak: t.pak || inhoudVan(spel.wrak.find(w => w.id === t.wrak)) }), haal: (spel, t) => ({ kist: t.kist }) };
 function zetTaak(spel, m, taak) {
   const oud = m.taak;
   // called away with something in the hands: keep it, and drop it at the store later (nothing gets lost)
@@ -337,6 +318,22 @@ export function geefZaadklus(spel, e, wie = null) {
   if (spel.zaad) return { fout: 'leeg' }; const v = kaart(e).vondsten.sporen, m = kiesPersoon(spel, v.x, v.z, { wie, vak: 'akker' }); if (!m) return { fout: 'niemand' };
   zetTaak(spel, m, { soort: 'zaad', x: v.x + 1.6, z: v.z + 0.2, fase: 'heen', klok: 0 }); return { persoon: m };
 }
+// Something washed ashore: who goes there, and what do we do with it?
+export function geefStrandklus(spel, keuze, wie = null) {
+  const v = spel.strand; if (!v || v.fase !== 'ligt' || !STRAND[v.soort].keuzes.includes(keuze)) return { fout: 'weg' }; if (keuze === 'feest' && !vuurThuis(spel)) return { fout: 'geenvuur' }; if (spel.mensen.some(m => m.taak?.soort === 'strand')) return { fout: 'bezig' };
+  const m = kiesPersoon(spel, v.x, v.z, { wie }); if (!m) return { fout: 'niemand' }; zetTaak(spel, m, { soort: 'strand', keuze, x: v.x, z: v.z, fase: 'heen', klok: 0 }); return { persoon: m };
+}
+// Party! Everybody at home gathers around the fire; a day of good mood afterwards
+export function geefFeest(spel, ev) {
+  const v = vuurThuis(spel); if (!v) return { fout: 'geenvuur' }; if (spel.feest) return { fout: 'bezig' }; if ((spel.voorraad.rum || 0) < 1) return { fout: 'geld' }; spel.voorraad.rum--; spel.feest = { klok: 0, x: v.x, z: v.z };
+  const er = spel.mensen.filter(m => !m.vaart && hier(m, v) && !m.taak?.landt && m.taak?.soort !== 'aanboord'); er.forEach((m, i) => zetTaak(spel, m, { soort: 'feest', plek: i / er.length * 6.2832 })); ev.push({ t: 'feest', x: v.x, z: v.z }); return { ok: true };
+}
+function stapFeest(spel, dt, ev) {
+  for (const m of spel.mensen) m.vrolijk = vrolijk(spel); const f = spel.feest; if (!f) return; f.klok += dt; if (f.klok < FEEST_S && spel.stam.over?.fase !== 'land') return;
+  spel.feest = null; spel.vrolijk = nu(spel) + 14; ev.push({ t: 'feestKlaar' });
+}
+// Dig where the map from the bottle has its cross
+export function geefKruisklus(spel, wie = null) { const p = spel.kruis; if (!p) return { fout: 'leeg' }; const m = kiesPersoon(spel, p.x, p.z, { wie, vak: 'mijn' }); if (!m) return { fout: 'niemand' }; zetTaak(spel, m, { soort: 'schat', kruis: true, x: p.x + 0.9, z: p.z + 0.6, sx: p.x, sz: p.z, fase: 'heen', klok: 0 }); return { persoon: m }; }
 // The treasure on one of the small islands: dig it up. There is a sail in it
 export function geefSchatklus(spel, e, wie = null) {
   if (spel.schat) return { fout: 'leeg' }; const p = plekken(e).schat, m = kiesPersoon(spel, p.x, p.z, { wie, vak: 'mijn' }); if (!m) return { fout: 'niemand' };
@@ -494,7 +491,7 @@ export function stap(spel, eiland, dt) {
       if (l.filter(d => !(d.jong < 1)).length >= 2 && l.length < HOK_MAX && kans(spel) < 0.6) { spel.dieren.push({ id: 'j' + spel.dag + g.id, soort: 'hert', tam: g.id, jong: 0, melk: false, thuisX: g.x, thuisZ: g.z, x: g.x + 1, z: g.z, kijk: 0, klok: 0, actie: 'kijkt' }); ev.push({ t: 'geboren', x: g.x, z: g.z }); }
     }
     planOverval(spel); { const k = eiland.eilanden && spoelAan(spel, eiland); if (k) ev.push({ t: 'zeekist', id: k.zee, x: k.x, z: k.z }); } ev.push({ t: 'nacht', dag: spel.dag }); }
-  stapEten(spel, dt, ev); stapPosten(spel, eiland, dt, ev);
+  stapEten(spel, dt, ev); stapPosten(spel, eiland, dt, ev); if (eiland.eilanden) stapStrand(spel, eiland, dt, ev); stapFeest(spel, dt, ev);
   stapBoot(spel, eiland, dt, ev); if (eiland.eilanden) { stapLanding(spel, eiland, dt, ev, loopNaar); stapOverval(spel, eiland, dt, ev, loopNaar, opslag); if (telZicht % 20 === 0) stapGasten(spel, eiland, ev); }
   if (spel.stam.over?.fase === 'land') for (const m of spel.mensen) if ((!m.taak || (spel.stam.over.naar && m.taak.soort === 'post')) && !m.vaart && !m.gewond && volwassen(m)) { const r = dichtsteRover(spel, m, 14); if (r) geefVerjaagklus(spel, r, m.id); } // whoever is idle nearby helps at once
   // tools ordered but nobody at the bench: someone without work picks it up
@@ -568,9 +565,31 @@ function stapPersoon(spel, e, m, dt, ev) {
     m.kijk = Math.atan2(q.x - m.x, q.z - m.z); m.actie = 'vecht'; q.kijk = m.kijk + Math.PI; q.klok -= dt; t.klok += dt; if (t.klok < 1) return;
     jaagWeg(spel, q, ev); if (kans(spel) < (m.bijl || m.hamer ? 0.1 : 0.25)) verwond(spel, m, ev); return;
   }
+  if (t.soort === 'feest') { // circle around the fire, then cheer, then circle again
+    const f = spel.feest; if (!f) { klaarMet(spel, e, m); return; } const rond = f.klok % 13 < 8; if (rond) t.plek += dt * 0.42; const x = f.x + Math.cos(t.plek) * 3, z = f.z + Math.sin(t.plek) * 3;
+    if (Math.hypot(x - m.x, z - m.z) > 1.6) { loopNaar(m, x, z, 3, dt); m.actie = 'rent'; return; } const n = zetStap(m, x, z, 2.2 * dt, 0.15); m.x = n.x; m.z = n.z; m.kijk = rond ? Math.atan2(-Math.sin(t.plek), Math.cos(t.plek)) : Math.atan2(f.x - m.x, f.z - m.z); m.actie = rond ? 'danst' : 'juicht'; return;
+  }
+  if (t.soort === 'strand') {
+    const v = spel.strand, k = t.keuze;
+    if (t.fase === 'heen') { if (!v || v.fase !== 'ligt') { klaarMet(spel, e, m); return; } if (Math.hypot(v.x - m.x, v.z - m.z) < 1.3 || loopNaar(m, v.x, v.z - 0.9, LOOP, dt)) { t.fase = 'pak'; t.klok = 0; ev.push({ t: 'strandBegin', id: m.id, keuze: k }); } else m.actie = 'loopt'; return; }
+    if (t.fase === 'pak') {
+      if (!v) { klaarMet(spel, e, m); return; } m.kijk = Math.atan2(v.x - m.x, v.z - m.z); m.actie = k === 'help' ? 'duwt' : 'pakt'; t.klok += dt; if (t.klok < { help: 3.5, lees: 2.2, kook: 2.5 }[k] || t.klok < 1.4) return;
+      if (k === 'help') { v.fase = 'weg'; v.klok = 0; spel.geluk = nu(spel) + 28; ev.push({ t: 'geholpen', id: m.id, x: v.x, z: v.z }); klaarMet(spel, e, m); return; }
+      strandKlaar(spel);
+      if (k === 'open') { const pak = openKist(spel); bergOp(spel, pak, m, ev); ev.push({ t: 'opgegraven', id: m.id, pak, x: v.x, z: v.z }); klaarMet(spel, e, m); return; }
+      if (k === 'lees') { const p = zetKruis(spel, e); ev.push(p ? { t: 'kruis', id: m.id, ...p } : { t: 'leeg' }); klaarMet(spel, e, m); return; }
+      if (k === 'vang') { let d = 0.5; while (d < 9 && e.hoogte(v.x, v.z + d) > ZEE - 0.3) d += 0.25; Object.assign(t, { fase: 'zee', x: v.x, z: v.z + d }); m.draagt = 'net'; return; }
+      m.draagt = k === 'kook' ? 'vlees' : 'rum'; t.pak = k === 'kook' ? { eten: KOOK } : { rum: 1 }; t.fase = 'terug'; return;
+    }
+    if (t.fase === 'zee') { if (loopNaar(m, t.x, t.z, LOOP * 0.7, dt)) { t.fase = 'vang'; t.klok = 0; m.kijk = 0; m.draagt = null; ev.push({ t: 'netUit', id: m.id, x: t.x, z: t.z + 2.6 }); } else m.actie = 'draagt'; return; }
+    if (t.fase === 'vang') { m.kijk = 0; m.actie = t.klok < 0.8 ? 'gooit' : 'loert'; t.klok += dt; if (t.klok > 6) { t.pak = { vis: NET_VIS }; m.draagt = 'vis'; t.fase = 'terug'; ev.push({ t: 'netBinnen', x: t.x, z: t.z + 1.5 }); } return; }
+    const vuur = k === 'feest' && vuurThuis(spel); if (vuur) { if (!loopNaar(m, vuur.x + 1.7, vuur.z + 0.8, DRAAG, dt)) { m.actie = 'draagt'; return; } m.draagt = null; spel.voorraad.rum = (spel.voorraad.rum || 0) + 1; t.pak = null; const h = t.hierna; m.taak = null; geefFeest(spel, ev); if (m.taak?.soort === 'feest') m.taak.hierna = h; return; }
+    const h = t.hierna; if (breng(spel, m, dt, ev, t.pak)) verder(spel, e, m, h); return;
+  }
   if (t.soort === 'schat') {
     if (t.fase === 'heen') { if (loopNaar(m, t.x, t.z, LOOP, dt)) { t.fase = 'graaf'; t.klok = 0; t.tik = 0; } else m.actie = 'loopt'; return; }
     m.kijk = Math.atan2(t.sx - m.x, t.sz - m.z); m.actie = 'schoffelt'; t.klok += dt * snelheid(m, 'mijn'); t.tik += dt; if (t.tik > 1.4) { t.tik = 0; ev.push({ t: 'graaft', wat: 'klei', id: m.id, x: t.sx, z: t.sz }); }
+    if (t.klok > 10 && t.kruis) { if (spel.kruis) { spel.kruis = null; const pak = openKruis(spel); for (const [k, v] of Object.entries(pak)) spel.voorraad[k] = (spel.voorraad[k] || 0) + v; ev.push({ t: 'opgegraven', id: m.id, pak, x: t.sx, z: t.sz }); } klaarMet(spel, e, m); return; }
     if (t.klok > 10) { if (!spel.schat) { spel.schat = true; spel.zeil = true; for (const [k, v] of Object.entries(SCHAT)) spel.voorraad[k] = (spel.voorraad[k] || 0) + v; ev.push({ t: 'schat', id: m.id, x: t.sx, z: t.sz }); } klaarMet(spel, e, m); } return;
   }
   if (t.soort === 'zaad') {
@@ -683,7 +702,7 @@ function stapPersoon(spel, e, m, dt, ev) {
       m.actie = 'loert'; t.klok += dt;
       if (!t.doelX) { const h = Math.atan2(rz, rx) + (rnd() - 0.5) * 1.1, d = 2.4 + rnd() * 1.6; t.doelX = m.x + Math.cos(h) * d; t.doelZ = m.z + Math.sin(h) * d; if (e.hoogte(t.doelX, t.doelZ) > ZEE - 0.05 || e.hoogte(t.doelX, t.doelZ) < ZEE - 1.2) { t.doelX = m.x + rx * 2.2; t.doelZ = m.z + rz * 2.2; } ev.push({ t: 'loer', id: m.id, x: t.doelX, z: t.doelZ }); }
       m.kijk = Math.atan2(t.doelX - m.x, t.doelZ - m.z);
-      if (t.klok >= t.wacht) { t.fase = 'gooien'; t.klok = 0; t.raak = rnd() < (vakman(m, 'vis') ? VIS_RAAK_ALI : VIS_RAAK); ev.push({ t: 'worp', id: m.id, x: t.doelX, z: t.doelZ, raak: t.raak }); }
+      if (t.klok >= t.wacht) { t.fase = 'gooien'; t.klok = 0; t.raak = geluk(spel) || rnd() < (vakman(m, 'vis') ? VIS_RAAK_ALI : VIS_RAAK); ev.push({ t: 'worp', id: m.id, x: t.doelX, z: t.doelZ, raak: t.raak }); }
       return;
     }
     if (t.fase === 'gooien') { m.actie = 'gooit'; t.klok += dt; if (t.klok >= 0.9) { t.fase = 'ophalen'; t.klok = 0; } return; }
@@ -711,9 +730,8 @@ function stapPersoon(spel, e, m, dt, ev) {
     const w = spel.wrak.find(x => x.id === t.wrak);
     if (t.fase === 'heen') { if (naast(0.8)) { t.fase = 'pak'; t.klok = 0; } else m.actie = 'loopt'; return; }
     if (!w || (w.weg && t.fase !== 'terug')) { if (t.pak) { t.fase = 'terug'; return; } verder(spel, e, m, t); return; }
-    if (t.fase === 'pak') { m.actie = 'pakt'; t.klok += dt; if (t.klok > 0.9) { w.weg = true; t.fase = 'terug'; t.pak ||= {}; for (const [k, v] of Object.entries(inhoudVan(w))) t.pak[k] = (t.pak[k] || 0) + v; m.draagt = w.stam ? 'stam' : w.rommel !== undefined ? 'r' + w.rommel : 'plank'; ev.push({ t: 'pakt', id: m.id, wat: 'wrak', wrak: w.id });
-      // small things from the ship: take up to four in one go
-      t.stuks = (t.stuks || 0) + 1; if (w.rommel !== undefined && t.stuks < 4) { let b = null, bd = 9; for (const o of spel.wrak) if (!o.weg && o.rommel !== undefined && !bezet(spel, 'wrak', o.id)) { const d = Math.hypot(o.x - m.x, o.z - m.z); if (d < bd) { bd = d; b = o; } } if (b) { Object.assign(t, { wrak: b.id, x: b.x, z: b.z, px: undefined, pz: undefined, fase: 'heen', klok: 0 }); } } } return; }
+    if (t.fase === 'pak') { m.actie = 'pakt'; t.klok += dt; if (t.klok > 0.9) { w.weg = true; t.fase = 'terug'; t.pak ||= {}; for (const [k, v] of Object.entries(inhoudVan(w))) t.pak[k] = (t.pak[k] || 0) + v; m.draagt = w.stam ? 'stam' : 'plank'; ev.push({ t: 'pakt', id: m.id, wat: 'wrak', wrak: w.id });
+    } return; }
     if (t.fase === 'terug') { if (breng(spel, m, dt, ev, t.pak || inhoudVan(w))) verder(spel, e, m, t); return; }
   }
   if (t.soort === 'maak' || t.soort === 'zaag') {

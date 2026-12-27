@@ -8,15 +8,14 @@ import { plekken } from './archipel.js';
 const VORM = { hut: { hx: 3.2, hz: 2.6 }, schuilplek: { hx: 1.8, hz: 2.5 }, zagerij: { hx: 3.2, hz: 3.65, dz: 1.05 }, smidse: { hx: 2.95, hz: 2.9, dz: 0.3 }, werkbank: { hx: 0.75, hz: 0.7 }, regenton: { r: 0.6 }, kampvuur: { r: 0.6 }, akker: { hx: 2.7, hz: 2.2, wie: 'akker' }, hok: { hx: 4.5, hz: 3 }, toren: { r: 1.9 }, dorpshuis: { hx: 3.4, hz: 3 }, steenhuis: { hx: 2.2, hz: 2.2 }, post: { hx: 1.7, hz: 1.2 } };
 const HUISMAAT = { k_markt: { hx: 4.4, hz: 3.2 }, k_huisA: { hx: 2.1, hz: 2.1 }, k_huisB: { hx: 2.1, hz: 2.4 }, k_put: { r: 1.1 }, k_tent: { hx: 2.3, hz: 2.3 } };
 const BOOM = { den: 0.6, boom: 0.6, palm: 0.35, groep: 0.3, rond: 0.35, scherm: 0.35 }, VAK = 4, vast = new WeakMap(), sleutel = (x, z) => Math.floor(x / VAK) * 1000 + Math.floor(z / VAK);
-export function vlotPlek(e) { const x = e.strand.x + 9; let z = e.strand.z + 8; while (e.hoogte(x, z) < ZEE + 0.02 && z > e.strand.z - 20) z -= 0.25; return { x, z: z - 0.5 }; }
 function vasteDingen(e) { // wat op het eiland staat: één keer uitrekenen
   if (vast.has(e)) return vast.get(e);
   if (e.eilanden) plekken(e); const v = kaart(e).vondsten, klein = new Map(), zet = (o) => { const k = sleutel(o.x, o.z); (klein.get(k) || klein.set(k, []).get(k)).push(o); };
   for (const b of e.planten.bomen) zet({ x: b.x, z: b.z, r: BOOM[b.soort] || 0.35, boom: b.id, klein: true });
   for (const r of e.rotsen) zet({ x: r.x, z: r.z, r: 0.75 * r.schaal, rots: r.id, klein: true });
-  const wx = Math.sin(0.9) * 3, wz = Math.cos(0.9) * 3, vl = vlotPlek(e);
+  const wx = Math.sin(0.9) * 3, wz = Math.cos(0.9) * 3;
   const groot = [{ x: v.mijn.x, z: v.mijn.z - 0.3, hx: 4.1, hz: 5 }, { x: v.bron.x, z: v.bron.z, r: 1.95 }, ...[-1, 0, 1].map(i => ({ x: v.wrak.x + wx * i, z: v.wrak.z + wz * i, r: 2.4 })),
-    { x: v.sporen.x, z: v.sporen.z - 2.6, r: 1 }, ...[[-3.3, -0.6], [3.2, -0.9], [2.4, 2.4], [0, 0.8]].map(([a, b]) => ({ x: v.sporen.x + a, z: v.sporen.z + b, r: 0.5 })), { x: vl.x, z: vl.z, r: 1.1 }];
+    { x: v.sporen.x, z: v.sporen.z - 2.6, r: 1 }, ...[[-3.3, -0.6], [3.2, -0.9], [2.4, 2.4], [0, 0.8]].map(([a, b]) => ({ x: v.sporen.x + a, z: v.sporen.z + b, r: 0.5 }))];
   if (e.eilanden) for (const id of ['oost', 'west']) { const d = dorp(e, id); for (const h of d.huizen) groot.push({ x: h.x, z: h.z, ...HUISMAAT[h.model] }); for (const m of d.mensen) groot.push({ x: m.x, z: m.z, r: 0.35 }); if (id === 'west') for (const [x, z, r] of [[-4.3, 1, 0.8], [4, -0.5, 0.9], [1.6, -1.6, 0.6], [0, 1, 0.6], [-8, 2.4, 0.8], [8.4, 0.5, 0.5]]) groot.push({ x: d.x + x, z: d.z + z, r }); }
   for (const id of Object.keys(kaart(e).kampen)) for (const o of kampPlek(e, kaart(e), id).dingen) groot.push({ x: o.x, z: o.z, ...o.vorm });
   for (const b of Object.values(kaart(e).bronnen)) groot.push({ x: b.x, z: b.z, r: b.wat === 'eten' ? 0.9 : 1.7 });

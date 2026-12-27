@@ -1,5 +1,12 @@
 # Aangespoeld — wijzigingen
 
+## 0.16.0 — 27 december 2026
+- Bob 27-12: "De commando's zijn onduidelijk … eenmaal bezig moet ook gedeselecteerd zijn." Na bouwen bleef iemand nog geselecteerd; dat is weg. Bovendien vervalt de selectie nu altijd zodra iemand aan een ander werk begint, ook als dat vanzelf gaat. Een plaatje boven het hoofd laat zien wie wat gaat doen.
+- Bob: "Al die rotzooi op het strand slaat nergens op. Haal dat maar weg." Rommel, wrakhout, vlot en boei weg, ook in bestaande spellen (gekapte stammen blijven). Vier kisten in een rij naast het kamp, met samen alles wat je in het begin nodig hebt.
+- Bob: "Wel leuk als er af en toe iets aanspoelt … een krat met rum waarmee je een feest kunt geven." src/aanspoelen.js en src/strandbeeld.js: ongeveer één keer per dag, om de beurt rum (feest, of bewaren als cadeau of voor later), fles met schatkaart, zeeschildpad (helpen = twee dagen elke worp raak, of koken), kist, visnet. Tikken geeft een keuze. Laat je het liggen, dan neemt de zee het weer mee.
+- Feest: iedereen thuis danst 38 seconden rond het vuur op muziek (Freesound, CC0), daarna een dag 25% sneller.
+- Getest: tools/test.mjs (3544), tools/balans.mjs, tools/speel.cjs, beelden. Niet getest: echte iPhone.
+
 ## 0.15.1 — 27 december 2026
 - Reparatie: modellen werden zonder versiekenmerk opgehaald. Wie binnen tien minuten na het spelen bijwerkte, kon oud en nieuw door elkaar krijgen (het spel laadde dan misschien niet). Nu heeft elk model een eigen kenmerk (assets/modelkenmerk.json, gemaakt door tools/versie.mjs).
 - Getest: tools/test.mjs, bijwerken met een oude cache nagebootst.

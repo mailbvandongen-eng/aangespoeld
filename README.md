@@ -20,6 +20,7 @@ Live: https://bobvindt.nl/aangespoeld/ (bron: GitHub Pages).
 | `src/main.js` | mensen in beeld, kamp, tikken, dag en nacht, intro (schipbreuk), opslaan, updates |
 | `src/posten.js` | dorpshuis in stappen, kelder, buitenposten en vrachtbootjes (regels) |
 | `src/kampen.js`, `src/landen.js` | de kampen van de Wreckers en het landen: zicht, wachters, lichtkogel, rook, hoorn, eten (regels) |
+| `src/aanspoelen.js`, `src/strandbeeld.js` | wat er af en toe aanspoelt, en het feest |
 | `src/archipel.js`, `src/zeekaart.js` | kleine eilanden: wolken, schat, nieuwe bewoners, aangespoelde kist; de zeekaart |
 | `src/landbeeld.js`, `src/zeebeeld.js` | kampen, blikvelden, schat en boten in beeld |
 | `src/versies.js` | versienummer en wijzigingen |

@@ -125,7 +125,23 @@ def regenton():  # de houten ton met regenwater erin
 def steenhoop():  # de stapel steen naast het kamp
     r = random.Random(11)
     for i, (x, y, z, s) in enumerate([(0, 0, 0, 1.5), (0.27, 0.05, 0, 1.2), (-0.25, 0.08, 0, 1.25), (0.08, 0.24, 0, 1.15), (-0.1, -0.2, 0, 1.1), (0.2, -0.17, 0, 1.0), (0.05, 0.04, 0.2, 1.2), (-0.16, 0.0, 0.14, 0.9)]): haal('rock_single_' + 'CEDCA'[i % 5], x, y, z, s, r.uniform(0, 360))
-ALLES = dict(**{'resource-stone-large': steenhoop}, d_regenton=regenton, o_fruit=fruit, z_banaan=banaan, k_wolk=wolk, b_schip2=schip2, o_ertsbron=ertsbron, o_steenbron=steenbron, b_vlagblauw=vlag, k_toren=toren1, k_hal1=hal1, k_hal2=hal2, k_hal3=hal3, k_toren2=toren2, k_toren3=toren3, k_steenhuis=steenhuis, k_post=post, o_kleiput=kleiput, z_klei=klei, r_toren=steiger_toren, r_muur=muur, r_poort=poort)
+PAD['schildpad'] = '/root/data/aang-bron/zee/fklSEvGm1Q8.glb'  # Turtle, Poly by Google (CC-BY 3.0)
+def schildpad():
+    haal('schildpad', 0, 0, 0, 0.0021)
+    for m in bpy.data.materials:
+        b = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None) if m.node_tree else None
+        if b and not b.inputs['Base Color'].links: b.inputs['Base Color'].default_value = {'Brown': (0.20, 0.15, 0.05, 1), 'WhiteShell': (0.55, 0.48, 0.28, 1), 'GreenSkin': (0.17, 0.27, 0.10, 1)}.get(m.name.split('.')[0], (0.16, 0.2, 0.09, 1))
+def rum(): haal('p_crate-bottles')
+def net():  # een visnet met kurken, in een hoop op het strand
+    from mathutils import noise
+    import bmesh; bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=13, y_segments=11, size=1)
+    for v in bm.verts: r = v.co.length; v.co.x *= 0.95; v.co.y *= 0.72; v.co.z = 0.05 + 0.34 * max(0, 1 - r * 0.85) + noise.noise(v.co * 2.6) * 0.16 * max(0, 1.1 - r); v.co += noise.noise_vector(v.co * 3) * 0.12; v.co.z = max(0.03, v.co.z)
+    me = bpy.data.meshes.new('net'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('net', me); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.objects.active = o
+    m = bpy.data.materials.new('touw'); m.use_nodes = True; next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color'].default_value = (0.42, 0.33, 0.19, 1); me.materials.append(m)
+    w = o.modifiers.new('w', 'WIREFRAME'); w.thickness = 0.034; w.use_even_offset = False; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.ops.object.modifier_apply(modifier='w')
+    k = bpy.data.materials.new('kurk'); k.use_nodes = True; next(n for n in k.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color'].default_value = (0.72, 0.2, 0.07, 1)
+    for i in range(9): a = i / 9 * 6.283; bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=6, radius=0.075, location=(math.cos(a) * 0.86, math.sin(a) * 0.66, 0.08)); bpy.context.object.data.materials.append(k)
+ALLES = dict(a_schildpad=schildpad, a_rum=rum, a_net=net, **{'resource-stone-large': steenhoop}, d_regenton=regenton, o_fruit=fruit, z_banaan=banaan, k_wolk=wolk, b_schip2=schip2, o_ertsbron=ertsbron, o_steenbron=steenbron, b_vlagblauw=vlag, k_toren=toren1, k_hal1=hal1, k_hal2=hal2, k_hal3=hal3, k_toren2=toren2, k_toren3=toren3, k_steenhuis=steenhuis, k_post=post, o_kleiput=kleiput, z_klei=klei, r_toren=steiger_toren, r_muur=muur, r_poort=poort)
 if __name__ == '__main__':
     arg = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     for naam in arg or ALLES: leeg(); ALLES[naam](); bewaar(naam)

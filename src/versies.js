@@ -1,6 +1,16 @@
 // Eén vaste plek voor het versienummer. Bovenaan de nieuwste. Korte uitleg in gewone taal.
 export const VERSIES = [
   {
+    versie: '0.16.0', datum: '27 December 2026',
+    tekst: [
+      'Clearer orders: as soon as somebody starts to work, he is no longer selected. A small picture shows who does what.',
+      'The junk on the beach is gone. You start with four crates.',
+      'Now and then something washes ashore. Tap it and choose what to do.',
+      'A crate of rum? Throw a party around the campfire: the next day everybody works faster. Or keep it, as a present for the Gardeners.',
+      'You can also find a bottle with a map, a sea turtle, a fishing net or a chest.',
+    ],
+  },
+  {
     versie: '0.15.1', datum: '27 December 2026',
     tekst: ['Updates load safely: your phone only gets what has changed.'],
   },

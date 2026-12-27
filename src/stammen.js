@@ -24,12 +24,12 @@ const HUIZEN = { oost: [['k_markt', 0, -1.5, 5, 0], ['k_huisA', -7, -4.5, 4.6, 0
 export const dorp = (e, id) => { const d = kaart(e).dorpen[id]; return { x: d.x, z: d.z, plein: { x: d.x, z: d.z + 3.4 }, huizen: HUIZEN[id].map(([m, x, z, s, r]) => ({ model: m, x: d.x + x, z: d.z + z, schaal: s, draai: r })), mensen: (id === 'oost' ? [[-2.6, 2.4], [3, 1], [-5, 1.2], [1.4, -6]] : [[-2.4, 2.4], [2.6, 2], [5, 0.5]]).map(([x, z]) => ({ x: d.x + x, z: d.z + z })) }; };
 export const nieuweStammen = () => ({ oost: { hart: 0 }, west: { hart: 0, gaf: [], vrede: false, volgende: null }, over: null });
 const betaal = (spel, k) => { for (const [g, v] of Object.entries(k)) if ((spel.voorraad[g] || 0) < v) return false; for (const [g, v] of Object.entries(k)) spel.voorraad[g] -= v; return true; };
-export const aanbod = (spel, id) => id === 'west' && !spel.stam.west.vrede ? GESCHENK.map((k, i) => ({ geef: k, krijg: null, op: spel.stam.west.gaf.includes(i) })) : RUIL[id].map(([geef, krijg]) => ({ geef, krijg }));
+export const aanbod = (spel, id) => id === 'west' && !spel.stam.west.vrede ? GESCHENK.map((k, i) => ({ geef: k, krijg: null, op: spel.stam.west.gaf.includes(i) })) : [...RUIL[id].map(([geef, krijg]) => ({ geef, krijg })), ...(spel.voorraad.rum > 0 ? [{ geef: { rum: 1 }, krijg: null, hart: 3 }] : [])]; // een krat rum is een mooi cadeau
 export const bijDorp = (spel, e, id) => { const d = dorp(e, id).plein; return spel.mensen.find(m => !m.vaart && Math.hypot(m.x - d.x, m.z - d.z) < 6); };
 export function ruil(spel, e, id, i, ev) {
   const s = spel.stam[id], a = aanbod(spel, id)[i]; if (!a || a.op) return { fout: 'op' }; if (!bijDorp(spel, e, id)) return { fout: 'ver' }; if (!betaal(spel, a.geef)) return { fout: 'geld' };
-  if (a.krijg) for (const [g, v] of Object.entries(a.krijg)) spel.voorraad[g] = (spel.voorraad[g] || 0) + v; else s.gaf.push(i);
-  s.hart = Math.min(HART_MAX, s.hart + 1); ev.push({ t: 'geruild', stam: id });
+  if (a.krijg) for (const [g, v] of Object.entries(a.krijg)) spel.voorraad[g] = (spel.voorraad[g] || 0) + v; else if (!a.hart) s.gaf.push(i);
+  s.hart = Math.min(HART_MAX, s.hart + (a.hart || 1)); ev.push({ t: 'geruild', stam: id });
   { const b = id === 'oost' && kaart(e).bronnen.oost; if (b && !gezien(spel, e, b.x, b.z)) { zie(spel, e, b.x, b.z, 12); (spel.gevonden ||= {}).oost_bron = spel.dag; ev.push({ t: 'zicht' }, { t: 'gevonden', wat: b.wat, x: b.x, z: b.z }); } } // wie ruilt, hoort waar de klei ligt
   if (id === 'west' && !s.vrede && s.gaf.length === GESCHENK.length) { s.vrede = true; ev.push({ t: 'vrede' }); }
   return { ok: true };
